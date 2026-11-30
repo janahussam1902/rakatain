@@ -1,0 +1,1328 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/content/content.dart';
+import 'package:rakatain/core/data/app_store.dart';
+import 'package:rakatain/core/domain/arabic.dart';
+import 'package:rakatain/core/domain/planning.dart';
+import 'package:rakatain/core/domain/prayer_schedule.dart';
+import 'package:rakatain/core/platform/services.dart';
+import 'package:rakatain/core/ui/format.dart';
+import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/flow/flow_screen.dart';
+import 'package:rakatain/features/prayer/permissions_screen.dart';
+
+class WorshipLink {
+  const WorshipLink(this.icon, this.title, this.onTap);
+  final IconData icon;
+  final String title;
+  final void Function(BuildContext context, WidgetRef ref) onTap;
+}
+
+/// Screen 22 is the root of the worship tab: today's times, then everything else
+/// the tab holds.
+class WorshipScreen extends ConsumerWidget {
+  const WorshipScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(minuteProvider).value ?? DateTime.now();
+    final schedule = ref.watch(scheduleProvider);
+    final place = ref.watch(placeProvider).value;
+    final day = schedule.day(now);
+    final next = schedule.next(now);
+    final rows = [
+      (context.l.prayerFajr, day.fajr, Prayer.fajr),
+      (context.l.sunrise, day.sunrise, null),
+      (context.l.prayerDhuhr, day.dhuhr, Prayer.dhuhr),
+      (context.l.prayerAsr, day.asr, Prayer.asr),
+      (context.l.prayerMaghrib, day.maghrib, Prayer.maghrib),
+      (context.l.prayerIsha, day.isha, Prayer.isha),
+    ];
+    void go(String route) => context.push(route);
+    final links = [
+      (Ic.calendarCheck, context.l.prayerLogTitle, () => context.openWithIntro(ref, 'prayer', '/prayer/log')),
+      (Ic.alarmClock, context.l.alarmTitle, () => go('/alarm/setup')),
+      (Ic.bookMarked, context.l.adhkarTitle, () => context.openWithIntro(ref, 'adhkar', '/adhkar')),
+      (Ic.circleDot, context.l.tasbihTitle, () => go('/tasbih')),
+      (Ic.heartHandshake, context.l.duaTitle, () => go('/duas')),
+      (Ic.feather, context.l.myDuasTitle, () => go('/my-duas')),
+      (Ic.moonStar, context.l.qiyamWhy, () => go('/qiyam')),
+      (Ic.gem, context.l.nawafilTitle, () => go('/nawafil')),
+      (Ic.calendarDays, context.l.fastingTitle, () => go('/fasting')),
+      (Ic.sunMedium, context.l.understandTitle, () => go('/prayer/understand')),
+      (Ic.mapPinned, context.l.whereTitle, () => go('/prayer/where')),
+      (Ic.hourglass, context.l.barakahTitle, () => go('/barakah')),
+      (Ic.bookHeart, context.l.repentTitle, () => context.openWithIntro(ref, 'repent', '/repentance')),
+      (Ic.moon, context.l.nightReviewTitle, () => go('/night-review')),
+    ];
+    return AppScreen(
+      back: false,
+      title: context.l.prayerTitle,
+      children: [
+        Center(
+          child: Pressable(
+            onTap: () => pickCity(context, ref),
+            child: Pill(
+              context.l.placeMethod(
+                place?.city ?? context.l.yourLocation,
+                methodName(context, place?.method ?? CalcMethod.egyptian),
+              ),
+              icon: Ic.mapPin,
+            ),
+          ),
+        ),
+        ArchCard(
+          child: Column(
+            children: [
+              Text(
+                prayerName(context, next.prayer),
+                style: TextStyle(fontSize: 18.u, fontWeight: FontWeight.w700, color: Colors.white),
+              ),
+              Text(
+                context.l.inDuration(durationText(context, next.at.difference(now))),
+                style: TextStyle(fontSize: 10.u, color: const Color(0xCCFFFFFF)),
+              ),
+            ],
+          ),
+        ),
+        AppCard(
+          child: Column(
+            children: [
+              for (final (label, time, prayer) in rows)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 3.u),
+                  child: Row(
+                    children: [
+                      Icon(
+                        prayer == next.prayer ? Ic.circleDot : Ic.circle,
+                        size: 9.u,
+                        color: prayer == next.prayer ? AppColors.pine : AppColors.outline,
+                      ),
+                      SizedBox(width: 7.u),
+                      Expanded(
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 11.u,
+                            fontWeight: prayer == next.prayer ? FontWeight.w700 : FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        clock(time),
+                        style: TextStyle(
+                          fontSize: 11.u,
+                          fontWeight: prayer == next.prayer ? FontWeight.w700 : FontWeight.w400,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        AppButton(
+          context.l.qiblaOpen,
+          icon: Ic.compass,
+          tone: ButtonTone.soft,
+          onTap: () => context.push('/qibla'),
+        ),
+        SizedBox(height: 2.u),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          childAspectRatio: 3.1,
+          mainAxisSpacing: 5.u,
+          crossAxisSpacing: 5.u,
+          children: [
+            for (final (icon, title, onTap) in links)
+              AppCard(
+                onTap: onTap,
+                padding: EdgeInsets.symmetric(horizontal: 7.u),
+                child: Row(
+                  children: [
+                    Icon(icon, size: 13.u, color: AppColors.amber),
+                    SizedBox(width: 5.u),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 2,
+                        style: TextStyle(
+                          fontSize: 9.6.u,
+                          height: 1.2,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.pine,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+String methodName(BuildContext context, CalcMethod method) => switch (method) {
+  CalcMethod.egyptian => context.l.methodEgyptian,
+  CalcMethod.ummAlQura => context.l.methodUmmAlQura,
+  CalcMethod.muslimWorldLeague => context.l.methodMwl,
+  CalcMethod.karachi => context.l.methodKarachi,
+  CalcMethod.northAmerica => context.l.methodIsna,
+  CalcMethod.dubai => context.l.methodDubai,
+  CalcMethod.kuwait => context.l.methodKuwait,
+  CalcMethod.qatar => context.l.methodQatar,
+};
+
+/// The bearing is computed on the device; if the sensor
+/// reports low accuracy we say so instead of pointing confidently the wrong way.
+class QiblaScreen extends ConsumerStatefulWidget {
+  const QiblaScreen({super.key});
+
+  @override
+  ConsumerState<QiblaScreen> createState() => _QiblaScreenState();
+}
+
+class _QiblaScreenState extends ConsumerState<QiblaScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final schedule = ref.watch(scheduleProvider);
+    final place = ref.watch(placeProvider).value;
+    final bearing = schedule.qiblaBearing();
+    final stream = ref.watch(locationServiceProvider).compass();
+    return AppScreen(
+      title: context.l.qiblaTitle,
+      trailing: BarIcon(
+        Ic.slidersHorizontal,
+        label: context.l.qiblaCalibrate,
+        onTap: () => context.push('/qibla/calibrate'),
+      ),
+      children: [
+        Center(child: Pill(context.l.qiblaOffline(place?.city ?? context.l.yourLocation), icon: Ic.mapPin)),
+        StreamBuilder<CompassReading>(
+          stream: stream,
+          builder: (context, snapshot) {
+            final reading = snapshot.data;
+            final heading = reading?.heading;
+            final weak = reading?.accuracy != null && reading!.accuracy! > 25;
+            final delta = heading == null ? null : ((bearing - heading + 540) % 360) - 180;
+            final aligned = delta != null && delta.abs() <= 4 && !weak;
+            return Column(
+              children: [
+                AspectRatio(
+                  aspectRatio: 1,
+                  child: Padding(
+                    padding: EdgeInsets.all(8.u),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: heading ?? 0),
+                      duration: const Duration(milliseconds: 240),
+                      builder:
+                          (context, value, _) => CustomPaint(
+                            painter: _CompassPainter(
+                              rotation: -value,
+                              bearing: bearing,
+                              north: context.l.dirN,
+                              east: context.l.dirE,
+                              south: context.l.dirS,
+                              west: context.l.dirW,
+                            ),
+                          ),
+                    ),
+                  ),
+                ),
+                Text(
+                  '${toArabicDigits(bearing.round())}°',
+                  style: TextStyle(fontSize: 22.u, fontWeight: FontWeight.w700, color: AppColors.pine),
+                ),
+                Muted(context.l.qiblaFromNorth, center: true),
+                SizedBox(height: 5.u),
+                if (heading == null)
+                  Pill(context.l.qiblaNoSensor, icon: Ic.info)
+                else if (weak)
+                  Pressable(
+                    onTap: () => context.push('/qibla/calibrate'),
+                    child: Pill(context.l.qiblaWeak, icon: Ic.triangleAlert),
+                  )
+                else
+                  Pill(
+                    aligned ? context.l.qiblaAligned : context.l.qiblaTurn,
+                    icon: aligned ? Ic.check : Ic.rotateCw,
+                    selected: aligned,
+                  ),
+              ],
+            );
+          },
+        ),
+        const AyahCard(surah: 2, ayah: 144, from: 9, until: 14, size: 12),
+      ],
+    );
+  }
+}
+
+class _CompassPainter extends CustomPainter {
+  _CompassPainter({
+    required this.rotation,
+    required this.bearing,
+    required this.north,
+    required this.east,
+    required this.south,
+    required this.west,
+  });
+
+  final double rotation;
+  final double bearing;
+  final String north, east, south, west;
+
+  double _rad(double deg) => deg * math.pi / 180;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    canvas.drawCircle(c, r, Paint()..color = AppColors.card);
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = AppColors.line,
+    );
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(_rad(rotation));
+    final tick = Paint()..strokeCap = StrokeCap.round;
+    for (var d = 0; d < 360; d += 15) {
+      final major = d % 90 == 0;
+      tick
+        ..color = major ? AppColors.ink : AppColors.line
+        ..strokeWidth = major ? 2.4 : 1.2;
+      canvas.save();
+      canvas.rotate(_rad(d.toDouble()));
+      canvas.drawLine(Offset(0, -r + 5), Offset(0, -r + (major ? 18 : 11)), tick);
+      canvas.restore();
+    }
+    final labels = {0.0: north, 90.0: east, 180.0: south, 270.0: west};
+    labels.forEach((deg, text) {
+      final a = _rad(deg - 90);
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(fontFamily: AppFonts.sans, color: AppColors.muted, fontSize: r * 0.11),
+        ),
+        textDirection: TextDirection.rtl,
+      )..layout();
+      painter.paint(
+        canvas,
+        Offset(math.cos(a) * (r - 32) - painter.width / 2, math.sin(a) * (r - 32) - painter.height / 2),
+      );
+    });
+    canvas.save();
+    canvas.rotate(_rad(bearing));
+    final needle =
+        Path()
+          ..moveTo(0, -r * 0.62)
+          ..lineTo(r * 0.07, 0)
+          ..lineTo(-r * 0.07, 0)
+          ..close();
+    canvas.drawPath(needle, Paint()..color = AppColors.pine);
+    final tail =
+        Path()
+          ..moveTo(0, r * 0.24)
+          ..lineTo(r * 0.07, 0)
+          ..lineTo(-r * 0.07, 0)
+          ..close();
+    canvas.drawPath(tail, Paint()..color = AppColors.sand);
+    final kaaba = Rect.fromCenter(center: Offset(0, -r * 0.74), width: r * 0.17, height: r * 0.17);
+    canvas.drawRect(kaaba, Paint()..color = AppColors.ink);
+    canvas.drawRect(
+      Rect.fromLTWH(kaaba.left, kaaba.top + kaaba.height * 0.26, kaaba.width, kaaba.height * 0.13),
+      Paint()..color = AppColors.amberLight,
+    );
+    canvas.restore();
+    canvas.restore();
+    canvas.drawCircle(c, r * 0.05, Paint()..color = AppColors.amber);
+  }
+
+  @override
+  bool shouldRepaint(_CompassPainter old) => old.rotation != rotation || old.bearing != bearing;
+}
+
+class CalibrateScreen extends ConsumerStatefulWidget {
+  const CalibrateScreen({super.key});
+
+  @override
+  ConsumerState<CalibrateScreen> createState() => _CalibrateScreenState();
+}
+
+class _CalibrateScreenState extends ConsumerState<CalibrateScreen> with SingleTickerProviderStateMixin {
+  late final _spin = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat();
+
+  @override
+  void dispose() {
+    _spin.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppScreen(
+      title: context.l.qiblaCalibrate,
+      children: [
+        SizedBox(
+          height: 90.u,
+          child: AnimatedBuilder(
+            animation: _spin,
+            builder: (context, _) {
+              final t = _spin.value * 2 * math.pi;
+              return Transform.translate(
+                offset: Offset(math.sin(t) * 42.u, math.sin(2 * t) * 16.u),
+                child: Icon(Ic.smartphone, size: 30.u, color: AppColors.pine),
+              );
+            },
+          ),
+        ),
+        Heading(context.l.calibrateStep, size: 13, center: true),
+        Muted(context.l.calibrateBody, size: 10, center: true),
+        StreamBuilder<CompassReading>(
+          stream: ref.watch(locationServiceProvider).compass(),
+          builder: (context, snap) {
+            final accuracy = snap.data?.accuracy;
+            final quality = accuracy == null ? 0.2 : (1 - accuracy / 45).clamp(0.05, 1.0);
+            return AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(child: Muted(context.l.compassAccuracy)),
+                      SizedBox(width: 6.u),
+                      Heading(quality > 0.6 ? context.l.accuracyGood : context.l.accuracyWeak, size: 10),
+                    ],
+                  ),
+                  SizedBox(height: 4.u),
+                  ProgressBar(quality),
+                ],
+              ),
+            );
+          },
+        ),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Heading(context.l.calibrateStillOff), Muted(context.l.calibrateHonest)],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Screen 23.
+class PrayerLogScreen extends ConsumerStatefulWidget {
+  const PrayerLogScreen({super.key});
+
+  @override
+  ConsumerState<PrayerLogScreen> createState() => _PrayerLogScreenState();
+}
+
+final _logsProvider = FutureProvider.family<Map<String, PrayerState>, int>((ref, days) {
+  ref.watch(revisionProvider);
+  final store = ref.read(storeProvider);
+  return store.prayerLogs(store.now.subtract(Duration(days: days - 1)), store.now);
+});
+
+class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
+  int _range = 0;
+
+  Future<void> _cycle(DateTime date, int prayer, PrayerState? current) async {
+    final store = ref.read(storeProvider);
+    final profile = await store.activeProfile();
+    if (profile == null) return;
+    switch (current) {
+      case null:
+        await store.logPrayer(profile.id, date, prayer, PrayerState.onTime);
+      case PrayerState.onTime:
+        await store.logPrayer(profile.id, date, prayer, PrayerState.late);
+      default:
+        await store.clearPrayer(profile.id, date, prayer);
+    }
+  }
+
+  Future<void> _logCurrent() async {
+    final store = ref.read(storeProvider);
+    final profile = await store.activeProfile();
+    if (profile == null) return;
+    final schedule = ref.read(scheduleProvider);
+    final now = store.now;
+    final day = schedule.day(now);
+    final current = Prayer.values.lastWhere((p) => !day.timeOf(p).isAfter(now), orElse: () => Prayer.isha);
+    final fajr = schedule.day(now.add(const Duration(days: 1))).fajr;
+    final state = now.isBefore(day.endOf(current, fajr)) ? PrayerState.onTime : PrayerState.late;
+    await store.logPrayer(profile.id, now, current.index, state);
+    if (current == Prayer.fajr && (await store.fajrCount()) % 3 == 0 && mounted)
+      context.push('/prayer/next-step');
+  }
+
+  Future<void> _excuseDay() async {
+    final store = ref.read(storeProvider);
+    final profile = await store.activeProfile();
+    if (profile == null) return;
+    for (final p in Prayer.values) {
+      await store.logPrayer(profile.id, store.now, p.index, PrayerState.excused);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final days = _range == 0 ? 7 : 30;
+    final logs = ref.watch(_logsProvider(days)).value ?? const <String, PrayerState>{};
+    final now = DateTime.now();
+    final dates = [for (var i = days - 1; i >= 0; i--) now.subtract(Duration(days: i))];
+    final schedule = ref.watch(scheduleProvider);
+    final day = schedule.day(now);
+    final current = Prayer.values.lastWhere((p) => !day.timeOf(p).isAfter(now), orElse: () => Prayer.isha);
+    var hardest = Prayer.fajr;
+    var hardestDone = days + 1;
+    for (final p in Prayer.values) {
+      final done =
+          logs.entries.where((e) => e.key.endsWith(':${p.index}') && e.value == PrayerState.onTime).length;
+      if (done < hardestDone) {
+        hardestDone = done;
+        hardest = p;
+      }
+    }
+    return AppScreen(
+      title: context.l.prayerLogTitle,
+      footer: Row(
+        children: [
+          Expanded(
+            flex: 2,
+            child: AppButton(context.l.prayedNamed(prayerName(context, current)), onTap: _logCurrent),
+          ),
+          SizedBox(width: 5.u),
+          Expanded(child: AppButton(context.l.excuseDay, tone: ButtonTone.outline, onTap: _excuseDay)),
+        ],
+      ),
+      children: [
+        Segmented(
+          items: [context.l.rangeWeek, context.l.rangeMonth],
+          selected: _range,
+          onChanged: (v) => setState(() => _range = v),
+        ),
+        AppCard(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    SizedBox(width: 30.u),
+                    for (final d in dates)
+                      SizedBox(
+                        width: 20.u,
+                        child: Text(
+                          _range == 0
+                              ? weekdayName(context, d).replaceAll(RegExp('^\u0627\u0644'), '')
+                              : '${d.day}',
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.clip,
+                          style: TextStyle(fontSize: 7.2.u, color: AppColors.muted),
+                        ),
+                      ),
+                  ],
+                ),
+                SizedBox(height: 3.u),
+                for (final p in Prayer.values)
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 2.u),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 30.u,
+                          child: Text(prayerName(context, p), style: TextStyle(fontSize: 9.u)),
+                        ),
+                        for (final d in dates)
+                          SizedBox(
+                            width: 20.u,
+                            child: Center(
+                              child: _Cell(
+                                state: logs['${dateKey(d)}:${p.index}'],
+                                onTap: () => _cycle(d, p.index, logs['${dateKey(d)}:${p.index}']),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Wrap(
+          spacing: 8.u,
+          children: [
+            _Legend(color: AppColors.pineLight, label: context.l.legendOnTime),
+            _Legend(color: AppColors.amberLight, label: context.l.legendLate),
+            _Legend(color: AppColors.line, label: context.l.legendNone),
+          ],
+        ),
+        if (logs.length >= 5)
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Heading(context.l.weNoticed),
+                Muted(context.l.hardestNote(prayerName(context, hardest))),
+                SizedBox(height: 4.u),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppButton(
+                        context.l.tryIt,
+                        tone: ButtonTone.soft,
+                        onTap:
+                            () => context.push(
+                              hardest == Prayer.fajr ? '/alarm/setup' : '/settings/notifications',
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Cell extends StatelessWidget {
+  const _Cell({required this.state, required this.onTap});
+
+  final PrayerState? state;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    child: AnimatedContainer(
+      duration: Motion.fast,
+      width: 14.u,
+      height: 14.u,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: switch (state) {
+          PrayerState.onTime => AppColors.pineLight,
+          PrayerState.late => AppColors.amberLight,
+          PrayerState.excused => AppColors.sand,
+          null => AppColors.line,
+        },
+      ),
+    ),
+  );
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend({required this.color, required this.label});
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(width: 7.u, height: 7.u, decoration: BoxDecoration(shape: BoxShape.circle, color: color)),
+      SizedBox(width: 3.u),
+      Flexible(child: Muted(label)),
+    ],
+  );
+}
+
+final _progressProvider = FutureProvider.family<ProgressSummary, int>((ref, days) {
+  ref.watch(revisionProvider);
+  return ref.read(storeProvider).progress(days);
+});
+
+/// Every figure is an aggregate of what was actually logged.
+class ProgressScreen extends ConsumerStatefulWidget {
+  const ProgressScreen({super.key});
+
+  @override
+  ConsumerState<ProgressScreen> createState() => _ProgressScreenState();
+}
+
+class _ProgressScreenState extends ConsumerState<ProgressScreen> {
+  int _range = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = ref.watch(_progressProvider(const [7, 30, 365][_range])).value;
+    final stats = [
+      (p?.fajr ?? 0, context.l.statFajr),
+      (p?.onTime ?? 0, context.l.statOnTime),
+      (p?.pages ?? 0, context.l.statPages),
+      (p?.ayahs ?? 0, context.l.statAyahs),
+      (p?.duas ?? 0, context.l.statDuas),
+      (p?.opens ?? 0, context.l.statOpens),
+    ];
+    final weekly = p?.weekly ?? const [0, 0, 0, 0];
+    final top = math.max(1, weekly.reduce(math.max));
+    final fajr = p?.fajr ?? 0;
+    return AppScreen(
+      title: context.l.myProgress,
+      trailing: BarIcon(
+        Ic.listChecks,
+        label: context.l.achievements,
+        onTap: () => context.push('/achievements'),
+      ),
+      children: [
+        Segmented(
+          items: [context.l.rangeWeek, context.l.rangeMonth, context.l.rangeYear],
+          selected: _range,
+          onChanged: (v) => setState(() => _range = v),
+        ),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Heading(context.l.chartTitle),
+              SizedBox(height: 6.u),
+              for (var i = 3; i >= 0; i--)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 2.u),
+                  child: Row(
+                    children: [
+                      SizedBox(width: 42.u, child: Muted(context.l.weekN(4 - i), size: 8.6)),
+                      Expanded(child: ProgressBar(weekly[3 - i] / top, height: 7)),
+                      SizedBox(
+                        width: 18.u,
+                        child: Text(
+                          '${weekly[3 - i]}',
+                          textAlign: TextAlign.end,
+                          style: TextStyle(fontSize: 9.u),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        TileGrid(
+          columns: 3,
+          children: [
+            for (final (value, label) in stats)
+              AppCard(
+                padding: EdgeInsets.symmetric(horizontal: 5.u, vertical: 9.u),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AnimatedValue(
+                      value: value.toDouble(),
+                      builder:
+                          (context, v) => Text(
+                            '${v.round()}',
+                            style: TextStyle(
+                              fontSize: 16.u,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.pine,
+                            ),
+                          ),
+                    ),
+                    Muted(label, size: 8.4, center: true),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Heading(context.l.fajrStage(1 + fajr ~/ 15)),
+              Muted(context.l.fajrStageBody(fajr % 15, 15)),
+              SizedBox(height: 4.u),
+              ProgressBar((fajr % 15) / 15),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Proposes one next step after three kept fajrs. Never automatic.
+class NextStepScreen extends ConsumerWidget {
+  const NextStepScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = ref.watch(activeProfileProvider).value?.name;
+    final count = ref.watch(_fajrCountProvider).value ?? 3;
+    return AppScreen(
+      showBar: false,
+      rafiq: false,
+      scroll: false,
+      children: [
+        const Spacer(),
+        Center(child: Icon(Ic.sunrise, size: 34.u, color: AppColors.amber)),
+        SizedBox(height: 8.u),
+        Reveal(child: Heading(context.l.fajrTimes(count), size: 16, center: true)),
+        Reveal(
+          index: 1,
+          child: Muted(
+            name == null ? context.l.notChance : context.l.notChanceNamed(name),
+            size: 11,
+            center: true,
+          ),
+        ),
+        SizedBox(height: 12.u),
+        Reveal(
+          index: 2,
+          child: AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Heading(context.l.nextStepLabel),
+                Muted(context.l.nextStepSunnah, size: 10),
+                SizedBox(height: 4.u),
+                const HadithCard('fajr', boxed: false),
+              ],
+            ),
+          ),
+        ),
+        const Spacer(),
+        AppButton(
+          context.l.agree,
+          onTap: () async {
+            await ref.read(storeProvider).setSetting('plan_sunnah_fajr', '1');
+            if (context.mounted) context.go('/progress');
+          },
+        ),
+        AppButton(context.l.stayForNow, tone: ButtonTone.text, onTap: () => context.go('/progress')),
+        SizedBox(height: 8.u),
+      ],
+    );
+  }
+}
+
+final _fajrCountProvider = storeQuery((s, _) => s.fajrCount());
+
+final _todayEventsProvider = storeQuery((s, _) => s.eventsOn(s.now));
+final _learnedProvider = storeQuery((s, _) => s.hifzItems());
+
+class AchievementsScreen extends ConsumerWidget {
+  const AchievementsScreen({super.key});
+
+  String _describe(BuildContext context, WidgetRef ref, Map<String, Object?> e) {
+    final quran = ref.read(contentProvider).quran;
+    final raw = e['ref'] as String?;
+    final parts = raw?.split(':');
+    final ayah =
+        parts != null && parts.length == 2 && int.tryParse(parts[0]) != null
+            ? '${quran.surah(int.parse(parts[0])).name} ${parts[1]}'
+            : (raw ?? '');
+    final amount = e['amount']! as int;
+    return switch (e['kind']) {
+      'ayah_learned' => context.l.evtLearned(ayah),
+      'ayah_listen' => context.l.evtListened(ayah),
+      'ayah_repeat' => context.l.evtRepeated(ayah, amount),
+      'ayah_tafsir' => context.l.evtTafsir(ayah),
+      'page_read' => context.l.evtPages(amount),
+      'dua_read' => context.l.evtDua,
+      'dhikr' => context.l.evtDhikr(raw ?? ''),
+      'tasbih' => context.l.evtTasbih(amount),
+      'quiz' => context.l.evtQuiz,
+      'fajr_awake' => context.l.evtAwake,
+      _ => context.l.evtOther,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final events =
+        (ref.watch(_todayEventsProvider).value ?? const []).where((e) => e['kind'] != 'app_open').toList();
+    final learned = ref.watch(_learnedProvider).value ?? const <HifzItem>[];
+    final quran = ref.watch(contentProvider).quran;
+    final bySurah = <int, int>{};
+    for (final item in learned) {
+      bySurah[item.surah] = (bySurah[item.surah] ?? 0) + 1;
+    }
+    return AppScreen(
+      title: context.l.achievements,
+      children: [
+        SectionLabel(context.l.todayLabel),
+        if (events.isEmpty)
+          EmptyNote(context.l.achievementsEmpty)
+        else
+          AppCard(
+            child: Column(
+              children: [
+                for (final e in events.take(12))
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 3.u),
+                    child: Row(
+                      children: [
+                        Expanded(child: Body(_describe(context, ref, e), size: 10)),
+                        Muted(clock(DateTime.fromMillisecondsSinceEpoch(e['at']! as int))),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        SectionLabel(context.l.surahsMemorized),
+        if (bySurah.isEmpty)
+          EmptyNote(context.l.memorizedEmpty, icon: Ic.bookOpen)
+        else
+          Wrap(
+            spacing: 5.u,
+            runSpacing: 5.u,
+            children: [
+              for (final e in bySurah.entries)
+                Pill(
+                  e.value >= quran.surah(e.key).count
+                      ? quran.surah(e.key).name
+                      : context.l.partOfSurah(quran.surah(e.key).name, e.value, quran.surah(e.key).count),
+                  selected: e.value >= quran.surah(e.key).count,
+                  icon: e.value >= quran.surah(e.key).count ? Ic.check : null,
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class NawafilScreen extends ConsumerWidget {
+  const NawafilScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(contentProvider).nawafil;
+    return AppScreen(
+      title: context.l.nawafilTitle,
+      children: [
+        Muted(context.l.nawafilIntro, size: 10),
+        for (var i = 0; i < list.length; i++)
+          Reveal(
+            index: i,
+            child: AppCard(
+              onTap: () => context.push('/nawafil/${list[i]['key']}'),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Heading(list[i]['title'] as String),
+                        Muted(context.l.whyLine(list[i]['why'] as String)),
+                      ],
+                    ),
+                  ),
+                  Icon(Ic.chevronLeft, size: 13.u, color: AppColors.muted),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class NafilaScreen extends ConsumerWidget {
+  const NafilaScreen({required this.id, super.key});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = ref.watch(contentProvider).nawafil.firstWhere((e) => e['key'] == id);
+    final until = n['until'] as String;
+    return AppScreen(
+      title: n['title'] as String,
+      footer: Row(
+        children: [
+          Expanded(
+            child: AppButton(
+              context.l.make40,
+              onTap: () async {
+                final store = ref.read(storeProvider);
+                if (await store.activeHabit() != null) {
+                  if (context.mounted) showNote(context, context.l.oneHabitOnly);
+                  return;
+                }
+                await store.startHabit(
+                  title: n['title'] as String,
+                  smallVersion: n['small'] as String,
+                  reminderMinutes: 9 * 60,
+                );
+                if (context.mounted) context.go('/habit');
+              },
+            ),
+          ),
+        ],
+      ),
+      children: [
+        Row(
+          children: [
+            Expanded(child: _Fact(context.l.factWhen, n['when'] as String)),
+            if (until.isNotEmpty) ...[
+              SizedBox(width: 5.u),
+              Expanded(child: _Fact(context.l.factUntil, until)),
+            ],
+            SizedBox(width: 5.u),
+            Expanded(child: _Fact(context.l.factAmount, n['amount'] as String)),
+          ],
+        ),
+        Heading(context.l.whyPray),
+        Body(n['reason'] as String),
+        HadithCard(n['hadith'] as String),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Heading(context.l.startSmall), Muted(n['small'] as String, size: 10)],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact(this.label, this.value);
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => InfoCard(
+    child: Column(
+      children: [
+        Muted(label, center: true),
+        Text(
+          value,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 9.8.u, fontWeight: FontWeight.w600, color: AppColors.pine),
+        ),
+      ],
+    ),
+  );
+}
+
+class FastingScreen extends ConsumerWidget {
+  const FastingScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final schedule = ref.watch(scheduleProvider);
+    final now = DateTime.now();
+    final tomorrow = now.add(const Duration(days: 1));
+    final isSunnah = tomorrow.weekday == DateTime.monday || tomorrow.weekday == DateTime.thursday;
+    final day = schedule.day(tomorrow);
+    final planned = ref.watch(_fastPlanProvider).value == dateKey(tomorrow);
+    return AppScreen(
+      title: context.l.fastingTitle,
+      footer:
+          planned
+              ? AppButton(
+                context.l.fastCancel,
+                tone: ButtonTone.outline,
+                onTap: () => ref.read(storeProvider).setSetting('fast_plan', null),
+              )
+              : AppButton(
+                context.l.fastTomorrow,
+                onTap: () async {
+                  final store = ref.read(storeProvider);
+                  final l = context.l;
+                  await store.setSetting('fast_plan', dateKey(tomorrow));
+                  await ref
+                      .read(alarmServiceProvider)
+                      .schedule(
+                        AlarmRequest(
+                          id: 2200,
+                          at: day.fajr.subtract(const Duration(minutes: 45)),
+                          title: l.noticeSuhoorTitle,
+                          body: l.noticeSuhoorBody,
+                        ),
+                      );
+                },
+              ),
+      children: [
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Heading(
+                isSunnah
+                    ? context.l.tomorrowDay(weekdayName(context, tomorrow))
+                    : context.l.tomorrowPlain(weekdayName(context, tomorrow)),
+              ),
+              Muted(
+                context.l.suhoorIftar(
+                  clock(day.fajr.subtract(const Duration(minutes: 45))),
+                  clock(day.maghrib),
+                ),
+                size: 10,
+              ),
+              if (planned) ...[
+                SizedBox(height: 4.u),
+                Pill(context.l.fastPlanned, selected: true, icon: Ic.check),
+              ],
+            ],
+          ),
+        ),
+        Heading(context.l.whyMonThu),
+        const HadithCard('monthu'),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Heading(context.l.whiteDays), Muted(context.l.whiteDaysBody)],
+          ),
+        ),
+        AppCard(
+          onTap: () => context.push('/seasons'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Heading(context.l.arafaEtc), Muted(context.l.arafaEtcBody)],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+final _fastPlanProvider = storeQuery((s, _) => s.setting('fast_plan'));
+
+/// Understanding the prayer verse by verse. Al-Fatiha is read from
+/// the mushaf and explained with the tafsir text unchanged.
+class UnderstandPrayerScreen extends ConsumerStatefulWidget {
+  const UnderstandPrayerScreen({super.key});
+
+  @override
+  ConsumerState<UnderstandPrayerScreen> createState() => _UnderstandPrayerScreenState();
+}
+
+class _UnderstandPrayerScreenState extends ConsumerState<UnderstandPrayerScreen> {
+  int _ayah = 1;
+  Map<int, String>? _tafsir;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    AppContent.loadTafsir(DefaultAssetBundle.of(context), 1).then((t) {
+      if (mounted) setState(() => _tafsir = t);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final meaning = _tafsir?[_ayah];
+    return AppScreen(
+      title: context.l.understandTitle,
+      footer: AppButton(
+        _ayah < 7 ? context.l.nextAyah : context.l.finish,
+        onTap: () {
+          if (_ayah < 7) {
+            setState(() => _ayah++);
+          } else {
+            context.pop();
+          }
+        },
+      ),
+      children: [
+        Align(alignment: AlignmentDirectional.centerStart, child: Pill(context.l.fatihaStep(_ayah))),
+        AnimatedSwitcher(
+          duration: Motion.medium,
+          child: AyahCard(key: ValueKey(_ayah), surah: 1, ayah: _ayah, size: 15, mark: true),
+        ),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Heading(context.l.itsMeaning),
+              Body(meaning ?? context.l.tafsirPending, size: 10),
+              if (meaning != null) Muted(context.l.tafsirMuyassar),
+            ],
+          ),
+        ),
+        Heading(context.l.rabbAnswers),
+        const HadithCard('fatiha'),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Heading(context.l.inNextPrayer), Muted(context.l.inNextPrayerBody, size: 10)],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Only places that passed review on the server are listed.
+class WhereToPrayScreen extends ConsumerStatefulWidget {
+  const WhereToPrayScreen({super.key});
+
+  @override
+  ConsumerState<WhereToPrayScreen> createState() => _WhereToPrayScreenState();
+}
+
+class _WhereToPrayScreenState extends ConsumerState<WhereToPrayScreen> {
+  int _filter = 0;
+
+  Future<List<Map<String, dynamic>>> _load() =>
+      ref.read(accountServiceProvider).select('prayer_places', where: {'status': 'approved'}, limit: 60);
+
+  Future<void> _suggest() async {
+    final controller = TextEditingController();
+    final text = await showAppSheet<String>(
+      context,
+      (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Heading(context.l.placeSuggest),
+          SizedBox(height: 6.u),
+          TextField(controller: controller, decoration: InputDecoration(hintText: context.l.placeHint)),
+          SizedBox(height: 6.u),
+          AppButton(context.l.sendForReview, onTap: () => Navigator.pop(context, controller.text.trim())),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (text == null || text.isEmpty) return;
+    await ref.read(accountServiceProvider).callFunction('submit-content', {'kind': 'place', 'body': text});
+    if (mounted) showNote(context, context.l.sentForReview);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppScreen(
+      title: context.l.whereTitle,
+      footer: AppButton(context.l.placeSuggest, tone: ButtonTone.soft, onTap: _suggest),
+      children: [
+        Segmented(
+          items: [context.l.filterAll, context.l.filterMosques, context.l.filterWomen],
+          selected: _filter,
+          onChanged: (v) => setState(() => _filter = v),
+        ),
+        FutureBuilder(
+          future: _load(),
+          builder: (context, snap) {
+            final kinds = const [null, 'mosque', 'women'];
+            final rows =
+                (snap.data ?? const [])
+                    .where((r) => kinds[_filter] == null || r['kind'] == kinds[_filter])
+                    .toList();
+            if (rows.isEmpty) return EmptyNote(context.l.placesEmpty, icon: Ic.mapPinned);
+            return Column(
+              children: [
+                for (final r in rows)
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 5.u),
+                    child: AppCard(
+                      onTap: () => ref.read(externalServiceProvider).open('geo:${r['lat']},${r['lng']}'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [Heading(r['name'] as String), Muted(r['note'] as String? ?? '')],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// Focus sessions that stop on their own at the next prayer.
+class BarakahScreen extends ConsumerStatefulWidget {
+  const BarakahScreen({super.key});
+
+  @override
+  ConsumerState<BarakahScreen> createState() => _BarakahScreenState();
+}
+
+class _BarakahScreenState extends ConsumerState<BarakahScreen> {
+  DateTime? _endsAt;
+  String _kind = '';
+
+  Future<void> _start(String kind) async {
+    final store = ref.read(storeProvider);
+    final next = ref.read(scheduleProvider).next(store.now).at;
+    final planned = store.now.add(const Duration(minutes: 25));
+    setState(() {
+      _kind = kind;
+      _endsAt = planned.isBefore(next) ? planned : next;
+    });
+    await store.logEvent('barakah', ref: kind);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = ref.watch(minuteProvider).value ?? DateTime.now();
+    final next = ref.watch(scheduleProvider).next(now);
+    final remaining = _endsAt?.difference(now);
+    final active = remaining != null && !remaining.isNegative;
+    return AppScreen(
+      title: context.l.barakahTitle,
+      footer:
+          active
+              ? AppButton(
+                context.l.endSession,
+                tone: ButtonTone.outline,
+                onTap: () => setState(() => _endsAt = null),
+              )
+              : Row(
+                children: [
+                  Expanded(child: AppButton(context.l.sessionStudy, onTap: () => _start('study'))),
+                  SizedBox(width: 5.u),
+                  Expanded(
+                    child: AppButton(
+                      context.l.sessionWork,
+                      tone: ButtonTone.soft,
+                      onTap: () => _start('work'),
+                    ),
+                  ),
+                ],
+              ),
+      children: [
+        AppCard(
+          child: Column(
+            children: [
+              Muted(
+                active
+                    ? (_kind == 'study' ? context.l.sessionStudy : context.l.sessionWork)
+                    : context.l.sessionNone,
+                size: 10,
+              ),
+              Text(
+                active ? '${remaining.inMinutes}' : '25',
+                style: TextStyle(fontSize: 40.u, fontWeight: FontWeight.w700, color: AppColors.pine),
+              ),
+              Muted(context.l.minuteWord),
+            ],
+          ),
+        ),
+        Center(
+          child: Pill(
+            context.l.stopsAtPrayer(prayerName(context, next.prayer), clock(next.at)),
+            icon: Ic.bell,
+          ),
+        ),
+        Muted(context.l.barakahNote, center: true),
+      ],
+    );
+  }
+}

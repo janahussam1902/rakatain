@@ -1,0 +1,179 @@
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+import 'package:rakatain/features/alarm/alarm_screens.dart';
+import 'package:rakatain/features/alarm/qiyam_screens.dart';
+import 'package:rakatain/features/flow/flow_screen.dart';
+import 'package:rakatain/features/habit/habit_screens.dart';
+import 'package:rakatain/features/hifz/hifz_screens.dart';
+import 'package:rakatain/features/home/home_screen.dart';
+import 'package:rakatain/features/kid/kid_screens.dart';
+import 'package:rakatain/features/learn/learn_screens.dart';
+import 'package:rakatain/features/more/community_screens.dart';
+import 'package:rakatain/features/more/more_screens.dart';
+import 'package:rakatain/features/onboarding/intake_screens.dart';
+import 'package:rakatain/features/onboarding/welcome_screens.dart';
+import 'package:rakatain/features/prayer/permissions_screen.dart';
+import 'package:rakatain/features/prayer/prayer_screens.dart';
+import 'package:rakatain/features/quran/mushaf_screen.dart';
+import 'package:rakatain/features/quran/player_screens.dart';
+import 'package:rakatain/features/quran/quran_index_screens.dart';
+import 'package:rakatain/features/rafiq/rafiq_screen.dart';
+import 'package:rakatain/features/settings/settings_screens.dart';
+import 'package:rakatain/features/test/test_screens.dart';
+import 'package:rakatain/features/worship/adhkar_screens.dart';
+import 'package:rakatain/features/worship/private_screens.dart';
+
+class AppRoute {
+  const AppRoute(this.path, this.builder);
+  final String path;
+  final Widget Function(GoRouterState state) builder;
+}
+
+extension _Query on GoRouterState {
+  String? q(String key) => uri.queryParameters[key];
+  int? qi(String key) => int.tryParse(uri.queryParameters[key] ?? '');
+  String p(String key) => pathParameters[key]!;
+  int pi(String key) => int.parse(pathParameters[key]!);
+}
+
+final tabRoutes = <AppRoute>[
+  AppRoute('/home', (s) => const HomeScreen()),
+  AppRoute('/quran', (s) => const QuranIndexScreen()),
+  AppRoute('/habit', (s) => const HabitTabScreen()),
+  AppRoute('/worship', (s) => const WorshipScreen()),
+  AppRoute('/more', (s) => const MoreScreen()),
+];
+
+final appRoutes = <AppRoute>[
+  AppRoute('/welcome', (s) => const WelcomeScreen()),
+  AppRoute('/signup', (s) => const SignupScreen()),
+  AppRoute('/signup/email', (s) => EmailScreen(existing: s.q('existing') == '1')),
+  AppRoute('/audience', (s) => const AudienceScreen()),
+  AppRoute('/intake', (s) => IntakeScreen(single: s.q('single') == '1')),
+  AppRoute('/plan', (s) => const FirstPlanScreen()),
+  AppRoute('/permissions', (s) => const PermissionsScreen()),
+  AppRoute('/who', (s) => const WhoScreen()),
+  AppRoute(
+    '/flow/:part',
+    (s) => FlowScreen(part: s.p('part'), then: s.q('then') ?? '/home', only: s.qi('only')),
+  ),
+  AppRoute('/alarm/setup', (s) => AlarmSetupScreen(next: s.q('next'))),
+  AppRoute('/alarm/ring', (s) => AlarmRingScreen(alarmId: s.qi('id'), attempt: s.qi('attempt') ?? 0)),
+  AppRoute('/alarm/verify', (s) => const AlarmVerifyScreen()),
+  AppRoute('/alarm/after', (s) => const AlarmAfterScreen()),
+  AppRoute('/alarm/buddy', (s) => const AlarmBuddyScreen()),
+  AppRoute('/qiyam', (s) => const QiyamWhyScreen()),
+  AppRoute('/qiyam/plan', (s) => const QiyamPlanScreen()),
+  AppRoute('/qiyam/ring', (s) => QiyamRingScreen(alarmId: s.qi('id'))),
+  AppRoute('/qibla', (s) => const QiblaScreen()),
+  AppRoute('/qibla/calibrate', (s) => const CalibrateScreen()),
+  AppRoute('/prayer/log', (s) => const PrayerLogScreen()),
+  AppRoute('/prayer/next-step', (s) => const NextStepScreen()),
+  AppRoute('/prayer/understand', (s) => const UnderstandPrayerScreen()),
+  AppRoute('/prayer/where', (s) => const WhereToPrayScreen()),
+  AppRoute('/barakah', (s) => const BarakahScreen()),
+  AppRoute('/progress', (s) => const ProgressScreen()),
+  AppRoute('/achievements', (s) => const AchievementsScreen()),
+  AppRoute('/nawafil', (s) => const NawafilScreen()),
+  AppRoute('/nawafil/:id', (s) => NafilaScreen(id: s.p('id'))),
+  AppRoute('/fasting', (s) => const FastingScreen()),
+  AppRoute('/mushaf', (s) => MushafScreen(page: s.qi('page'), surah: s.qi('surah'), ayah: s.qi('ayah'))),
+  AppRoute('/ayah/:s/:a', (s) => AyahMenuScreen(surah: s.pi('s'), ayah: s.pi('a'))),
+  AppRoute(
+    '/ayah/:s/:a/explain',
+    (s) => AyahExplainScreen(surah: s.pi('s'), ayah: s.pi('a'), tab: s.qi('tab') ?? 0),
+  ),
+  AppRoute('/ayah/:s/:a/repeat', (s) => AyahRepeatScreen(surah: s.pi('s'), ayah: s.pi('a'))),
+  AppRoute('/reciters', (s) => const RecitersScreen()),
+  AppRoute('/player', (s) => const PlayerScreen()),
+  AppRoute('/khatma', (s) => const KhatmaScreen()),
+  AppRoute('/saved', (s) => const SavedScreen()),
+  AppRoute('/collections', (s) => const CollectionsScreen()),
+  AppRoute('/collections/:id', (s) => CollectionScreen(id: s.p('id'))),
+  AppRoute('/surah-story/:n', (s) => SurahStoryScreen(surah: s.pi('n'))),
+  AppRoute('/learn-read', (s) => const LearnToReadScreen()),
+  AppRoute('/hifz', (s) => const HifzPlanScreen()),
+  AppRoute('/hifz/summary', (s) => const HifzSummaryScreen()),
+  AppRoute(
+    '/hifz/ayah',
+    (s) => HifzAyahScreen(surah: s.qi('surah') ?? 67, ayah: s.qi('ayah') ?? 1, review: s.q('review') == '1'),
+  ),
+  AppRoute('/maqraa', (s) => const MaqraaScreen()),
+  AppRoute('/prayer-surahs', (s) => const PrayerSurahsScreen()),
+  AppRoute('/prayer-surahs/week', (s) => const PrayerSurahWeekScreen()),
+  AppRoute('/test', (s) => const TestHomeScreen()),
+  AppRoute('/test/quiz', (s) => QuizScreen(retry: s.q('retry') == '1')),
+  AppRoute('/test/surah', (s) => SurahTestScreen(surah: s.qi('surah') ?? 67)),
+  AppRoute('/test/recite', (s) => ReciteScreen(surah: s.qi('surah') ?? 67, ayah: s.qi('ayah') ?? 1)),
+  AppRoute(
+    '/test/result',
+    (s) => ReciteResultScreen(
+      surah: s.qi('surah') ?? 67,
+      ayah: s.qi('ayah') ?? 1,
+      correct: s.qi('correct') ?? 0,
+      total: s.qi('total') ?? 0,
+      heard: s.q('heard') ?? '',
+    ),
+  ),
+  AppRoute('/test/retake', (s) => RetakeScreen(correct: s.qi('correct') ?? 0, total: s.qi('total') ?? 0)),
+  AppRoute('/tajweed', (s) => const TajweedScreen()),
+  AppRoute('/tajweed/:i', (s) => TajweedLessonScreen(index: s.pi('i'))),
+  AppRoute('/fiqh', (s) => const FiqhScreen()),
+  AppRoute('/fiqh/:i', (s) => FiqhLessonScreen(index: s.pi('i'))),
+  AppRoute('/names', (s) => const NamesScreen()),
+  AppRoute('/names/:i', (s) => NameScreen(index: s.pi('i'))),
+  AppRoute('/habit/summary', (s) => const HabitSummaryScreen()),
+  AppRoute('/night-message', (s) => const NightMessageScreen()),
+  AppRoute('/weekly-trait', (s) => const WeeklyTraitScreen()),
+  AppRoute('/adhkar', (s) => const AdhkarListScreen()),
+  AppRoute('/adhkar/:c', (s) => AdhkarListScreen(category: s.p('c'))),
+  AppRoute('/adhkar/:c/run', (s) => DhikrRunScreen(category: s.p('c'), start: s.qi('start'))),
+  AppRoute('/tasbih', (s) => const TasbihScreen()),
+  AppRoute('/tasbih/style', (s) => const TasbihStyleScreen()),
+  AppRoute('/duas', (s) => const DuaScreen()),
+  AppRoute('/my-duas', (s) => const MyDuasScreen()),
+  AppRoute('/repentance', (s) => const RepentanceScreen()),
+  AppRoute('/night-review', (s) => const NightReviewScreen()),
+  AppRoute('/week-report', (s) => const WeeklyReportScreen()),
+  AppRoute('/rafiq', (s) => const RafiqScreen()),
+  AppRoute('/rafiq/privacy', (s) => const RafiqPrivacyScreen()),
+  AppRoute('/support', (s) => const SupportScreen()),
+  AppRoute('/stories', (s) => const StoriesScreen()),
+  AppRoute('/stories/:id', (s) => StoryScreen(id: s.p('id'))),
+  AppRoute('/seerah', (s) => const SeerahScreen()),
+  AppRoute('/daily-fiqh', (s) => const DailyFiqhScreen()),
+  AppRoute('/new-muslim', (s) => const NewMuslimScreen()),
+  AppRoute('/listen', (s) => const ListenScreen()),
+  AppRoute('/zakat', (s) => const ZakatScreen()),
+  AppRoute('/piggy', (s) => const PiggyScreen()),
+  AppRoute('/charities', (s) => const CharitiesScreen()),
+  AppRoute('/refer', (s) => const ReferScreen()),
+  AppRoute('/kin', (s) => const KinScreen()),
+  AppRoute('/seasons', (s) => const SeasonsScreen()),
+  AppRoute('/seasons/:id', (s) => SeasonScreen(id: s.p('id'))),
+  AppRoute('/ramadan', (s) => const RamadanScreen()),
+  AppRoute('/after-ramadan', (s) => const AfterRamadanScreen()),
+  AppRoute('/cards', (s) => const CardsScreen()),
+  AppRoute('/ask', (s) => const AskScreen()),
+  AppRoute('/ask/sheikh', (s) => const AskSheikhScreen()),
+  AppRoute('/ask/mine', (s) => const MyQuestionsScreen()),
+  AppRoute('/ask/bank', (s) => QuestionBankScreen(topic: s.q('topic'))),
+  AppRoute('/youth', (s) => const YouthScreen()),
+  AppRoute('/pray-for-me', (s) => const PrayForMeScreen()),
+  AppRoute('/add-info', (s) => const AddInfoScreen()),
+  AppRoute('/family-khatma', (s) => const FamilyKhatmaScreen()),
+  AppRoute('/your-time', (s) => const YourTimeScreen()),
+  AppRoute('/settings', (s) => const SettingsScreen()),
+  AppRoute('/settings/notifications', (s) => const NotificationSettingsScreen()),
+  AppRoute('/settings/display', (s) => const DisplaySettingsScreen()),
+  AppRoute('/settings/prayer', (s) => const PrayerSettingsScreen()),
+  AppRoute('/settings/accessibility', (s) => const AccessibilityScreen()),
+  AppRoute('/settings/sources', (s) => const SourcesScreen()),
+  AppRoute('/settings/account', (s) => const AccountScreen()),
+  AppRoute('/child/add', (s) => AddChildScreen(after: s.q('after'))),
+  AppRoute('/child/:id/avatar', (s) => AvatarScreen(childId: s.p('id'), after: s.q('after'))),
+  AppRoute('/child-habit/summary', (s) => const ChildHabitSummaryScreen()),
+  AppRoute('/kid', (s) => const KidShell()),
+  AppRoute('/parents/gate', (s) => const ParentGateScreen()),
+  AppRoute('/parents', (s) => const ParentDashboardScreen()),
+];

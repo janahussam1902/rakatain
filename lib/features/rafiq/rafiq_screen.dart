@@ -1,0 +1,571 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/data/app_store.dart';
+import 'package:rakatain/core/domain/planning.dart';
+import 'package:rakatain/core/domain/prayer_schedule.dart';
+import 'package:rakatain/core/domain/rafiq_intents.dart';
+import 'package:rakatain/core/platform/services.dart';
+import 'package:rakatain/core/ui/format.dart';
+import 'package:rakatain/core/ui/ui.dart';
+
+class _Action {
+  const _Action(this.label, this.run);
+  final String label;
+  final FutureOr<void> Function() run;
+}
+
+class _Message {
+  _Message.mine(this.text) : mine = true, actions = const [], extra = null;
+  _Message.reply(this.text, {this.actions = const [], this.extra}) : mine = false;
+
+  final bool mine;
+  final String text;
+  final List<_Action> actions;
+  final Widget? extra;
+}
+
+final rafiqMatcherProvider = Provider((ref) {
+  final content = ref.watch(contentProvider);
+  return RafiqMatcher(content.quran.surahs.map((s) => s.name).toList(), content.rafiqLexicon);
+});
+
+/// The fixed commands are understood on the
+/// device. Religious text always comes from the bundled content by id, never from
+/// a model, and rulings are referred to people qualified to give them.
+class RafiqScreen extends ConsumerStatefulWidget {
+  const RafiqScreen({super.key});
+
+  @override
+  ConsumerState<RafiqScreen> createState() => _RafiqScreenState();
+}
+
+class _RafiqScreenState extends ConsumerState<RafiqScreen> {
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+  final List<_Message> _messages = [];
+  bool _listening = false;
+  bool _thinking = false;
+
+  @override
+  void dispose() {
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _add(_Message m) {
+    setState(() => _messages.add(m));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients)
+        _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Motion.medium, curve: Motion.enter);
+    });
+  }
+
+  Future<void> _send(String raw) async {
+    final text = raw.trim();
+    if (text.isEmpty) return;
+    _input.clear();
+    _add(_Message.mine(text));
+    final intent = ref.read(rafiqMatcherProvider).match(text);
+    await _respond(intent, text);
+  }
+
+  Future<void> _respond(RafiqIntent intent, String text) async {
+    final quran = ref.read(contentProvider).quran;
+    final store = ref.read(storeProvider);
+    switch (intent.type) {
+      case RafiqIntentType.openSurah:
+        final s = quran.surah(intent.surah!);
+        _add(
+          _Message.reply(
+            context.l.rafiqOpened(s.name, s.count),
+            actions: [_Action(context.l.open, () => context.push('/mushaf?surah=${s.number}'))],
+          ),
+        );
+      case RafiqIntentType.openPage:
+        final page = intent.page!.clamp(1, 604);
+        _add(
+          _Message.reply(
+            context.l.rafiqPage(page),
+            actions: [_Action(context.l.open, () => context.push('/mushaf?page=$page'))],
+          ),
+        );
+      case RafiqIntentType.adhkar:
+        _add(
+          _Message.reply(
+            context.l.rafiqYes,
+            actions: [_Action(context.l.open, () => context.push('/adhkar/${intent.adhkarKey}/run'))],
+          ),
+        );
+      case RafiqIntentType.prayerTimes:
+        final next = ref.read(scheduleProvider).next(store.now);
+        _add(
+          _Message.reply(
+            context.l.rafiqNextPrayer(prayerName(context, next.prayer), clock(next.at)),
+            actions: [_Action(context.l.prayerTitle, () => context.go('/worship'))],
+          ),
+        );
+      case RafiqIntentType.qibla:
+        _add(
+          _Message.reply(
+            context.l.rafiqYes,
+            actions: [_Action(context.l.qiblaOpen, () => context.push('/qibla'))],
+          ),
+        );
+      case RafiqIntentType.logPrayer:
+        final profile = await store.activeProfile();
+        final prayer = Prayer.values[intent.prayerIndex!];
+        if (profile != null) await store.logPrayer(profile.id, store.now, prayer.index, PrayerState.onTime);
+        if (mounted) _add(_Message.reply(context.l.rafiqLogged(prayerName(context, prayer))));
+      case RafiqIntentType.dua:
+        _add(
+          _Message.reply(
+            context.l.rafiqYes,
+            extra: const AyahCard(surah: 20, ayah: 25, to: 26, size: 12),
+            actions: [_Action(context.l.anotherDua, () => context.push('/duas'))],
+          ),
+        );
+      case RafiqIntentType.whatNow:
+        await _whatNow();
+      case RafiqIntentType.weekReport:
+        await _week();
+      case RafiqIntentType.explain:
+        final position = await store.readPosition();
+        final s = position?['surah'] as int? ?? 67;
+        final a = position?['ayah'] as int? ?? 1;
+        if (mounted)
+          _add(
+            _Message.reply(
+              context.l.rafiqExplain,
+              extra: AyahCard(surah: s, ayah: a, size: 12),
+              actions: [
+                _Action(context.l.actExplain, () => context.push('/ayah/$s/$a/explain')),
+                _Action(context.l.repeatIt, () => context.push('/ayah/$s/$a/repeat')),
+              ],
+            ),
+          );
+      case RafiqIntentType.testMe:
+        final items = await store.hifzItems();
+        if (mounted)
+          _add(
+            _Message.reply(
+              context.l.rafiqTest(items.length),
+              actions: [
+                _Action(
+                  context.l.reciteVoice,
+                  () => context.push(
+                    '/test/recite?surah=${items.firstOrNull?.surah ?? 67}&ayah=${items.firstOrNull?.ayah ?? 1}',
+                  ),
+                ),
+                _Action(
+                  context.l.questionsWords,
+                  () => context.push('/test/surah?surah=${items.firstOrNull?.surah ?? 67}'),
+                ),
+              ],
+            ),
+          );
+      case RafiqIntentType.lighten:
+        _add(
+          _Message.reply(
+            context.l.rafiqLighten,
+            actions: [
+              _Action(context.l.agreeShort, () async {
+                await store.setSetting(
+                  'plan_light_until',
+                  store.now
+                      .add(Duration(days: (DateTime.friday - store.now.weekday) % 7 + 1))
+                      .toIso8601String(),
+                );
+                if (mounted) _add(_Message.reply(context.l.rafiqLightDone));
+              }),
+            ],
+          ),
+        );
+      case RafiqIntentType.distress:
+        _add(
+          _Message.reply(
+            context.l.rafiqCare,
+            extra: const AyahCard(surah: 20, ayah: 25, size: 12),
+            actions: [
+              _Action(context.l.calmSurahs, () => context.push('/collections/calm')),
+              _Action(context.l.needSomeone, () => context.push('/support')),
+            ],
+          ),
+        );
+      case RafiqIntentType.needsHuman:
+        _add(
+          _Message.reply(
+            context.l.rafiqNoFatwa,
+            actions: [
+              _Action(context.l.callIfta, () => ref.read(externalServiceProvider).call('107')),
+              _Action(context.l.askTitle, () => context.push('/ask')),
+            ],
+          ),
+        );
+      case RafiqIntentType.identity:
+        _add(_Message.reply(context.l.rafiqIdentity));
+      case RafiqIntentType.weakHadith:
+        _add(
+          _Message.reply(
+            context.l.rafiqWeakIntro,
+            extra: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                InfoCard(
+                  color: AppColors.amberLight,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [Heading(context.l.weakListing), Muted(context.l.weakSource)],
+                  ),
+                ),
+                SizedBox(height: 4.u),
+                Muted(context.l.weakNotShown),
+                SizedBox(height: 4.u),
+                const HadithCard('names', size: 11),
+              ],
+            ),
+            actions: [_Action(context.l.callIfta, () => context.push('/ask'))],
+          ),
+        );
+      case RafiqIntentType.namesHelp:
+        _add(
+          _Message.reply(
+            context.l.rafiqYes,
+            actions: [_Action(context.l.namesTitle, () => context.push('/names'))],
+          ),
+        );
+      case RafiqIntentType.unknown:
+        await _askGateway(text);
+    }
+  }
+
+  Future<void> _whatNow() async {
+    final store = ref.read(storeProvider);
+    final profile = await store.activeProfile();
+    final logs = await store.prayerLogs(store.now, store.now);
+    final schedule = ref.read(scheduleProvider);
+    final day = schedule.day(store.now);
+    final due =
+        Prayer.values
+            .where(
+              (p) =>
+                  !day.timeOf(p).isAfter(store.now) && !logs.containsKey('${dateKey(store.now)}:${p.index}'),
+            )
+            .lastOrNull;
+    if (!mounted) return;
+    _add(
+      _Message.reply(
+        due == null ? context.l.rafiqNowFree : context.l.rafiqNowDue(prayerName(context, due)),
+        actions: [
+          if (due != null && profile != null)
+            _Action(
+              context.l.prayedNamed(prayerName(context, due)),
+              () => store.logPrayer(profile.id, store.now, due.index, PrayerState.onTime),
+            ),
+          _Action(context.l.openLastPage, () => context.push('/mushaf')),
+          _Action(context.l.adhkarEvening, () => context.push('/adhkar')),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _week() async {
+    final p = await ref.read(storeProvider).progress(7);
+    if (!mounted) return;
+    _add(
+      _Message.reply(
+        context.l.rafiqWeek,
+        extra: AppCard(
+          child: Column(
+            children: [
+              KeyValueRow(context.l.prayerFajr, context.l.nDays(p.fajr)),
+              KeyValueRow(context.l.werdLabel, context.l.nPagesRead(p.pages)),
+              KeyValueRow(context.l.hifzLabel, context.l.nAyahs(p.ayahs)),
+            ],
+          ),
+        ),
+        actions: [_Action(context.l.myProgress, () => context.push('/progress'))],
+      ),
+    );
+  }
+
+  /// Free questions go to the server gateway with identifiers removed, only if
+  /// the user allowed it. The answer may reference content ids, never quote text.
+  Future<void> _askGateway(String text) async {
+    final store = ref.read(storeProvider);
+    final account = ref.read(accountServiceProvider);
+    final allowed = await store.flag('rafiq_ai', fallback: true);
+    Map<String, dynamic>? answer;
+    if (allowed && account.status != AccountStatus.offline) {
+      setState(() => _thinking = true);
+      try {
+        answer = await account.callFunction('rafiq', {'text': scrubPersonalData(text)});
+      } catch (_) {
+        answer = null;
+      }
+      if (mounted) setState(() => _thinking = false);
+    }
+    if (!mounted) return;
+    final reply = answer?['reply'] as String?;
+    final surah = answer?['surah'] as int?;
+    final ayah = answer?['ayah'] as int?;
+    final valid = surah != null && ayah != null && ref.read(contentProvider).quran.isValid(surah, ayah);
+    _add(
+      _Message.reply(
+        reply ?? context.l.rafiqNotFound,
+        extra: valid ? AyahCard(surah: surah, ayah: ayah, size: 12) : null,
+      ),
+    );
+  }
+
+  Future<void> _toggleMic() async {
+    final speech = ref.read(speechServiceProvider);
+    if (_listening) {
+      await speech.stop();
+      setState(() => _listening = false);
+      return;
+    }
+    if (!await speech.available()) {
+      if (mounted) showNote(context, context.l.speechUnavailable);
+      return;
+    }
+    setState(() => _listening = true);
+    await speech.listen(
+      onResult: (words, done) {
+        if (!mounted) return;
+        _input.text = words;
+        if (done) {
+          setState(() => _listening = false);
+          unawaited(_send(words));
+        }
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final suggestions = [context.l.sugOpenYasin, context.l.sugWhatNow, context.l.sugWeek, context.l.sugTest];
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(11.u, 3.u, 11.u, 3.u),
+              child: TopBar(
+                title: context.l.rafiqTitle,
+                trailing: BarIcon(
+                  Ic.settings2,
+                  label: context.l.rafiqPrivacy,
+                  onTap: () => context.push('/rafiq/privacy'),
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                controller: _scroll,
+                padding: EdgeInsets.symmetric(horizontal: 11.u, vertical: 4.u),
+                children: [
+                  if (_messages.isEmpty) _Capabilities(onPick: _send),
+                  for (final m in _messages)
+                    Padding(padding: EdgeInsets.only(bottom: 6.u), child: Reveal(child: _MessageView(m))),
+                  if (_thinking) Padding(padding: EdgeInsets.all(6.u), child: Muted(context.l.thinking)),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 26.u,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.symmetric(horizontal: 11.u),
+                children: [
+                  for (final s in suggestions)
+                    Padding(
+                      padding: EdgeInsetsDirectional.only(end: 4.u),
+                      child: Center(child: Pill(s, onTap: () => _send(s))),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(11.u, 4.u, 11.u, 8.u),
+              child: Row(
+                children: [
+                  Pressable(
+                    onTap: _toggleMic,
+                    semanticLabel: context.l.micLabel,
+                    child: AnimatedContainer(
+                      duration: Motion.fast,
+                      width: 30.u,
+                      height: 30.u,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _listening ? AppColors.amber : AppColors.pine,
+                      ),
+                      child: Icon(Ic.mic, size: 14.u, color: Colors.white),
+                    ),
+                  ),
+                  SizedBox(width: 5.u),
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: _send,
+                      decoration: InputDecoration(
+                        hintText: _listening ? context.l.sayRafiq : context.l.typeOrSpeak,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Capabilities extends StatelessWidget {
+  const _Capabilities({required this.onPick});
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      (context.l.capDo, context.l.capDoSub, context.l.sugOpenYasin),
+      (context.l.capGuide, context.l.capGuideSub, context.l.sugWhatNow),
+      (context.l.capExplain, context.l.capExplainSub, context.l.capExplainAsk),
+      (context.l.capTest, context.l.capTestSub, context.l.sugTest),
+      (context.l.capPlan, context.l.capPlanSub, context.l.capPlanAsk),
+      (context.l.capCare, context.l.capCareSub, context.l.capCareAsk),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(child: RafiqArt(size: 46)),
+        SizedBox(height: 4.u),
+        Heading(context.l.rafiqHelpQ, size: 14, center: true),
+        SizedBox(height: 7.u),
+        TileGrid(
+          children: [
+            for (final (title, sub, ask) in items)
+              AppCard(
+                onTap: () => onPick(ask),
+                padding: EdgeInsets.symmetric(horizontal: 7.u, vertical: 8.u),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [Heading(title, size: 10), Muted(sub, size: 8.4)],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _MessageView extends StatelessWidget {
+  const _MessageView(this.message);
+  final _Message message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Bubble(message.text, mine: message.mine),
+        if (message.extra != null) Padding(padding: EdgeInsets.only(top: 4.u), child: message.extra),
+        if (message.actions.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.only(top: 4.u),
+            child: Wrap(
+              spacing: 4.u,
+              runSpacing: 4.u,
+              children: [
+                for (final a in message.actions)
+                  Pill(a.label, selected: true, size: 10, onTap: () => a.run()),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class RafiqPrivacyScreen extends ConsumerWidget {
+  const RafiqPrivacyScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final allowed = ref.watch(_aiAllowedProvider).value ?? true;
+    return AppScreen(
+      title: context.l.rafiqPrivacy,
+      rafiq: false,
+      children: [
+        OptionTile(
+          context.l.micOnTap,
+          selected: true,
+          trailing: Icon(Ic.lock, size: 12.u, color: AppColors.muted),
+        ),
+        OptionTile(
+          context.l.aiAllowed,
+          sub: context.l.aiAllowedSub,
+          multi: true,
+          selected: allowed,
+          onTap: () => ref.read(storeProvider).setFlag('rafiq_ai', !allowed),
+        ),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Heading(context.l.neverReaches), Muted(context.l.neverReachesBody, size: 10)],
+          ),
+        ),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Heading(context.l.conversationsLabel), Muted(context.l.conversationsBody, size: 10)],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+final _aiAllowedProvider = storeQuery((s, _) => s.flag('rafiq_ai', fallback: true));
+
+/// Human support entry shown whenever someone says they need to talk to a person.
+class SupportScreen extends ConsumerWidget {
+  const SupportScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final external = ref.read(externalServiceProvider);
+    return AppScreen(
+      title: context.l.supportTitle,
+      rafiq: false,
+      children: [
+        Body(context.l.supportBody),
+        AppCard(
+          onTap: () => external.call('16328'),
+          child: Row(
+            children: [
+              Icon(Ic.phone, size: 15.u, color: AppColors.pine),
+              SizedBox(width: 7.u),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Heading(context.l.mentalHotline), Muted(context.l.hotlineNote)],
+                ),
+              ),
+            ],
+          ),
+        ),
+        Muted(context.l.hotlineAbroad),
+      ],
+    );
+  }
+}

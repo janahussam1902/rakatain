@@ -1,0 +1,412 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/content/content.dart';
+import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/flow/flow_screen.dart';
+import 'package:rakatain/features/quran/quran_common.dart';
+
+/// Screen 14.
+class QuranIndexScreen extends ConsumerStatefulWidget {
+  const QuranIndexScreen({super.key});
+
+  @override
+  ConsumerState<QuranIndexScreen> createState() => _QuranIndexScreenState();
+}
+
+class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
+  int _tab = 0;
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final quran = ref.watch(contentProvider).quran;
+    final position = ref.watch(readPositionProvider).value;
+    return AppScreen(
+      back: false,
+      title: context.l.tabQuran,
+      trailing: BarIcon(Ic.bookmark, label: context.l.savedTitle, onTap: () => context.push('/saved')),
+      leading: BarIcon(
+        Ic.flag,
+        label: context.l.khatmaTitle,
+        onTap: () => context.openWithIntro(ref, 'khatma', '/khatma'),
+      ),
+      children: [
+        TextField(
+          controller: _search,
+          onChanged: (v) => setState(() => _query = v),
+          decoration: InputDecoration(
+            hintText: context.l.searchQuran,
+            prefixIcon: Icon(Ic.search, size: 13.u),
+          ),
+        ),
+        if (_query.trim().length >= 2)
+          ..._results(quran)
+        else ...[
+          Segmented(
+            items: [context.l.tabSurahs, context.l.tabJuz, context.l.tabHifz, context.l.tabCollections],
+            selected: _tab,
+            onChanged: (v) {
+              if (v == 2) {
+                context.openWithIntro(ref, 'hifz', '/hifz/summary');
+              } else if (v == 3) {
+                context.push('/collections');
+              } else {
+                setState(() => _tab = v);
+              }
+            },
+          ),
+          if (position != null)
+            AppCard(
+              onTap: () => context.push('/mushaf?page=${position['page']}'),
+              child: Row(
+                children: [
+                  Icon(Ic.bookOpenCheck, size: 15.u, color: AppColors.amber),
+                  SizedBox(width: 7.u),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Heading(context.l.continueReading),
+                        Muted(
+                          context.l.surahPage(quran.surah(position['surah']! as int).name, position['page']!),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (_tab == 0)
+            for (final s in quran.surahs) _SurahRow(s)
+          else
+            for (var j = 1; j <= 30; j++)
+              AppCard(
+                onTap: () {
+                  final start = quran.juzStart(j);
+                  context.push('/mushaf?page=${quran.pageOf(start.surah, start.ayah)}');
+                },
+                child: Row(
+                  children: [
+                    _NumberBadge(j),
+                    SizedBox(width: 8.u),
+                    Expanded(child: Heading(context.l.juzN(j))),
+                    Muted(quran.surah(quran.juzStart(j).surah).name),
+                  ],
+                ),
+              ),
+        ],
+      ],
+    );
+  }
+
+  List<Widget> _results(QuranData quran) {
+    final hits = quran.search(_query);
+    if (hits.isEmpty) return [EmptyNote(context.l.searchEmpty, icon: Ic.search)];
+    return [
+      Muted(context.l.searchCount(hits.length)),
+      for (final h in hits)
+        AppCard(
+          onTap: () => context.push('/mushaf?surah=${h.position.surah}&ayah=${h.position.ayah}'),
+          child: Column(
+            children: [
+              QuranText(h.text, size: 11),
+              RefLine(context.ayahLabel(h.position.surah, h.position.ayah)),
+            ],
+          ),
+        ),
+    ];
+  }
+}
+
+class _NumberBadge extends StatelessWidget {
+  const _NumberBadge(this.n);
+  final int n;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 22.u,
+    height: 22.u,
+    alignment: Alignment.center,
+    decoration: const BoxDecoration(color: AppColors.sand, shape: BoxShape.circle),
+    child: Text(
+      '$n',
+      style: TextStyle(fontSize: 9.u, fontWeight: FontWeight.w600, color: AppColors.sandText),
+    ),
+  );
+}
+
+class _SurahRow extends StatelessWidget {
+  const _SurahRow(this.surah);
+  final SurahInfo surah;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    onTap: () => context.push('/mushaf?surah=${surah.number}'),
+    child: Row(
+      children: [
+        _NumberBadge(surah.number),
+        SizedBox(width: 8.u),
+        Expanded(child: Heading(surah.name)),
+        Muted(context.l.ayahCount(surah.count)),
+        SizedBox(width: 6.u),
+        Pressable(
+          onTap: () => context.push('/surah-story/${surah.number}'),
+          semanticLabel: context.l.surahStoryTitle,
+          child: Icon(Ic.info, size: 13.u, color: AppColors.muted),
+        ),
+      ],
+    ),
+  );
+}
+
+class CollectionsScreen extends ConsumerWidget {
+  const CollectionsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(contentProvider).collections;
+    return AppScreen(
+      title: context.l.tabCollections,
+      children: [
+        Muted(context.l.collectionsIntro, size: 10),
+        TileGrid(
+          spacing: 6,
+          children: [
+            for (final c in list)
+              AppCard(
+                onTap: () => context.push('/collections/${c['key']}'),
+                padding: EdgeInsets.symmetric(horizontal: 8.u, vertical: 16.u),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [Heading(c['title'] as String, center: true)],
+                ),
+              ),
+          ],
+        ),
+        Muted(context.l.collectionsNote, center: true),
+      ],
+    );
+  }
+}
+
+class CollectionScreen extends ConsumerWidget {
+  const CollectionScreen({required this.id, super.key});
+
+  final String id;
+
+  Future<void> _playAll(BuildContext context, WidgetRef ref, List<Json> items) async {
+    final first = items.first;
+    final quran = ref.read(contentProvider).quran;
+    final s = first['surah'] as int;
+    final range = (first['range'] as List?)?.cast<int>();
+    await ref
+        .read(quranAudioProvider)
+        .playRange(context, s, range?[0] ?? 1, range?[1] ?? quran.surah(s).count);
+    if (context.mounted) context.push('/player');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = ref.watch(contentProvider).collections.firstWhere((e) => e['key'] == id);
+    final items = (c['items'] as List).cast<Json>();
+    final reciter = ref.watch(reciterProvider).value;
+    return AppScreen(
+      title: c['title'] as String,
+      footer: AppButton(context.l.playAll, icon: Ic.play, onTap: () => _playAll(context, ref, items)),
+      children: [
+        Center(child: Pill(c['why'] as String)),
+        for (final item in items)
+          AppCard(
+            onTap: () {
+              final range = (item['range'] as List?)?.cast<int>();
+              context.push('/mushaf?surah=${item['surah']}${range == null ? '' : '&ayah=${range[0]}'}');
+            },
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Heading(item['title'] as String),
+                      Muted(
+                        (item['src'] as List).isEmpty
+                            ? item['count'] as String
+                            : context.l.countCited(
+                              item['count'] as String,
+                              context.citation((item['src'] as List).cast<String>()),
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Ic.chevronLeft, size: 13.u, color: AppColors.muted),
+              ],
+            ),
+          ),
+        AppCard(
+          onTap: () => context.push('/reciters'),
+          child: Row(
+            children: [
+              Expanded(child: Muted(context.l.reciterLabel, size: 10)),
+              Heading(reciter == null ? '' : reciterName(context, reciter.id), size: 10),
+              Icon(Ic.chevronDown, size: 12.u, color: AppColors.muted),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Facts are computed from the mushaf; sabab al-nuzul stays out until
+/// a reviewed, sourced entry exists, and the screen says so plainly.
+class SurahStoryScreen extends ConsumerWidget {
+  const SurahStoryScreen({required this.surah, super.key});
+
+  final int surah;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final info = ref.watch(contentProvider).quran.surah(surah);
+    final tafsir = ref.watch(tafsirProvider(surah)).value;
+    final firstMeaning = tafsir == null ? null : (tafsir[1] ?? tafsir[2]);
+    return AppScreen(
+      title: context.l.surahStoryTitle,
+      footer: Row(
+        children: [
+          Expanded(
+            child: AppButton(
+              context.l.listen,
+              icon: Ic.volume2,
+              tone: ButtonTone.soft,
+              onTap: () async {
+                await ref.read(quranAudioProvider).playRange(context, surah, 1, info.count);
+                if (context.mounted) context.push('/player');
+              },
+            ),
+          ),
+          SizedBox(width: 5.u),
+          Expanded(
+            child: AppButton(
+              context.l.memorizeIt,
+              onTap: () => context.push('/hifz/ayah?surah=$surah&ayah=1'),
+            ),
+          ),
+        ],
+      ),
+      children: [
+        Heading(context.l.surahNamed(info.name), size: 15, center: true),
+        Center(child: Pill(context.l.revelationCount(info.revelation, info.count))),
+        if (firstMeaning != null)
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Heading(context.l.startsWith),
+                Body(firstMeaning, size: 10),
+                Muted(context.l.tafsirMuyassar),
+              ],
+            ),
+          ),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Heading(context.l.hasOccasion), Muted(context.l.occasionHonest)],
+          ),
+        ),
+        AyahCard(surah: surah, ayah: surah == 1 ? 1 : 1, mark: true),
+      ],
+    );
+  }
+}
+
+/// Letters and their short vowels, with real words from the mushaf.
+class LearnToReadScreen extends ConsumerStatefulWidget {
+  const LearnToReadScreen({super.key});
+
+  @override
+  ConsumerState<LearnToReadScreen> createState() => _LearnToReadScreenState();
+}
+
+class _LearnToReadScreenState extends ConsumerState<LearnToReadScreen> {
+  static const _letters = ['\u0628', '\u062A', '\u0646', '\u0645', '\u0644', '\u0631', '\u0633', '\u0643'];
+  static const _marks = ['\u064E', '\u0650', '\u064F', '\u0652'];
+  static const _examples = [(1, 1), (112, 1), (114, 1), (1, 4), (1, 2), (1, 1), (114, 1), (1, 5)];
+  int _lesson = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.read(storeProvider).setting('read_lesson').then((v) {
+      final saved = int.tryParse(v ?? '');
+      if (saved != null && mounted) setState(() => _lesson = saved.clamp(0, _letters.length - 1));
+    });
+  }
+
+  Future<void> _go(int lesson) async {
+    setState(() => _lesson = lesson);
+    await ref.read(storeProvider).setSetting('read_lesson', '$lesson');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final letter = _letters[_lesson];
+    final voice = ref.read(voiceServiceProvider);
+    final (s, a) = _examples[_lesson];
+    return AppScreen(
+      title: context.l.learnReadTitle,
+      footer: AppButton(
+        _lesson < _letters.length - 1 ? context.l.nextLesson : context.l.finish,
+        onTap: () {
+          if (_lesson < _letters.length - 1) {
+            _go(_lesson + 1);
+          } else {
+            context.pop();
+          }
+        },
+      ),
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(child: Pill(context.l.lessonOf(_lesson + 1, _letters.length))),
+            SizedBox(width: 6.u),
+            Flexible(child: Muted(context.l.lessonSub, size: 9)),
+          ],
+        ),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 6.u,
+          crossAxisSpacing: 6.u,
+          childAspectRatio: 1.6,
+          children: [
+            for (final mark in _marks)
+              AppCard(
+                onTap: () => voice.speak('$letter$mark', slow: true),
+                child: Center(
+                  child: Text(
+                    '$letter$mark',
+                    style: TextStyle(fontFamily: AppFonts.naskh, fontSize: 30.u, color: AppColors.pine),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        Heading(context.l.nowInMushaf),
+        AyahCard(surah: s, ayah: a, size: 14),
+        Muted(context.l.seeLetter, center: true),
+        Muted(context.l.readForAll, center: true),
+      ],
+    );
+  }
+}

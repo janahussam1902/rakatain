@@ -1,0 +1,166 @@
+import 'dart:async';
+
+import 'package:rakatain/core/domain/prayer_schedule.dart';
+
+enum PermissionResult { granted, denied }
+
+class CompassReading {
+  const CompassReading(this.heading, this.accuracy);
+  final double heading;
+  final double? accuracy;
+}
+
+abstract interface class LocationService {
+  Future<GeoPoint?> current();
+  Stream<CompassReading>? compass();
+}
+
+class AlarmRequest {
+  const AlarmRequest({
+    required this.id,
+    required this.at,
+    required this.title,
+    required this.body,
+    this.vibrateOnly = false,
+  });
+  final int id;
+  final DateTime at;
+  final String title;
+  final String body;
+  final bool vibrateOnly;
+}
+
+abstract interface class AlarmService {
+  Future<void> init(void Function(int id) onRing);
+  Future<void> schedule(AlarmRequest request);
+  Future<void> cancel(int id);
+  Future<void> stop(int id);
+}
+
+class LocalNotice {
+  const LocalNotice({
+    required this.id,
+    required this.at,
+    required this.title,
+    required this.body,
+    this.channel = 'reminders',
+    this.payload,
+    this.actions = const [],
+    this.fullSound = false,
+  });
+  final int id;
+  final DateTime at;
+  final String title;
+  final String body;
+  final String channel;
+  final String? payload;
+  final List<NoticeAction> actions;
+  final bool fullSound;
+}
+
+class NoticeAction {
+  const NoticeAction(this.id, this.label);
+  final String id;
+  final String label;
+}
+
+abstract interface class NotificationService {
+  Future<void> init(void Function(String? payload, String? action) onSelect);
+  Future<PermissionResult> requestPermission();
+  Future<void> schedule(LocalNotice notice);
+  Future<void> cancel(int id);
+  Future<void> cancelRange(int from, int to);
+}
+
+class AudioQueueItem {
+  const AudioQueueItem({required this.url, required this.title, required this.subtitle, this.tag});
+  final String url;
+  final String title;
+  final String subtitle;
+  final String? tag;
+}
+
+class AudioStatus {
+  const AudioStatus({
+    this.playing = false,
+    this.loading = false,
+    this.index,
+    this.position = Duration.zero,
+    this.duration,
+    this.error = false,
+  });
+  final bool playing;
+  final bool loading;
+  final int? index;
+  final Duration position;
+  final Duration? duration;
+  final bool error;
+}
+
+abstract interface class AudioService {
+  Stream<AudioStatus> get status;
+  Future<void> setQueue(List<AudioQueueItem> items, {int start = 0, int repeatEach = 1});
+  Future<void> playFile(String path);
+  Future<void> play();
+  Future<void> pause();
+  Future<void> stop();
+  Future<void> next();
+  Future<void> previous();
+  Future<void> setSpeed(double speed);
+  void sleepAfter(Duration? duration);
+}
+
+abstract interface class SpeechService {
+  Future<bool> available();
+  Future<void> listen({
+    required void Function(String words, bool done) onResult,
+    Duration maxDuration = const Duration(seconds: 45),
+  });
+  Future<void> stop();
+}
+
+abstract interface class VoiceService {
+  Future<void> speak(String text, {bool slow = false});
+  Future<void> stop();
+}
+
+abstract interface class RecorderService {
+  Future<bool> start(String name);
+  Future<String?> stop();
+  Future<void> discard(String path);
+}
+
+abstract interface class ExternalService {
+  Future<void> call(String number);
+  Future<bool> open(String url);
+  Future<void> share(String text);
+  Future<bool> authenticate(String reason);
+  Future<String> supportPath(String name);
+  Future<void> writeBytes(String path, List<int> bytes);
+}
+
+/// Account and cloud backend. [AccountStatus.offline] means no project keys are
+/// configured, in which case the app runs fully on the device.
+enum AccountStatus { offline, signedOut, signedIn }
+
+abstract interface class AccountService {
+  AccountStatus get status;
+  String? get email;
+  Stream<AccountStatus> get changes;
+  Future<void> sendEmailCode(String email);
+  Future<bool> verifyEmailCode(String email, String code);
+  Future<void> signInWithGoogle();
+  Future<void> signInWithApple();
+  Future<void> signOut();
+  Future<void> deleteAccount();
+  Future<void> upsert(String table, Map<String, Object?> row);
+  Future<void> remove(String table, String id);
+  Future<List<Map<String, Object?>>> rowsSince(String table, int updatedAfter);
+  Future<List<Map<String, dynamic>>> select(
+    String table, {
+    Map<String, Object?> where = const {},
+    String? order,
+    int limit = 50,
+  });
+  Future<Map<String, dynamic>?> callFunction(String name, Map<String, Object?> body);
+}
