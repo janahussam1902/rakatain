@@ -1,0 +1,240 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/domain/arabic.dart';
+import 'package:rakatain/core/domain/hijri.dart';
+import 'package:rakatain/core/domain/planning.dart';
+import 'package:rakatain/core/domain/prayer_schedule.dart';
+import 'package:rakatain/core/ui/format.dart';
+import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/flow/flow_screen.dart';
+
+class NextStep {
+  const NextStep(this.title, this.minutes, this.route);
+  final String title;
+  final int minutes;
+  final String route;
+}
+
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  NextStep _step(BuildContext context, DateTime now, PrayerSchedule schedule) {
+    return switch (daypartOf(now)) {
+      Daypart.dawn || Daypart.morning => NextStep(context.l.adhkarMorning, 5, '/adhkar/morning'),
+      Daypart.noon => NextStep(context.l.stepPage, 3, '/mushaf'),
+      Daypart.afternoon || Daypart.evening => NextStep(context.l.adhkarEvening, 5, '/adhkar/evening'),
+      Daypart.night => NextStep(context.l.stepNightReview, 1, '/night-review'),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(minuteProvider).value ?? DateTime.now();
+    final schedule = ref.watch(scheduleProvider);
+    final profile = ref.watch(activeProfileProvider).value;
+    final position = ref.watch(readPositionProvider).value;
+    final habit = ref.watch(activeHabitProvider).value;
+    final next = schedule.next(now);
+    final hijri = HijriDate.fromGregorian(now);
+    final step = _step(context, now, schedule);
+    final name = profile?.name;
+    final greeting = now.hour < 12 ? context.l.greetMorning : context.l.greetEvening;
+    final remaining = next.at.difference(now);
+    final intakeDue = ref.watch(intakeDueProvider).value ?? false;
+    final habitDay = ref.watch(_habitDayProvider).value ?? 0;
+
+    return AppScreen(
+      back: false,
+      showBar: false,
+      children: [
+        SizedBox(height: 4.u),
+        Heading(name == null ? greeting : context.l.greetNamed(greeting, name), size: 15),
+        Muted(
+          context.l.homeDate(
+            weekdayName(context, now),
+            toArabicDigits(hijri.day),
+            hijriMonth(context, hijri.month),
+          ),
+          size: 10,
+        ),
+        Pressable(
+          onTap: () => context.go('/worship'),
+          child: ArchCard(
+            child: Column(
+              children: [
+                Text(context.l.nextPrayer, style: TextStyle(fontSize: 9.5.u, color: const Color(0xCCFFFFFF))),
+                Text(
+                  '${prayerName(context, next.prayer)} ${clock(next.at)}',
+                  style: TextStyle(fontSize: 20.u, fontWeight: FontWeight.w700, color: Colors.white),
+                ),
+                Text(
+                  context.l.inDuration(durationText(context, remaining)),
+                  style: TextStyle(fontSize: 9.5.u, color: const Color(0xCCFFFFFF)),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Heading(context.l.homeAsk),
+        Reveal(
+          child: AppCard(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Muted(context.l.yourStep),
+                      Heading(step.title, size: 12),
+                      Muted(context.l.nMinutes(step.minutes)),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  width: 60.u,
+                  child: AppButton(context.l.start, onTap: () => context.push(step.route)),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (intakeDue) Reveal(index: 1, child: _IntakeCard()),
+        Row(
+          children: [
+            Expanded(
+              child: _Shortcut(
+                icon: Ic.bookOpen,
+                title: context.l.homeContinueQuran,
+                sub: position == null ? context.l.homeStartQuran : context.l.pageN(position['page']!),
+                onTap: () => context.push('/mushaf'),
+              ),
+            ),
+            SizedBox(width: 6.u),
+            Expanded(
+              child: _Shortcut(
+                icon: Ic.sprout,
+                title: context.l.myHabit,
+                sub: habit == null ? context.l.homeNoHabit : context.l.dayOf40(habitDay),
+                onTap: () => context.go('/habit'),
+              ),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: _Shortcut(
+                icon: Ic.moon,
+                title: context.l.surahMulk,
+                sub: context.l.homeBeforeSleep,
+                onTap: () => context.push('/mushaf?surah=67'),
+              ),
+            ),
+            SizedBox(width: 6.u),
+            Expanded(
+              child: _Shortcut(
+                icon: Ic.heartHandshake,
+                title: context.l.homeDua,
+                sub: context.l.homeDuaSub,
+                onTap: () => context.push('/duas'),
+              ),
+            ),
+          ],
+        ),
+        Pressable(
+          onTap: () => context.push('/progress'),
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.all(4.u),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Ic.trendingUp, size: 12.u, color: AppColors.pine),
+                  SizedBox(width: 4.u),
+                  Heading(context.l.myProgress, size: 10.5),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+final _habitDayProvider = storeQuery<int>((store, _) async {
+  final run = await store.activeHabit();
+  return run == null ? 0 : (await store.habitProgress(run.id)).day;
+});
+
+final intakeDueProvider = storeQuery<bool>((store, _) async {
+  final at = await store.setting('next_intake_at');
+  final parsed = at == null ? null : DateTime.tryParse(at);
+  return parsed != null && store.now.isAfter(parsed);
+});
+
+class _IntakeCard extends ConsumerWidget {
+  Future<void> _later(WidgetRef ref) {
+    final store = ref.read(storeProvider);
+    return store.setSetting('next_intake_at', store.now.add(const Duration(hours: 48)).toIso8601String());
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Ic.listChecks, size: 13.u, color: AppColors.pine),
+              SizedBox(width: 4.u),
+              Expanded(child: Heading(context.l.intakeReady, size: 12)),
+            ],
+          ),
+          SizedBox(height: 3.u),
+          Muted(context.l.intakeWhy),
+          SizedBox(height: 6.u),
+          AppButton(context.l.intakeNow, onTap: () => context.push('/intake')),
+          SizedBox(height: 4.u),
+          AppButton(
+            context.l.intakeOne,
+            tone: ButtonTone.soft,
+            onTap: () async {
+              await _later(ref);
+              if (context.mounted) await context.openWithIntro(ref, 'signup', '/home');
+            },
+          ),
+          AppButton(context.l.intakeLater, tone: ButtonTone.text, onTap: () => _later(ref)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Shortcut extends StatelessWidget {
+  const _Shortcut({required this.icon, required this.title, required this.sub, required this.onTap});
+
+  final IconData icon;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    onTap: onTap,
+    child: Row(
+      children: [
+        Icon(icon, size: 15.u, color: AppColors.amber),
+        SizedBox(width: 6.u),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Heading(title, size: 10.5), Muted(sub, size: 9)],
+          ),
+        ),
+      ],
+    ),
+  );
+}

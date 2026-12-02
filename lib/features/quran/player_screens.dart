@@ -1,0 +1,300 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/content/reciters.dart';
+import 'package:rakatain/core/platform/services.dart';
+import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/quran/quran_common.dart';
+
+class RecitersScreen extends ConsumerStatefulWidget {
+  const RecitersScreen({super.key});
+
+  @override
+  ConsumerState<RecitersScreen> createState() => _RecitersScreenState();
+}
+
+class _RecitersScreenState extends ConsumerState<RecitersScreen> {
+  int _filter = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = ref.watch(reciterProvider).value;
+    final list =
+        reciters
+            .where(
+              (r) => switch (_filter) {
+                1 => r.region == 'egypt',
+                2 => r.region == 'haramain',
+                3 => r.teacher,
+                _ => true,
+              },
+            )
+            .toList();
+    return AppScreen(
+      title: context.l.whichVoice,
+      rafiq: false,
+      children: [
+        Segmented(
+          items: [
+            context.l.filterAll,
+            context.l.filterEgypt,
+            context.l.filterHaramain,
+            context.l.filterTeacher,
+          ],
+          selected: _filter,
+          onChanged: (v) => setState(() => _filter = v),
+        ),
+        for (final r in list)
+          OptionTile(
+            reciterName(context, r.id),
+            sub: r.teacher ? context.l.styleTeacher : context.l.styleMurattal,
+            selected: selected?.id == r.id,
+            onTap: () async {
+              await ref.read(storeProvider).setSetting('reciter', r.id);
+              if (context.mounted) context.pop();
+            },
+          ),
+      ],
+    );
+  }
+}
+
+/// One player for every verse audio in the app.
+class PlayerScreen extends ConsumerStatefulWidget {
+  const PlayerScreen({super.key});
+
+  @override
+  ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
+}
+
+class _PlayerScreenState extends ConsumerState<PlayerScreen> {
+  int _repeat = 1;
+  double _speed = 1;
+  int? _sleep;
+
+  @override
+  Widget build(BuildContext context) {
+    final audio = ref.watch(audioServiceProvider);
+    final quran = ref.watch(contentProvider).quran;
+    final reciter = ref.watch(reciterProvider).value;
+    final last = ref.watch(_lastAudioProvider).value?.split(':').map(int.parse).toList();
+    return StreamBuilder<AudioStatus>(
+      stream: audio.status,
+      builder: (context, snap) {
+        final status = snap.data ?? const AudioStatus();
+        final surah = last?[0] ?? 1;
+        final from = last?[1] ?? 1;
+        final to = last?[2] ?? from;
+        final ayah = (from + (status.index ?? 0)).clamp(from, to);
+        final progress =
+            status.duration == null || status.duration!.inMilliseconds == 0
+                ? 0.0
+                : status.position.inMilliseconds / status.duration!.inMilliseconds;
+        return AppScreen(
+          title: context.l.surahNamed(quran.surah(surah).name),
+          rafiq: false,
+          children: [
+            Center(
+              child: Pressable(
+                onTap: () => context.push('/reciters'),
+                child: Pill(
+                  context.l.byReciter(reciter == null ? '' : reciterName(context, reciter.id)),
+                  icon: Ic.chevronDown,
+                ),
+              ),
+            ),
+            AnimatedSwitcher(
+              duration: Motion.medium,
+              child: AyahCard(key: ValueKey(ayah), surah: surah, ayah: ayah, size: 14, mark: true),
+            ),
+            if (status.error)
+              InfoCard(color: AppColors.clayLight, child: Body(context.l.audioError, size: 10)),
+            ProgressBar(progress, height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _RoundIcon(Ic.skipForward, onTap: audio.previous),
+                SizedBox(width: 12.u),
+                Pressable(
+                  onTap: status.playing ? audio.pause : audio.play,
+                  semanticLabel: status.playing ? context.l.pause : context.l.play,
+                  child: Container(
+                    width: 50.u,
+                    height: 50.u,
+                    decoration: const BoxDecoration(color: AppColors.pine, shape: BoxShape.circle),
+                    child:
+                        status.loading
+                            ? Padding(
+                              padding: EdgeInsets.all(15.u),
+                              child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                            )
+                            : Icon(status.playing ? Ic.pause : Ic.play, color: Colors.white, size: 21.u),
+                  ),
+                ),
+                SizedBox(width: 12.u),
+                _RoundIcon(Ic.skipBack, onTap: audio.next),
+              ],
+            ),
+            SizedBox(height: 4.u),
+            Row(
+              children: [
+                Expanded(
+                  child: _Control(
+                    icon: Ic.repeat,
+                    label: context.l.repeatN(_repeat),
+                    onTap: () async {
+                      final next = const {1: 3, 3: 10, 10: 100, 100: 1}[_repeat]!;
+                      setState(() => _repeat = next);
+                      await ref
+                          .read(quranAudioProvider)
+                          .playRange(context, surah, ayah, to, repeatEach: next);
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: _Control(
+                    icon: Ic.timer,
+                    label: _sleep == null ? context.l.sleepTimer : context.l.sleepN(_sleep!),
+                    onTap: () {
+                      final next = const {null: 15, 15: 30, 30: 60, 60: null}[_sleep];
+                      setState(() => _sleep = next);
+                      audio.sleepAfter(next == null ? null : Duration(minutes: next));
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: _Control(
+                    icon: Ic.gauge,
+                    label: context.l.speedN(_speed),
+                    onTap: () {
+                      final next = _speed == 1.0 ? 1.25 : (_speed == 1.25 ? 0.75 : 1.0);
+                      setState(() => _speed = next);
+                      audio.setSpeed(next);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+final _lastAudioProvider = storeQuery((s, _) => s.setting('last_audio'));
+
+class _RoundIcon extends StatelessWidget {
+  const _RoundIcon(this.icon, {required this.onTap});
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    child: Container(
+      width: 34.u,
+      height: 34.u,
+      decoration: const BoxDecoration(color: AppColors.sage, shape: BoxShape.circle),
+      child: Icon(icon, size: 15.u, color: AppColors.pine),
+    ),
+  );
+}
+
+class _Control extends StatelessWidget {
+  const _Control({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    child: Column(
+      children: [
+        Icon(icon, size: 14.u, color: AppColors.pine),
+        SizedBox(height: 2.u),
+        Muted(label, size: 8.6, center: true),
+      ],
+    ),
+  );
+}
+
+/// Khatma plan: recalculates itself, and a missed day shows no backlog.
+class KhatmaScreen extends ConsumerWidget {
+  const KhatmaScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final plan = ref.watch(khatmaProvider).value;
+    final now = DateTime.now();
+    final options = [(30, context.l.oneMonth), (60, context.l.twoMonths), (180, context.l.sixMonths)];
+    return AppScreen(
+      title: context.l.khatmaTitle,
+      children: [
+        if (plan == null) ...[
+          Heading(context.l.khatmaAsk, size: 13),
+          for (final (days, label) in options)
+            OptionTile(
+              label,
+              sub: context.l.pagesPerDay((604 / days).ceil()),
+              onTap: () => ref.read(storeProvider).startKhatma(days),
+            ),
+        ] else ...[
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Heading(context.l.khatmaToday(plan.pagesToday(now)), size: 13),
+                SizedBox(height: 4.u),
+                ProgressBar(plan.progress),
+                SizedBox(height: 3.u),
+                Muted(context.l.khatmaProgress(plan.pagesRead, plan.daysLeft(now))),
+              ],
+            ),
+          ),
+          Muted(context.l.khatmaAdjusts, center: true),
+          AppButton(context.l.khatmaRead, onTap: () => context.push('/mushaf')),
+          AppButton(
+            context.l.khatmaRestart,
+            tone: ButtonTone.text,
+            onTap: () => ref.read(storeProvider).startKhatma(plan.totalDays),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Saved verses and notes.
+class SavedScreen extends ConsumerWidget {
+  const SavedScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bookmarks = ref.watch(bookmarksProvider).value ?? const [];
+    final notes = ref.watch(notesProvider).value ?? const [];
+    return AppScreen(
+      title: context.l.savedTitle,
+      children: [
+        if (bookmarks.isEmpty && notes.isEmpty) EmptyNote(context.l.savedEmpty, icon: Ic.bookmark),
+        for (final b in bookmarks)
+          Pressable(
+            onTap: () => context.push('/mushaf?surah=${b['surah']}&ayah=${b['ayah']}'),
+            child: AyahCard(surah: b['surah']! as int, ayah: b['ayah']! as int, size: 11.5),
+          ),
+        for (final n in notes)
+          AppCard(
+            onTap: () => context.push('/ayah/${n['surah']}/${n['ayah']}'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Body(n['body']! as String, size: 10),
+                Muted(context.ayahLabel(n['surah']! as int, n['ayah']! as int)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

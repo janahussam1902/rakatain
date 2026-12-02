@@ -1,0 +1,303 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/content/content.dart';
+import 'package:rakatain/core/platform/reminders.dart';
+import 'package:rakatain/core/ui/ui.dart';
+
+final _tajweedDoneProvider = storeQuery((s, _) => s.jsonSetting('tajweed_done'));
+
+class TajweedScreen extends ConsumerWidget {
+  const TajweedScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lessons = ref.watch(contentProvider).tajweed;
+    final done = ref.watch(_tajweedDoneProvider).value ?? const {};
+    return AppScreen(
+      title: context.l.tajweedTitle,
+      children: [
+        Muted(context.l.tajweedIntro, size: 10),
+        for (final (i, lesson) in lessons.indexed)
+          OptionTile(
+            lesson['title'] as String,
+            selected: done[lesson['key']] == true,
+            onTap: () => context.push('/tajweed/$i'),
+          ),
+        ProgressBar(done.length / lessons.length),
+        Muted(context.l.lessonsDone(done.length, lessons.length), center: true),
+      ],
+    );
+  }
+}
+
+class TajweedLessonScreen extends ConsumerStatefulWidget {
+  const TajweedLessonScreen({required this.index, super.key});
+
+  final int index;
+
+  @override
+  ConsumerState<TajweedLessonScreen> createState() => _TajweedLessonScreenState();
+}
+
+class _TajweedLessonScreenState extends ConsumerState<TajweedLessonScreen> {
+  bool _practice = false;
+  int? _picked;
+
+  Future<void> _finish(Json lesson) async {
+    final store = ref.read(storeProvider);
+    final done = await store.jsonSetting('tajweed_done');
+    done[lesson['key'] as String] = true;
+    await store.setJsonSetting('tajweed_done', done);
+    if (mounted) context.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lesson = ref.watch(contentProvider).tajweed[widget.index];
+    final quiz = lesson['quiz'] as Json;
+    final options = (quiz['options'] as List).cast<String>();
+    if (_practice) {
+      final answered = _picked != null;
+      final right = _picked == quiz['answer'];
+      return AppScreen(
+        title: context.l.practiceOf(lesson['title'] as String),
+        rafiq: false,
+        footer:
+            answered
+                ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppButton(
+                      context.l.reciteItVoice,
+                      icon: Ic.mic,
+                      tone: ButtonTone.soft,
+                      onTap: () => context.push('/test/recite?surah=${lesson['s']}&ayah=${lesson['a']}'),
+                    ),
+                    SizedBox(height: 4.u),
+                    AppButton(context.l.finish, onTap: () => _finish(lesson)),
+                  ],
+                )
+                : null,
+        children: [
+          Heading(quiz['q'] as String, size: 13),
+          AyahCard(surah: lesson['s'] as int, ayah: lesson['a'] as int, size: 14),
+          for (var i = 0; i < options.length; i++)
+            OptionTile(
+              options[i],
+              selected: answered && i == quiz['answer'],
+              onTap: answered ? null : () => setState(() => _picked = i),
+              trailing:
+                  answered && i == _picked && !right ? Icon(Ic.x, size: 13.u, color: AppColors.clay) : null,
+            ),
+          if (answered)
+            Reveal(
+              child: InfoCard(
+                color: right ? AppColors.sage : AppColors.amberLight,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Heading(right ? context.l.correctWord : context.l.almost),
+                    Body(quiz['explain'] as String, size: 10),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+    return AppScreen(
+      title: lesson['title'] as String,
+      rafiq: false,
+      footer: AppButton(context.l.practice, onTap: () => setState(() => _practice = true)),
+      children: [
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Heading(context.l.theRule), Body(lesson['rule'] as String, size: 10.2)],
+          ),
+        ),
+        AyahCard(surah: lesson['s'] as int, ayah: lesson['a'] as int, size: 15),
+        InfoCard(color: AppColors.amberLight, child: Body(lesson['tip'] as String, size: 10)),
+      ],
+    );
+  }
+}
+
+class FiqhScreen extends ConsumerWidget {
+  const FiqhScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lessons = ref.watch(contentProvider).fiqh;
+    return AppScreen(
+      title: context.l.fiqhTitle,
+      children: [
+        Muted(context.l.fiqhIntro, size: 10),
+        for (final (i, l) in lessons.indexed)
+          AppCard(
+            onTap: () => context.push('/fiqh/$i'),
+            child: Row(
+              children: [
+                Expanded(child: Heading(l['title'] as String)),
+                Icon(Ic.chevronLeft, size: 13.u, color: AppColors.muted),
+              ],
+            ),
+          ),
+        AppCard(
+          onTap: () => context.push('/ask'),
+          child: Row(
+            children: [
+              Icon(Ic.phone, size: 13.u, color: AppColors.amber),
+              SizedBox(width: 6.u),
+              Expanded(child: Heading(context.l.personalQuestion, size: 10)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Lessons quote their evidence and state what it says, nothing more.
+class FiqhLessonScreen extends ConsumerWidget {
+  const FiqhLessonScreen({required this.index, super.key});
+
+  final int index;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = ref.watch(contentProvider).fiqh[index];
+    return AppScreen(
+      title: l['lesson'] as String,
+      rafiq: false,
+      footer: AppButton(context.l.testTitle, onTap: () => context.push('/test/quiz')),
+      children: [
+        AyahCard(
+          surah: l['s'] as int,
+          ayah: l['a'] as int,
+          from: (l['i'] as int?) ?? 0,
+          until: l['j'] as int?,
+          size: 13,
+        ),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Heading(l['listTitle'] as String),
+              for (final item in (l['list'] as List).cast<String>())
+                Padding(padding: EdgeInsets.only(top: 2.u), child: Body(item, size: 10)),
+            ],
+          ),
+        ),
+        InfoCard(color: AppColors.amberLight, child: Body(l['note'] as String, size: 9.8)),
+      ],
+    );
+  }
+}
+
+class NamesScreen extends ConsumerWidget {
+  const NamesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final names = ref.watch(contentProvider).names;
+    final today = Reminders.nameIndexFor(DateTime.now(), names.length);
+    return AppScreen(
+      title: context.l.namesTitle,
+      children: [
+        const HadithCard('names', size: 11.5),
+        AppCard(
+          onTap: () => context.push('/names/$today'),
+          child: Row(
+            children: [
+              Expanded(child: Muted(context.l.todayName, size: 10)),
+              Heading(names[today]['name'] as String, size: 13),
+            ],
+          ),
+        ),
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 6.u,
+          crossAxisSpacing: 6.u,
+          childAspectRatio: 1.6,
+          children: [
+            for (final (i, n) in names.indexed)
+              AppCard(
+                onTap: () => context.push('/names/$i'),
+                padding: EdgeInsets.zero,
+                child: Center(
+                  child: Text(
+                    n['name'] as String,
+                    style: TextStyle(
+                      fontFamily: AppFonts.naskh,
+                      fontSize: 13.u,
+                      fontWeight: i == today ? FontWeight.w700 : FontWeight.w400,
+                      color: i == today ? AppColors.amber : AppColors.pine,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A promise about a name appears only when a text supports it.
+class NameScreen extends ConsumerWidget {
+  const NameScreen({required this.index, super.key});
+
+  final int index;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final names = ref.watch(contentProvider).names;
+    final n = names[index];
+    final hadith = n['hadith'] as String?;
+    return AppScreen(
+      title: n['name'] as String,
+      footer:
+          index < names.length - 1
+              ? AppButton(
+                context.l.nextName,
+                tone: ButtonTone.soft,
+                onTap: () => context.pushReplacement('/names/${index + 1}'),
+              )
+              : null,
+      children: [
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Heading(context.l.meaningLabel), Body(n['meaning'] as String)],
+          ),
+        ),
+        AyahCard(surah: n['s'] as int, ayah: n['a'] as int, size: 13),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Heading(context.l.teachesMe), Body(n['learn'] as String)],
+          ),
+        ),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Heading(context.l.callByIt),
+              if (hadith != null) ...[
+                HadithCard(hadith, size: 11.5, boxed: false),
+                SizedBox(height: 3.u),
+                Muted(context.l.greatNameSaying, size: 9.6),
+              ] else
+                Muted(context.l.noSpecialText, size: 10),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

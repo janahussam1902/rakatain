@@ -1,0 +1,226 @@
+import 'dart:async';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:rakatain/core/platform/services.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Used when the build carries no backend keys. Reads return nothing and writes
+/// report that the service is unavailable, so the device-only features keep going.
+class OfflineAccountService implements AccountService {
+  @override
+  AccountStatus get status => AccountStatus.offline;
+  @override
+  String? get email => null;
+  @override
+  String? get userId => null;
+  @override
+  Stream<AccountStatus> get changes => const Stream.empty();
+  @override
+  Future<CodeResult> sendEmailCode(String email) async => CodeResult.failed;
+  @override
+  Future<CodeResult> verifyEmailCode(String email, String code) async => CodeResult.failed;
+  @override
+  Future<bool> signInWithGoogle() async => false;
+  @override
+  Future<bool> signInWithApple() async => false;
+  @override
+  Future<void> signOut() async {}
+  @override
+  Future<void> deleteAccount() async {}
+  @override
+  Future<void> upsert(String table, Map<String, Object?> row) async {}
+  @override
+  Future<void> remove(String table, String id) async {}
+  @override
+  Future<List<Map<String, Object?>>> rowsSince(String table, int updatedAfter) async => const [];
+  @override
+  Future<List<Map<String, dynamic>>> select(
+    String table, {
+    Map<String, Object?> where = const {},
+    String? order,
+    int limit = 50,
+  }) async => const [];
+  @override
+  Future<Map<String, dynamic>?> callFunction(String name, Map<String, Object?> body) async => null;
+}
+
+class SupabaseAccountService implements AccountService {
+  SupabaseAccountService._();
+
+  static const _redirect = 'com.rakatain.app://login-callback';
+
+  static Future<SupabaseAccountService> connect({required String url, required String anonKey}) async {
+    await Supabase.initialize(
+      url: url,
+      // ignore: deprecated_member_use
+      anonKey: anonKey,
+      authOptions: const FlutterAuthClientOptions(
+        authFlowType: AuthFlowType.pkce,
+        localStorage: _SecureSessionStorage(),
+        pkceAsyncStorage: _SecurePkceStorage(),
+      ),
+    );
+    return SupabaseAccountService._();
+  }
+
+  SupabaseClient get _client => Supabase.instance.client;
+
+  @override
+  AccountStatus get status =>
+      _client.auth.currentSession == null ? AccountStatus.signedOut : AccountStatus.signedIn;
+
+  @override
+  String? get email => _client.auth.currentUser?.email;
+
+  @override
+  String? get userId => _client.auth.currentUser?.id;
+
+  @override
+  Stream<AccountStatus> get changes => _client.auth.onAuthStateChange.map((_) => status);
+
+  @override
+  Future<CodeResult> sendEmailCode(String email) async {
+    try {
+      await _client.auth.signInWithOtp(email: email, emailRedirectTo: _redirect);
+      return CodeResult.accepted;
+    } on AuthException catch (e) {
+      return _classify(e);
+    } on Exception {
+      return CodeResult.failed;
+    }
+  }
+
+  @override
+  Future<CodeResult> verifyEmailCode(String email, String code) async {
+    try {
+      final res = await _client.auth.verifyOTP(email: email, token: code, type: OtpType.email);
+      return res.session == null ? CodeResult.wrong : CodeResult.accepted;
+    } on AuthException catch (e) {
+      return _classify(e, invalid: CodeResult.wrong);
+    } on Exception {
+      return CodeResult.failed;
+    }
+  }
+
+  static CodeResult _classify(AuthException e, {CodeResult invalid = CodeResult.failed}) {
+    final code = e.code ?? '';
+    if (e.statusCode == '429' || code.contains('rate_limit')) return CodeResult.tooMany;
+    if (code == 'otp_expired') return CodeResult.expired;
+    if (e.statusCode == '400' || e.statusCode == '401' || e.statusCode == '403') return invalid;
+    return CodeResult.failed;
+  }
+
+  @override
+  Future<bool> signInWithGoogle() => _oauth(OAuthProvider.google);
+
+  @override
+  Future<bool> signInWithApple() => _oauth(OAuthProvider.apple);
+
+  Future<bool> _oauth(OAuthProvider provider) async {
+    try {
+      return await _client.auth.signInWithOAuth(provider, redirectTo: _redirect);
+    } on Exception {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> signOut() => _client.auth.signOut();
+
+  @override
+  Future<void> deleteAccount() async {
+    await _client.functions.invoke('delete-account');
+    await _client.auth.signOut();
+  }
+
+  @override
+  Future<void> upsert(String table, Map<String, Object?> row) async {
+    await _client.from(table).upsert({
+      ...row,
+      'user_id': _client.auth.currentUser!.id,
+    }, onConflict: 'user_id,id');
+  }
+
+  @override
+  Future<void> remove(String table, String id) async {
+    await _client.from(table).delete().eq('id', id).eq('user_id', _client.auth.currentUser!.id);
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> rowsSince(String table, int updatedAfter) async {
+    final rows = await _client
+        .from(table)
+        .select()
+        .gt('updated_at', updatedAfter)
+        .order('updated_at')
+        .limit(500);
+    return [for (final r in rows) Map<String, Object?>.of(r)..remove('user_id')];
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> select(
+    String table, {
+    Map<String, Object?> where = const {},
+    String? order,
+    int limit = 50,
+  }) async {
+    try {
+      PostgrestFilterBuilder<PostgrestList> query = _client.from(table).select();
+      where.forEach((k, v) => query = query.eq(k, v as Object));
+      final rows = order == null ? await query.limit(limit) : await query.order(order).limit(limit);
+      return rows;
+    } on PostgrestException {
+      return const [];
+    } on Exception {
+      return const [];
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>?> callFunction(String name, Map<String, Object?> body) async {
+    if (status != AccountStatus.signedIn) return null;
+    final res = await _client.functions.invoke(name, body: body);
+    return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};
+  }
+}
+
+/// Keeps the session and refresh token in the platform keystore instead of
+/// plain shared preferences.
+class _SecureSessionStorage extends LocalStorage {
+  const _SecureSessionStorage();
+
+  static const _key = 'rakatain.session';
+  static const _storage = FlutterSecureStorage();
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<bool> hasAccessToken() => _storage.containsKey(key: _key);
+
+  @override
+  Future<String?> accessToken() => _storage.read(key: _key);
+
+  @override
+  Future<void> persistSession(String persistSessionString) =>
+      _storage.write(key: _key, value: persistSessionString);
+
+  @override
+  Future<void> removePersistedSession() => _storage.delete(key: _key);
+}
+
+class _SecurePkceStorage extends GotrueAsyncStorage {
+  const _SecurePkceStorage();
+
+  static const _storage = FlutterSecureStorage();
+
+  @override
+  Future<String?> getItem({required String key}) => _storage.read(key: 'rakatain.pkce.$key');
+
+  @override
+  Future<void> setItem({required String key, required String value}) =>
+      _storage.write(key: 'rakatain.pkce.$key', value: value);
+
+  @override
+  Future<void> removeItem({required String key}) => _storage.delete(key: 'rakatain.pkce.$key');
+}
