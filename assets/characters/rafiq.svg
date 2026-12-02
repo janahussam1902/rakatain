@@ -1,5 +1,0 @@
-<svg viewBox="0 0 64 64"><defs><linearGradient id="rg74" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37806F"/><stop offset="1" stop-color="#1D4A41"/></linearGradient></defs>
-<path d="M32 4a25 25 0 0 1 0 50c-3 0-6-.5-8.700-1.500L12 59l2.600-11.600A25 25 0 0 1 32 4z" fill="url(#rg74)"/>
-<ellipse cx="23.500" cy="27" rx="4" ry="5" fill="#FFF6E4"/><ellipse cx="40.500" cy="27" rx="4" ry="5" fill="#FFF6E4"/><circle cx="24.500" cy="27.800" r="2.200" fill="#1D4A41"/><circle cx="41.500" cy="27.800" r="2.200" fill="#1D4A41"/>
-<path d="M24.500 38q7.500 6.500 15 0" stroke="#FFF6E4" stroke-width="2.800" fill="none" stroke-linecap="round"/>
-<path d="M46 3.500a5.500 5.500 0 1 0 5 8 4.400 4.400 0 1 1-5-8z" fill="#EDBE68"/></svg>
