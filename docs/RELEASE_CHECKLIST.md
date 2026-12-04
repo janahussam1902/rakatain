@@ -16,6 +16,7 @@ The code cannot settle these. Each needs a person or an account.
 
 ## Accounts and keys
 
+- [ ] Supabase: apply `20261204000000_habit_options.sql` (habit amounts and lengths sync).
 - [ ] Supabase: apply `20261202000000_circles.sql` and deploy the `circles` function; redeploy `rafiq` (it now returns an app route).
 - [ ] Supabase: create staging and production projects, run `supabase db push`, deploy functions, set secrets: `CEREBRAS_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_WEBHOOK_SECRET`.
 - [ ] Read each AI provider's current terms, confirm model names, then enable rows in `ai_providers`.
@@ -54,3 +55,11 @@ The code cannot settle these. Each needs a person or an account.
 | Scholars' web dashboard | Telegram bot covers the first version |
 | Voice gift, sign language, read-the-screen voice mode | Need recorded content or further platform work |
 | Adhan recording | Needs a licensed recording; the system notification sound is used for now |
+
+## Web build (installable from the browser)
+
+- [ ] The `web` job publishes the build to the `gh-pages` branch of the separate `rakatain-web` repository (deploy key secret `RAKATAIN_WEB_DEPLOY_KEY`), served at `https://<user>.github.io/rakatain-web/`.
+- [ ] Supabase Auth > URL Configuration: add the Pages URL to Site URL and Redirect URLs, or sign-in links from the web build are rejected.
+- [ ] mp3quran catalogue loads in the browser (needs CORS on their API); if blocked, serve the catalogue from our own storage.
+- [ ] Known web limits, by design: no scheduled notifications or Fajr alarm, no offline surah downloads, no home screen widget, no compass. Data is stored in the browser's IndexedDB, not in an encrypted file; private spaces are not behind a device lock.
+- [ ] iPhone: open the link in Safari, Share > Add to Home Screen. Home-screen web apps keep their data; a site only opened in a Safari tab can have its storage cleared by iOS after a period without use.

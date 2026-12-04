@@ -21,7 +21,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - run: flutter build apk --release
+      - name: Build release APK
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: >-
+          flutter build apk --release
+          --dart-define=SUPABASE_URL="$SUPABASE_URL"
+          --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
       - uses: actions/upload-artifact@v4
         with:
           name: rakatain-apk
@@ -41,3 +48,39 @@ jobs:
             -H "X-API-KEY: $APPETIZE_TOKEN" \
             -F "file=@build/app/outputs/flutter-apk/app-release.apk" \
             -F "platform=android"
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+      - run: flutter pub get
+      - name: Build web app
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: >-
+          flutter build web --release
+          --base-href "/rakatain-web/"
+          --dart-define=SUPABASE_URL="$SUPABASE_URL"
+          --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+      - name: Single-page fallback
+        run: cp build/web/index.html build/web/404.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rakatain-web
+          path: build/web
+      # The site is served from its own repository; this one keeps the source.
+      - name: Publish to rakatain-web
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          deploy_key: ${{ secrets.RAKATAIN_WEB_DEPLOY_KEY }}
+          external_repository: ${{ github.repository_owner }}/rakatain-web
+          publish_branch: gh-pages
+          publish_dir: build/web
+          force_orphan: true

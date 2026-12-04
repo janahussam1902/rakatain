@@ -98,6 +98,16 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     RafiqIntentType.weakHadith,
   };
 
+  /// Commands that already know their screen; the app map must not reroute them.
+  static const _handledDirectly = {
+    RafiqIntentType.openSurah,
+    RafiqIntentType.openPage,
+    RafiqIntentType.adhkar,
+    RafiqIntentType.qibla,
+    RafiqIntentType.whatNow,
+    RafiqIntentType.testMe,
+  };
+
   /// Answers the "what does this name mean" and "where do I find" questions
   /// on the device. Safety matches always pass through untouched.
   Future<bool> _assist(RafiqIntent intent, String text) async {
@@ -116,19 +126,34 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
       );
       return true;
     }
-    final asksWhere = ref.read(contentProvider).rafiqLexicon['where'] is List &&
+    final asksWhere =
+        ref.read(contentProvider).rafiqLexicon['where'] is List &&
         (ref.read(contentProvider).rafiqLexicon['where'] as List).cast<String>().any(normalizeArabic(text).contains);
-    if (intent.type != RafiqIntentType.unknown && !asksWhere) return false;
+    if (_handledDirectly.contains(intent.type)) return false;
+    if (intent.type != RafiqIntentType.unknown && !asksWhere && !_asksToGo(text)) return false;
     final guide = await ref.read(guideProvider.future);
     final hit = guide.best(text);
     if (hit == null || !mounted) return false;
+    _open(hit.title, hit.route, where: hit.where);
+    return true;
+  }
+
+  /// Opens the screen right away and leaves a line in the chat to come back to.
+  void _open(String title, String route, {String? where}) {
     _add(
       _Message.reply(
-        context.l.rafiqWhere(hit.title, hit.where, hit.about),
-        actions: [_Action(context.l.open, () => context.push(hit.route))],
+        where == null ? context.l.rafiqOpening(title) : context.l.rafiqOpeningWhere(title, where),
+        actions: [_Action(context.l.openAgain, () => context.push(route))],
       ),
     );
-    return true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.push(route);
+    });
+  }
+
+  bool _asksToGo(String text) {
+    final verbs = ref.read(contentProvider).rafiqLexicon['go'];
+    return verbs is List && verbs.cast<String>().any(normalizeArabic(text).contains);
   }
 
   /// Index of a divine name written in full in the text. The word "Allah" on
@@ -154,27 +179,14 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     switch (intent.type) {
       case RafiqIntentType.openSurah:
         final s = quran.surah(intent.surah!);
-        _add(
-          _Message.reply(
-            context.l.rafiqOpened(s.name, s.count),
-            actions: [_Action(context.l.open, () => context.push('/mushaf?surah=${s.number}'))],
-          ),
-        );
+        _open(context.l.surahNamed(s.name), '/mushaf?surah=${s.number}');
       case RafiqIntentType.openPage:
         final page = intent.page!.clamp(1, 604);
-        _add(
-          _Message.reply(
-            context.l.rafiqPage(page),
-            actions: [_Action(context.l.open, () => context.push('/mushaf?page=$page'))],
-          ),
-        );
+        _open(context.l.rafiqPage(page), '/mushaf?page=$page');
       case RafiqIntentType.adhkar:
-        _add(
-          _Message.reply(
-            context.l.rafiqYes,
-            actions: [_Action(context.l.open, () => context.push('/adhkar/${intent.adhkarKey}/run'))],
-          ),
-        );
+        _open(context.l.adhkarTitle, '/adhkar/${intent.adhkarKey}/run');
+      case RafiqIntentType.prayerTimes when _asksToGo(text):
+        _open(context.l.prayerTitle, '/worship');
       case RafiqIntentType.prayerTimes:
         final next = ref.read(scheduleProvider).next(store.now);
         _add(
@@ -184,12 +196,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           ),
         );
       case RafiqIntentType.qibla:
-        _add(
-          _Message.reply(
-            context.l.rafiqYes,
-            actions: [_Action(context.l.qiblaOpen, () => context.push('/qibla'))],
-          ),
-        );
+        _open(context.l.qiblaOpen, '/qibla');
       case RafiqIntentType.logPrayer:
         final profile = await store.activeProfile();
         final prayer = Prayer.values[intent.prayerIndex!];
@@ -205,6 +212,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         );
       case RafiqIntentType.whatNow:
         await _whatNow();
+      case RafiqIntentType.weekReport when _asksToGo(text):
+        _open(context.l.myProgress, '/progress');
       case RafiqIntentType.weekReport:
         await _week();
       case RafiqIntentType.explain:
@@ -250,9 +259,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
               _Action(context.l.agreeShort, () async {
                 await store.setSetting(
                   'plan_light_until',
-                  store.now
-                      .add(Duration(days: (DateTime.friday - store.now.weekday) % 7 + 1))
-                      .toIso8601String(),
+                  store.now.add(Duration(days: (DateTime.friday - store.now.weekday) % 7 + 1)).toIso8601String(),
                 );
                 if (mounted) _add(_Message.reply(context.l.rafiqLightDone));
               }),
@@ -307,10 +314,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         );
       case RafiqIntentType.namesHelp:
         _add(
-          _Message.reply(
-            context.l.rafiqYes,
-            actions: [_Action(context.l.namesTitle, () => context.push('/names'))],
-          ),
+          _Message.reply(context.l.rafiqYes, actions: [_Action(context.l.namesTitle, () => context.push('/names'))]),
         );
       case RafiqIntentType.unknown:
         await _askGateway(text);
@@ -327,13 +331,9 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     final logs = await store.prayerLogs(store.now, store.now);
     final schedule = ref.read(scheduleProvider);
     final day = schedule.day(store.now);
-    final due =
-        Prayer.values
-            .where(
-              (p) =>
-                  !day.timeOf(p).isAfter(store.now) && !logs.containsKey('${dateKey(store.now)}:${p.index}'),
-            )
-            .lastOrNull;
+    final due = Prayer.values
+        .where((p) => !day.timeOf(p).isAfter(store.now) && !logs.containsKey('${dateKey(store.now)}:${p.index}'))
+        .lastOrNull;
     if (!mounted) return;
     _add(
       _Message.reply(
@@ -464,7 +464,10 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                 children: [
                   if (_messages.isEmpty) _Capabilities(onPick: _send),
                   for (final m in _messages)
-                    Padding(padding: EdgeInsets.only(bottom: 6.u), child: Reveal(child: _MessageView(m))),
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 6.u),
+                      child: Reveal(child: _MessageView(m)),
+                    ),
                   if (_thinking) Padding(padding: EdgeInsets.all(6.u), child: Muted(context.l.thinking)),
                 ],
               ),
@@ -507,9 +510,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                       controller: _input,
                       textInputAction: TextInputAction.send,
                       onSubmitted: _send,
-                      decoration: InputDecoration(
-                        hintText: _listening ? context.l.sayRafiq : context.l.typeOrSpeak,
-                      ),
+                      decoration: InputDecoration(hintText: _listening ? context.l.sayRafiq : context.l.typeOrSpeak),
                     ),
                   ),
                 ],
@@ -572,7 +573,11 @@ class _MessageView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Bubble(message.text, mine: message.mine),
-        if (message.extra != null) Padding(padding: EdgeInsets.only(top: 4.u), child: message.extra),
+        if (message.extra != null)
+          Padding(
+            padding: EdgeInsets.only(top: 4.u),
+            child: message.extra,
+          ),
         if (message.actions.isNotEmpty)
           Padding(
             padding: EdgeInsets.only(top: 4.u),
@@ -580,8 +585,7 @@ class _MessageView extends StatelessWidget {
               spacing: 4.u,
               runSpacing: 4.u,
               children: [
-                for (final a in message.actions)
-                  Pill(a.label, selected: true, size: 10, onTap: () => a.run()),
+                for (final a in message.actions) Pill(a.label, selected: true, size: 10, onTap: () => a.run()),
               ],
             ),
           ),

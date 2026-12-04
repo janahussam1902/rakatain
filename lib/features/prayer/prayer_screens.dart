@@ -467,17 +467,31 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
     final fajr = schedule.day(now.add(const Duration(days: 1))).fajr;
     final state = now.isBefore(day.endOf(current, fajr)) ? PrayerState.onTime : PrayerState.late;
     await store.logPrayer(profile.id, now, current.index, state);
+    if (!mounted) return;
+    showNote(
+      context,
+      state == PrayerState.onTime
+          ? context.l.prayerSavedOnTime(prayerName(context, current))
+          : context.l.prayerSavedLate(prayerName(context, current)),
+    );
     if (current == Prayer.fajr && (await store.fajrCount()) % 3 == 0 && mounted)
       context.push('/prayer/next-step');
   }
 
+  /// Marks only the prayers of today that have nothing recorded, so an excuse
+  /// never erases a prayer already logged as prayed.
   Future<void> _excuseDay() async {
     final store = ref.read(storeProvider);
     final profile = await store.activeProfile();
     if (profile == null) return;
+    final today = await store.prayerLogs(store.now, store.now);
+    var marked = 0;
     for (final p in Prayer.values) {
+      if (today.containsKey('${dateKey(store.now)}:${p.index}')) continue;
       await store.logPrayer(profile.id, store.now, p.index, PrayerState.excused);
+      marked++;
     }
+    if (mounted) showNote(context, marked == 0 ? context.l.excuseNothingLeft : context.l.excuseSaved);
   }
 
   @override

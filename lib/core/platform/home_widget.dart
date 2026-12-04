@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 class WidgetPrayer {
@@ -23,7 +24,7 @@ class HomeWidgetBridge {
     required String verse,
     required String reference,
   }) async {
-    if (!Platform.isAndroid) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     final data = jsonEncode({
       'label': label,
       'prayers': [

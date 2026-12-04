@@ -37,7 +37,7 @@ const privateTables = {
   'quiz_attempts',
 };
 
-const schemaVersion = 1;
+const schemaVersion = 2;
 
 /// Forward-only migrations; each entry upgrades to its index + 1.
 const List<List<String>> migrations = [
@@ -66,5 +66,12 @@ const List<List<String>> migrations = [
     'CREATE TABLE quiz_attempts(id TEXT PRIMARY KEY, topic TEXT NOT NULL, question TEXT NOT NULL, correct INTEGER NOT NULL, retry INTEGER NOT NULL, at INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
     'CREATE TABLE notif_log(id TEXT PRIMARY KEY, kind TEXT NOT NULL, date TEXT NOT NULL, updated_at INTEGER NOT NULL)',
     'CREATE TABLE outbox(id TEXT PRIMARY KEY, table_name TEXT NOT NULL, row_id TEXT NOT NULL, op TEXT NOT NULL, payload TEXT NOT NULL, updated_at INTEGER NOT NULL)',
+  ],
+  [
+    'ALTER TABLE habit_runs ADD COLUMN habit_key TEXT',
+    'ALTER TABLE habit_runs ADD COLUMN unit TEXT',
+    'ALTER TABLE habit_runs ADD COLUMN target INTEGER',
+    'ALTER TABLE habit_runs ADD COLUMN days INTEGER',
+    'ALTER TABLE habit_days ADD COLUMN count INTEGER',
   ],
 ];

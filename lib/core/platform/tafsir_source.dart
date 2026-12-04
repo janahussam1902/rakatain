@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 /// Al-Tafsir al-Wasit by Sheikh Muhammad Sayyid Tantawi, fetched per surah on
@@ -17,6 +18,7 @@ class WasitTafsir {
 
   Future<Map<int, String>> surah(int surah) async {
     if (surah < 1 || surah > 114) throw ArgumentError.value(surah, 'surah');
+    if (kIsWeb) return _parse(await _fetch(surah), expectSurah: surah);
     final file = File('$root/$surah.json');
     if (await file.exists()) {
       try {
@@ -25,15 +27,19 @@ class WasitTafsir {
         await file.delete();
       }
     }
-    final url = Uri.https(_host, '$_path/$surah.json');
-    final response = await _client.get(url).timeout(const Duration(seconds: 30));
-    if (response.statusCode != 200) throw HttpException('tafsir ${response.statusCode}', uri: url);
-    if (response.bodyBytes.length > _maxBytes) throw HttpException('tafsir too large', uri: url);
-    final raw = utf8.decode(response.bodyBytes);
+    final raw = await _fetch(surah);
     final parsed = _parse(raw, expectSurah: surah);
     await file.parent.create(recursive: true);
     await file.writeAsString(raw, flush: true);
     return parsed;
+  }
+
+  Future<String> _fetch(int surah) async {
+    final url = Uri.https(_host, '$_path/$surah.json');
+    final response = await _client.get(url).timeout(const Duration(seconds: 30));
+    if (response.statusCode != 200) throw StateError('tafsir ${response.statusCode}');
+    if (response.bodyBytes.length > _maxBytes) throw StateError('tafsir too large');
+    return utf8.decode(response.bodyBytes);
   }
 
   static Map<int, String> _parse(String raw, {int? expectSurah}) {

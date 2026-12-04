@@ -1,0 +1,161 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:just_audio_background/just_audio_background.dart';
+import 'package:path/path.dart' as p;
+import 'package:rakatain/core/platform/services.dart';
+import 'package:speech_to_text/speech_to_text.dart';
+
+// Services whose plugins work the same on Android, iOS and the web.
+
+class DeviceAudioService implements AudioService {
+  DeviceAudioService() {
+    _player.playerStateStream.listen((_) => _emit());
+    _player.positionStream.listen((_) => _emit());
+    _player.currentIndexStream.listen((_) => _emit());
+    _player.playbackEventStream.listen(
+      (_) {},
+      onError: (Object _, StackTrace _) {
+        _error = true;
+        _emit();
+      },
+    );
+  }
+
+  final _player = AudioPlayer();
+  final _status = StreamController<AudioStatus>.broadcast();
+  bool _error = false;
+  Timer? _sleep;
+
+  void _emit() {
+    final state = _player.playerState;
+    _status.add(
+      AudioStatus(
+        playing: state.playing && state.processingState != ProcessingState.completed,
+        loading: state.processingState == ProcessingState.loading || state.processingState == ProcessingState.buffering,
+        index: _player.currentIndex,
+        position: _player.position,
+        duration: _player.duration,
+        error: _error,
+      ),
+    );
+  }
+
+  @override
+  Stream<AudioStatus> get status => _status.stream;
+
+  @override
+  Future<void> setQueue(List<AudioQueueItem> items, {int start = 0, int repeatEach = 1}) async {
+    _error = false;
+    final sources = <AudioSource>[
+      for (final item in items)
+        for (var i = 0; i < repeatEach; i++)
+          AudioSource.uri(
+            Uri.parse(item.url),
+            tag: MediaItem(id: '${item.tag ?? item.url}#$i', title: item.title, artist: item.subtitle),
+          ),
+    ];
+    try {
+      await _player.setAudioSources(sources, initialIndex: start);
+    } on Exception {
+      _error = true;
+      _emit();
+    }
+  }
+
+  /// A local file on the device, or a blob URL from the recorder on the web.
+  @override
+  Future<void> playFile(String path) async {
+    final tag = MediaItem(id: path, title: p.basename(path));
+    await _player.setAudioSource(
+      kIsWeb ? AudioSource.uri(Uri.parse(path), tag: tag) : AudioSource.file(path, tag: tag),
+    );
+    await _player.play();
+  }
+
+  @override
+  Future<void> play() async {
+    unawaited(_player.play());
+  }
+
+  @override
+  Future<void> pause() => _player.pause();
+
+  @override
+  Future<void> stop() => _player.stop();
+
+  @override
+  Future<void> next() => _player.seekToNext();
+
+  @override
+  Future<void> previous() => _player.seekToPrevious();
+
+  @override
+  Future<void> setSpeed(double speed) => _player.setSpeed(speed);
+
+  @override
+  void sleepAfter(Duration? duration) {
+    _sleep?.cancel();
+    if (duration != null) _sleep = Timer(duration, _player.pause);
+  }
+}
+
+/// Recognition runs through the OS engine with on-device preferred where it is
+/// supported; the audio is not uploaded by this app.
+class DeviceSpeechService implements SpeechService {
+  final _speech = SpeechToText();
+  bool _ready = false;
+
+  @override
+  Future<bool> available() async {
+    if (_ready) return true;
+    try {
+      _ready = await _speech.initialize();
+    } on PlatformException {
+      _ready = false;
+    }
+    return _ready;
+  }
+
+  @override
+  Future<void> listen({
+    required void Function(String words, bool done) onResult,
+    Duration maxDuration = const Duration(seconds: 45),
+  }) async {
+    if (!await available()) return;
+    await _speech.listen(
+      onResult: (r) => onResult(r.recognizedWords, r.finalResult),
+      listenOptions: SpeechListenOptions(
+        listenFor: maxDuration,
+        pauseFor: const Duration(seconds: 4),
+        localeId: 'ar_EG',
+        onDevice: false,
+        partialResults: true,
+        cancelOnError: true,
+      ),
+    );
+  }
+
+  @override
+  Future<void> stop() => _speech.stop();
+}
+
+/// Reads app sentences such as the wake call. Quran text is never spoken by TTS.
+class DeviceVoiceService implements VoiceService {
+  final _tts = FlutterTts();
+
+  @override
+  Future<void> speak(String text, {bool slow = false}) async {
+    await _tts.setLanguage('ar-EG');
+    await _tts.setSpeechRate(slow ? 0.3 : 0.45);
+    await _tts.speak(text);
+  }
+
+  @override
+  Future<void> stop() async {
+    await _tts.stop();
+  }
+}

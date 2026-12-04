@@ -78,6 +78,10 @@ class HabitRun {
     required this.id,
     required this.title,
     required this.kind,
+    this.habitKey,
+    this.unit,
+    this.target,
+    this.days = 40,
     this.reference,
     this.reason,
     this.smallVersion,
@@ -88,6 +92,20 @@ class HabitRun {
   final String id;
   final String title;
   final String kind;
+
+  /// Catalogue entry the run was started from; null for a custom habit.
+  final String? habitKey;
+
+  /// 'once', 'count' or 'pages'. A run without a unit is a plain daily check.
+  final String? unit;
+
+  /// Daily amount for counted habits.
+  final int? target;
+
+  /// Length of the run in days.
+  final int days;
+
+  bool get counted => (unit == 'count' || unit == 'pages') && (target ?? 0) > 0;
   final String? reference;
   final String? reason;
   final String? smallVersion;
@@ -492,6 +510,10 @@ class AppStore {
     id: r['id']! as String,
     title: r['title']! as String,
     kind: r['kind']! as String,
+    habitKey: r['habit_key'] as String?,
+    unit: r['unit'] as String?,
+    target: r['target'] as int?,
+    days: (r['days'] as int?) ?? 40,
     reference: r['reference'] as String?,
     reason: r['reason'] as String?,
     smallVersion: r['small_version'] as String?,
@@ -510,20 +532,32 @@ class AppStore {
     return rows.isEmpty ? null : _run(rows.first);
   }
 
+  /// Starts a run and ends any other active run of the same kind, so there is
+  /// only ever one habit being built at a time.
   Future<String> startHabit({
     required String title,
     String kind = 'adult',
+    String? habitKey,
+    String? unit,
+    int? target,
+    int days = 40,
     String? reference,
     String? reason,
     String? smallVersion,
     int? reminderMinutes,
   }) async {
+    final current = await activeHabit(kind: kind);
+    if (current != null) await stopHabit(current.id);
     final id = newId();
     await _write('habit_runs', {
       'id': id,
       'profile_id': (await adultProfile())?.id ?? '',
       'title': title,
       'kind': kind,
+      'habit_key': habitKey,
+      'unit': unit,
+      'target': target,
+      'days': days,
       'reference': reference,
       'reason': reason,
       'small_version': smallVersion,
@@ -534,18 +568,38 @@ class AppStore {
     return id;
   }
 
-  Future<void> markHabit(String runId, DateTime date, String state) => _write('habit_days', {
+  Future<void> stopHabit(String runId) async {
+    final row = (await _db.query('habit_runs', where: 'id = ?', args: [runId], limit: 1)).firstOrNull;
+    if (row != null) await _write('habit_runs', {...row, 'state': 'stopped'});
+  }
+
+  Future<void> setHabitReminder(String runId, int? minutes) async {
+    final row = (await _db.query('habit_runs', where: 'id = ?', args: [runId], limit: 1)).firstOrNull;
+    if (row != null) await _write('habit_runs', {...row, 'reminder_minutes': minutes});
+  }
+
+  /// One row per run and day: a day is done, excused or has nothing recorded.
+  Future<void> markHabit(String runId, DateTime date, String state, {int? count}) => _write('habit_days', {
     'id': '$runId:${dateKey(date)}',
     'run_id': runId,
     'date': dateKey(date),
     'state': state,
+    'count': count,
   });
 
+  Future<void> clearHabitDay(String runId, DateTime date) => _remove('habit_days', '$runId:${dateKey(date)}');
+
   Future<HabitProgress> habitProgress(String runId) async {
+    final run = (await _db.query('habit_runs', where: 'id = ?', args: [runId], limit: 1)).firstOrNull;
     final rows = await _db.query('habit_days', where: 'run_id = ?', args: [runId]);
     return HabitProgress(
       doneDates: {for (final r in rows.where((r) => r['state'] == 'done')) r['date']! as String},
       excusedDates: {for (final r in rows.where((r) => r['state'] == 'excused')) r['date']! as String},
+      counts: {
+        for (final r in rows)
+          if (r['count'] is int) r['date']! as String: r['count']! as int,
+      },
+      target: (run?['days'] as int?) ?? 40,
     );
   }
 

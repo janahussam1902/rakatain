@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
@@ -90,7 +92,14 @@ class WidgetsScreen extends ConsumerWidget {
           ),
         ),
         SectionLabel(context.l.widgetsHow),
-        Body(Platform.isIOS ? context.l.widgetsIos : context.l.widgetsAndroid, size: 10.2),
+        Body(
+          kIsWeb
+              ? context.l.widgetsWeb
+              : Platform.isIOS
+              ? context.l.widgetsIos
+              : context.l.widgetsAndroid,
+          size: 10.2,
+        ),
         AppButton(
           context.l.widgetsRefresh,
           tone: ButtonTone.soft,

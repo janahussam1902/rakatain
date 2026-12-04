@@ -52,13 +52,8 @@ class SqlDb implements LocalDb {
   }
 
   @override
-  Future<List<DbRow>> query(
-    String table, {
-    String? where,
-    List<Object?>? args,
-    String? orderBy,
-    int? limit,
-  }) => _db.query(table, where: where, whereArgs: args, orderBy: orderBy, limit: limit);
+  Future<List<DbRow>> query(String table, {String? where, List<Object?>? args, String? orderBy, int? limit}) =>
+      _db.query(table, where: where, whereArgs: args, orderBy: orderBy, limit: limit);
 
   @override
   Future<void> upsert(String table, DbRow row) async {

@@ -1,16 +1,60 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/data/app_store.dart';
+import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/ui/ui.dart';
-import 'package:rakatain/features/flow/flow_screen.dart';
+import 'package:rakatain/features/quran/quran_common.dart';
 
 final _habitProgressProvider = storeQuery<HabitProgress?>((store, _) async {
   final run = await store.activeHabit();
   return run == null ? null : store.habitProgress(run.id);
 });
 
-/// Tab root: offer (20) when no habit runs, otherwise today's card (21).
+/// One entry of the habit catalogue in assets/content/habits.json.
+class HabitOption {
+  HabitOption.fromJson(Map<String, dynamic> j)
+    : key = j['key'] as String,
+      title = j['title'] as String,
+      category = j['cat'] as String,
+      unit = j['unit'] as String,
+      hadith = j['hadith'] as String,
+      small = j['small'] as String,
+      targets = (j['targets'] as List?)?.cast<int>() ?? const [],
+      target = j['target'] as int?,
+      route = j['route'] as String?,
+      reminder = j['reminder'] as int?,
+      featured = j['featured'] as bool? ?? false,
+      also = (j['also'] as List?)?.cast<String>() ?? const [];
+
+  final String key;
+  final String title;
+  final String category;
+  final String unit;
+  final String hadith;
+  final String small;
+  final List<int> targets;
+  final int? target;
+  final String? route;
+  final int? reminder;
+
+  /// Suggested above the catalogue.
+  final bool featured;
+
+  /// Further evidence shown on the setup screen.
+  final List<String> also;
+}
+
+final habitCatalogProvider = FutureProvider<List<HabitOption>>((ref) async {
+  final raw = await ref.read(assetBundleProvider).loadString('assets/content/habits.json');
+  return [for (final e in (jsonDecode(raw) as List).cast<Map<String, dynamic>>()) HabitOption.fromJson(e)];
+});
+
+/// Tab root: the catalogue when nothing is running, otherwise today's card.
 class HabitTabScreen extends ConsumerWidget {
   const HabitTabScreen({super.key});
 
@@ -25,169 +69,444 @@ class HabitTabScreen extends ConsumerWidget {
   }
 }
 
-class HabitOfferScreen extends ConsumerWidget {
-  const HabitOfferScreen({super.key});
+String habitCategoryLabel(BuildContext context, String key) => switch (key) {
+  'quran' => context.l.habitCatQuran,
+  'dhikr' => context.l.habitCatDhikr,
+  'prayer' => context.l.habitCatPrayer,
+  _ => context.l.habitCatGood,
+};
 
-  Future<void> _begin(BuildContext context, WidgetRef ref) async {
-    await context.openWithIntro(ref, 'habit', '/habit/summary');
-  }
+class HabitOfferScreen extends ConsumerWidget {
+  const HabitOfferScreen({this.back = false, super.key});
+
+  /// Shown as a pushed screen when changing a running habit.
+  final bool back;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final catalog = ref.watch(habitCatalogProvider).value ?? const <HabitOption>[];
+    final hadith = ref.watch(contentProvider).hadith;
     return AppScreen(
-      back: false,
-      title: context.l.tabHabit,
+      back: back,
+      title: back ? context.l.habitChange : context.l.tabHabit,
       children: [
-        Muted(context.l.nextHabit40, size: 10),
-        Heading(context.l.mulkBeforeSleep, size: 15),
-        const AyahCard(surah: 67, ayah: 1, size: 14, mark: true),
+        Muted(context.l.habitPickIntro, size: 10),
+        for (final h in catalog.where((h) => h.featured))
+          InfoCard(
+            color: AppColors.sage,
+            child: Pressable(
+              onTap: () => context.push('/habit/setup/${h.key}'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Muted(context.l.habitSuggested, size: 9),
+                  Heading(h.title, size: 12),
+                  HadithCard(h.hadith, size: 10.5, boxed: false),
+                  SizedBox(height: 4.u),
+                  AppButton(context.l.habitStartThis, onTap: () => context.push('/habit/setup/${h.key}')),
+                ],
+              ),
+            ),
+          ),
+        for (final category in const ['quran', 'dhikr', 'prayer', 'good']) ...[
+          SectionLabel(habitCategoryLabel(context, category)),
+          for (final h in catalog.where((h) => h.category == category))
+            AppCard(
+              onTap: () => context.push('/habit/setup/${h.key}'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Heading(h.title, size: 10.8)),
+                      if (h.target != null) Pill(context.l.habitPerDay(h.target!), size: 8.4),
+                    ],
+                  ),
+                  if (hadith[h.hadith] case final entry?)
+                    Muted('«${entry.text.length > 80 ? '${entry.text.substring(0, 80)}…' : entry.text}»', size: 8.8),
+                ],
+              ),
+            ),
+        ],
+        SectionLabel(context.l.habitCustom),
         AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          onTap: () => context.push('/habit/setup/custom'),
+          child: Row(
             children: [
-              Heading(context.l.whyLabel),
-              SizedBox(height: 3.u),
-              const HadithCard('mulk1', size: 11, boxed: false),
-              SizedBox(height: 3.u),
-              const HadithCard('mulk2', size: 11, boxed: false),
-              SizedBox(height: 3.u),
-              Muted(context.l.mulkLength, center: true),
+              Icon(Ic.plus, size: 13.u, color: AppColors.amber),
+              SizedBox(width: 6.u),
+              Expanded(child: Body(context.l.habitCustomSub, size: 10.2)),
             ],
           ),
         ),
-        KeyValueRow(context.l.timeLabel, context.l.time1030),
-        AppButton(context.l.startTonight, onTap: () => _begin(context, ref)),
-        AppButton(context.l.otherHabit, tone: ButtonTone.text, onTap: () => context.push('/nawafil')),
       ],
     );
   }
 }
 
-/// Summary from the section's answers.
-class HabitSummaryScreen extends ConsumerWidget {
-  const HabitSummaryScreen({super.key});
+/// Amount, length, reminder and an optional reason before the run starts.
+class HabitSetupScreen extends ConsumerStatefulWidget {
+  const HabitSetupScreen({required this.habitKey, super.key});
+
+  /// A catalogue key, or 'custom'.
+  final String habitKey;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final answers = ref.watch(_habitAnswersProvider).value ?? const {};
-    final reason = answers[0] ?? context.l.reasonDefault;
-    final small = answers[2] ?? context.l.small5;
-    final slot = answers[3] ?? context.l.slotSleep;
+  ConsumerState<HabitSetupScreen> createState() => _HabitSetupScreenState();
+}
+
+class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
+  final _title = TextEditingController();
+  final _reason = TextEditingController();
+  final _amount = TextEditingController();
+  int? _target;
+  int _days = 40;
+  TimeOfDay? _time;
+  bool _initialised = false;
+  bool _saving = false;
+
+  static const _lengths = [7, 21, 40];
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _reason.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  void _initialise(HabitOption? option) {
+    if (_initialised) return;
+    _initialised = true;
+    _target = option?.target;
+    final minutes = option?.reminder ?? 21 * 60;
+    _time = TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
+  }
+
+  Future<void> _start(HabitOption? option) async {
+    final l = context.l;
+    final title = option?.title ?? _title.text.trim();
+    if (title.isEmpty) {
+      showNote(context, l.habitNameNeeded);
+      return;
+    }
+    final custom = option == null;
+    final amount = custom ? int.tryParse(_amount.text.trim()) : _target;
+    final unit = custom ? (amount != null && amount > 1 ? 'count' : 'once') : option.unit;
+    setState(() => _saving = true);
+    final store = ref.read(storeProvider);
+    await store.startHabit(
+      title: title.length > 60 ? title.substring(0, 60) : title,
+      habitKey: option?.key,
+      unit: unit,
+      target: unit == 'once' ? null : amount?.clamp(1, 100000),
+      days: _days,
+      reference: option?.route,
+      reason: _reason.text.trim().isEmpty ? null : _reason.text.trim(),
+      smallVersion: option?.small,
+      reminderMinutes: _time == null ? null : _time!.hour * 60 + _time!.minute,
+    );
+    await ref.read(remindersProvider).planHabit(l);
+    if (!mounted) return;
+    showNote(context, l.habitStarted);
+    context.go('/habit');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final catalog = ref.watch(habitCatalogProvider).value;
+    if (catalog == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final option = catalog.where((h) => h.key == widget.habitKey).firstOrNull;
+    _initialise(option);
+    final time = _time;
     return AppScreen(
-      title: context.l.choicesSummary,
-      rafiq: false,
-      footer: Row(
-        children: [
-          Expanded(
-            child: AppButton(
-              context.l.start,
-              onTap: () async {
-                final title = context.l.mulkBeforeSleep;
-                final smallText = context.l.smallListen(small);
-                final store = ref.read(storeProvider);
-                final l = context.l;
-                await store.startHabit(
-                  title: title,
-                  reference: '/mushaf?surah=67',
-                  reason: reason,
-                  smallVersion: smallText,
-                  reminderMinutes: 22 * 60 + 30,
-                );
-                await ref.read(remindersProvider).planHabit(l);
-                if (context.mounted) context.go('/habit');
-              },
-            ),
+      title: option?.title ?? context.l.habitCustom,
+      footer: AppButton(context.l.habitStart, busy: _saving, onTap: _saving ? null : () => _start(option)),
+      children: [
+        if (option != null)
+          HadithCard(option.hadith, size: 11)
+        else ...[
+          TextField(
+            controller: _title,
+            maxLength: 60,
+            decoration: InputDecoration(hintText: context.l.habitCustomHint),
           ),
-          SizedBox(width: 5.u),
-          Expanded(
-            child: AppButton(
-              context.l.edit,
-              tone: ButtonTone.outline,
-              onTap:
-                  () => context.pushReplacement('/flow/habit?then=${Uri.encodeComponent('/habit/summary')}'),
-            ),
+          TextField(
+            controller: _amount,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(5)],
+            decoration: InputDecoration(hintText: context.l.habitAmountHint),
           ),
         ],
-      ),
-      children: [
-        Muted(context.l.summaryNote, size: 10),
-        AppCard(
-          child: Column(
+        if (option != null && option.targets.isNotEmpty) ...[
+          SectionLabel(option.unit == 'pages' ? context.l.habitPagesDaily : context.l.habitCountDaily),
+          Wrap(
+            spacing: 4.u,
+            runSpacing: 4.u,
             children: [
-              KeyValueRow(context.l.sumHabit, context.l.mulkNightly),
-              KeyValueRow(context.l.sumReason, reason),
-              KeyValueRow(context.l.sumSmall, context.l.smallListen(small)),
-              KeyValueRow(context.l.sumWhen, slot),
+              for (final t in option.targets)
+                Pill(toArabicDigits(t), selected: _target == t, onTap: () => setState(() => _target = t)),
             ],
           ),
+        ],
+        SectionLabel(context.l.habitLength),
+        Wrap(
+          spacing: 4.u,
+          children: [
+            for (final d in _lengths)
+              Pill(context.l.habitDays(d), selected: _days == d, onTap: () => setState(() => _days = d)),
+          ],
         ),
+        SectionLabel(context.l.habitReminder),
+        Row(
+          children: [
+            Expanded(
+              child: AppButton(
+                time == null ? context.l.habitNoReminder : time.format(context),
+                icon: Ic.bell,
+                tone: ButtonTone.soft,
+                onTap: () async {
+                  final picked = await showTimePicker(
+                    context: context,
+                    initialTime: time ?? const TimeOfDay(hour: 21, minute: 0),
+                  );
+                  if (picked != null) setState(() => _time = picked);
+                },
+              ),
+            ),
+            if (time != null) ...[
+              SizedBox(width: 5.u),
+              AppButton(context.l.habitReminderOff, tone: ButtonTone.text, onTap: () => setState(() => _time = null)),
+            ],
+          ],
+        ),
+        SectionLabel(context.l.habitWhyOptional),
+        TextField(
+          controller: _reason,
+          maxLength: 120,
+          decoration: InputDecoration(hintText: context.l.habitWhyHint),
+        ),
+        if (option != null) Muted(context.l.habitSmallNote(option.small), size: 9.4),
       ],
     );
   }
 }
-
-final _habitAnswersProvider = storeQuery((s, _) => s.answers('habit'));
 
 class HabitTodayScreen extends ConsumerWidget {
   const HabitTodayScreen({super.key});
+
+  Future<void> _set(BuildContext context, WidgetRef ref, HabitRun run, String? state, {int? count}) async {
+    final store = ref.read(storeProvider);
+    final now = store.now;
+    final l = context.l;
+    if (state == null) {
+      await store.clearHabitDay(run.id, now);
+    } else {
+      await store.markHabit(run.id, now, state, count: count);
+    }
+    await ref.read(remindersProvider).planHabit(l);
+    if (!context.mounted) return;
+    showNote(context, switch (state) {
+      'done' => l.habitSavedDone,
+      'excused' => l.habitSavedExcused,
+      _ => l.habitSavedCleared,
+    });
+  }
+
+  Future<void> _add(BuildContext context, WidgetRef ref, HabitRun run, int current, int by) async {
+    final target = run.target!;
+    final next = (current + by).clamp(0, 100000);
+    final store = ref.read(storeProvider);
+    final now = store.now;
+    final reached = next >= target && current < target;
+    await store.markHabit(run.id, now, next >= target ? 'done' : 'progress', count: next);
+    if (reached && context.mounted) {
+      final l = context.l;
+      await ref.read(remindersProvider).planHabit(l);
+      if (context.mounted) showNote(context, l.habitTargetReached);
+    }
+  }
+
+  Future<void> _stop(BuildContext context, WidgetRef ref, HabitRun run) async {
+    final ok = await showAppSheet<bool>(
+      context,
+      (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Heading(context.l.habitStopTitle),
+          SizedBox(height: 3.u),
+          Muted(context.l.habitStopBody, size: 10),
+          SizedBox(height: 6.u),
+          AppButton(context.l.habitStopConfirm, onTap: () => Navigator.pop(context, true)),
+          AppButton(context.l.cancel, tone: ButtonTone.text, onTap: () => Navigator.pop(context, false)),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final l = context.l;
+    await ref.read(storeProvider).stopHabit(run.id);
+    await ref.read(remindersProvider).planHabit(l);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final run = ref.watch(activeHabitProvider).value;
     final progress = ref.watch(_habitProgressProvider).value;
     if (run == null) return const Scaffold();
-    final now = DateTime.now();
+    final now = ref.read(storeProvider).now;
     final done = progress?.isDone(now) ?? false;
     final excused = progress?.isExcused(now) ?? false;
-    final store = ref.read(storeProvider);
     final day = progress?.day ?? 0;
+    final count = progress?.countOn(now) ?? 0;
+    final finished = day >= run.days;
     return AppScreen(
       back: false,
       title: context.l.tabHabit,
       trailing: BarIcon(Ic.smile, label: context.l.weeklyTrait, onTap: () => context.push('/weekly-trait')),
       children: [
         Heading(run.title, size: 14, center: true),
-        Center(child: Pill(context.l.dayOf40(day), selected: true)),
-        AppCard(child: DotGrid(total: 40, done: day)),
-        Row(
-          children: [
-            Expanded(
-              child: AppCard(
-                onTap: done ? null : () => store.markHabit(run.id, now, 'done'),
-                child: Column(
+        Center(child: Pill(context.l.habitDayOf(toArabicDigits(day), toArabicDigits(run.days)), selected: true)),
+        AppCard(
+          child: DotGrid(total: run.days, done: day),
+        ),
+        if (finished)
+          InfoCard(
+            color: AppColors.sage,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Heading(context.l.habitFinished),
+                Muted(context.l.habitFinishedSub, size: 9.6),
+                SizedBox(height: 4.u),
+                AppButton(context.l.habitPickNext, onTap: () => context.push('/habit/pick')),
+              ],
+            ),
+          ),
+        if (run.counted) ...[
+          AppCard(
+            child: Column(
+              children: [
+                Text(
+                  '${toArabicDigits(count)} / ${toArabicDigits(run.target!)}',
+                  style: TextStyle(fontSize: 22.u, fontWeight: FontWeight.w700, color: AppColors.pine),
+                ),
+                SizedBox(height: 4.u),
+                ProgressBar((count / run.target!).clamp(0.0, 1.0), height: 5),
+                SizedBox(height: 6.u),
+                Row(
                   children: [
-                    Icon(done ? Ic.circleCheck : Ic.circle, size: 15.u, color: AppColors.pine),
-                    Muted(context.l.habitDone, center: true),
+                    for (final by in run.unit == 'pages' ? const [1, 5] : const [1, 10, 33, 100])
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 2.u),
+                          child: AppButton(
+                            '+${toArabicDigits(by)}',
+                            tone: ButtonTone.soft,
+                            onTap: () => _add(context, ref, run, count, by),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
-              ),
+                if (count > 0)
+                  AppButton(
+                    context.l.habitUndoOne,
+                    tone: ButtonTone.text,
+                    onTap: () => _add(context, ref, run, count, -1),
+                  ),
+              ],
             ),
-            SizedBox(width: 5.u),
-            Expanded(
-              child: AppCard(
-                onTap: excused ? null : () => store.markHabit(run.id, now, 'excused'),
-                child: Column(
-                  children: [
-                    Icon(excused ? Ic.circleCheck : Ic.moon, size: 15.u, color: AppColors.amber),
-                    Muted(context.l.excuseDay, center: true),
-                  ],
+          ),
+        ] else
+          Row(
+            children: [
+              Expanded(
+                child: _DayChoice(
+                  icon: Ic.circleCheck,
+                  label: context.l.habitDone,
+                  selected: done,
+                  color: AppColors.pine,
+                  onTap: () => _set(context, ref, run, done ? null : 'done'),
                 ),
               ),
-            ),
-          ],
+              SizedBox(width: 5.u),
+              Expanded(
+                child: _DayChoice(
+                  icon: Ic.moon,
+                  label: context.l.excuseDay,
+                  selected: excused,
+                  color: AppColors.amber,
+                  onTap: () => _set(context, ref, run, excused ? null : 'excused'),
+                ),
+              ),
+            ],
+          ),
+        Muted(
+          done
+              ? context.l.habitTodayDone
+              : excused
+              ? context.l.habitTodayExcused
+              : context.l.habitTodayOpen,
+          size: 9.4,
+          center: true,
         ),
         if (run.reference != null) AppButton(context.l.openHabit, onTap: () => context.push(run.reference!)),
-        if (run.smallVersion != null)
+        if (run.smallVersion != null && !done && !run.counted)
           AppButton(
             context.l.smallVersion(run.smallVersion!),
             tone: ButtonTone.soft,
-            onTap: () => store.markHabit(run.id, now, 'done'),
+            onTap: () => _set(context, ref, run, 'done'),
           ),
         if (run.reason != null) InfoCard(child: Body(context.l.yourReason(run.reason!), size: 10)),
         const HadithCard('adwam', size: 11),
+        AppButton(context.l.habitChange, tone: ButtonTone.outline, onTap: () => context.push('/habit/pick')),
+        AppButton(context.l.habitStop, tone: ButtonTone.text, onTap: () => _stop(context, ref, run)),
       ],
     );
   }
+}
+
+/// A day state the user can set and take back with a second tap.
+class _DayChoice extends StatelessWidget {
+  const _DayChoice({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    semanticLabel: label,
+    child: AnimatedContainer(
+      duration: Motion.medium,
+      padding: EdgeInsets.symmetric(vertical: 10.u),
+      decoration: BoxDecoration(
+        color: selected ? color : AppColors.card,
+        borderRadius: BorderRadius.circular(12.u),
+        border: Border.all(color: selected ? color : AppColors.line),
+      ),
+      child: Column(
+        children: [
+          Icon(selected ? Ic.circleCheck : icon, size: 16.u, color: selected ? Colors.white : color),
+          SizedBox(height: 3.u),
+          Text(
+            label,
+            style: TextStyle(fontSize: 10.u, color: selected ? Colors.white : AppColors.ink),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class NightMessageScreen extends ConsumerWidget {

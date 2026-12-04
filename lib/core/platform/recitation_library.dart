@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 /// One recorded mushaf by a reciter: a riwaya and the surahs it covers.
@@ -55,6 +56,8 @@ class RecitationLibrary {
   /// [refresh] is set. A failed refresh falls back to the cached copy.
   Future<List<LibraryReciter>> reciters({bool refresh = false}) async {
     if (_reciters != null && !refresh) return _reciters!;
+    // The browser has no writable folder; its HTTP cache keeps the catalogue.
+    if (kIsWeb) return _reciters = parseCatalog(await _fetchCatalog());
     final cached = await _readCache();
     final stale = cached == null || DateTime.now().difference(cached.$2) > _catalogMaxAge;
     if (!refresh && !stale) return _reciters = cached.$1;
@@ -87,8 +90,8 @@ class RecitationLibrary {
     final response = await _client
         .get(catalogUrl, headers: const {'accept': 'application/json'})
         .timeout(const Duration(seconds: 20));
-    if (response.statusCode != 200) throw HttpException('catalog ${response.statusCode}', uri: catalogUrl);
-    if (response.bodyBytes.length > _maxCatalogBytes) throw const HttpException('catalog too large');
+    if (response.statusCode != 200) throw StateError('catalog ${response.statusCode}');
+    if (response.bodyBytes.length > _maxCatalogBytes) throw StateError('catalog too large');
     return utf8.decode(response.bodyBytes);
   }
 
@@ -123,9 +126,14 @@ class RecitationLibrary {
 
   String _pathFor(Moshaf moshaf, int surah) => '$root/${moshaf.id}/${surah.toString().padLeft(3, '0')}.mp3';
 
-  Future<bool> isDownloaded(Moshaf moshaf, int surah) => File(_pathFor(moshaf, surah)).exists();
+  /// Offline copies are an app-only feature; the web build always streams.
+  static bool get canDownload => !kIsWeb;
+
+  Future<bool> isDownloaded(Moshaf moshaf, int surah) async =>
+      canDownload && await File(_pathFor(moshaf, surah)).exists();
 
   Future<Set<int>> downloaded(Moshaf moshaf) async {
+    if (!canDownload) return {};
     final dir = Directory('$root/${moshaf.id}');
     if (!await dir.exists()) return {};
     final found = <int>{};
@@ -139,6 +147,7 @@ class RecitationLibrary {
 
   /// Local file when downloaded, otherwise the stream URL.
   Future<String> sourceFor(Moshaf moshaf, int surah) async {
+    if (!canDownload) return moshaf.urlFor(surah).toString();
     final file = File(_pathFor(moshaf, surah));
     return await file.exists() ? file.uri.toString() : moshaf.urlFor(surah).toString();
   }
@@ -149,6 +158,7 @@ class RecitationLibrary {
   /// Streams to a temporary file and renames it only when complete, so a
   /// cancelled or failed download never leaves a broken track behind.
   Future<void> download(Moshaf moshaf, int surah) async {
+    if (!canDownload) throw UnsupportedError('downloads need the installed app');
     final target = _pathFor(moshaf, surah);
     if (_active.containsKey(target) || await File(target).exists()) return;
     final url = moshaf.urlFor(surah);
@@ -190,6 +200,7 @@ class RecitationLibrary {
   }
 
   Future<void> remove(Moshaf moshaf, int surah) async {
+    if (!canDownload) return;
     final file = File(_pathFor(moshaf, surah));
     if (await file.exists()) await file.delete();
   }

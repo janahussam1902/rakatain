@@ -44,11 +44,21 @@ abstract final class SpacedReview {
 
 /// Forty day habit counter. Excused days keep the streak and are not counted.
 class HabitProgress {
-  const HabitProgress({required this.doneDates, required this.excusedDates, this.target = 40});
+  const HabitProgress({
+    required this.doneDates,
+    required this.excusedDates,
+    this.counts = const {},
+    this.target = 40,
+  });
 
   final Set<String> doneDates;
   final Set<String> excusedDates;
+
+  /// Amount recorded per day for counted habits, keyed by date.
+  final Map<String, int> counts;
   final int target;
+
+  int countOn(DateTime date) => counts[dateKey(date)] ?? 0;
 
   int get day => doneDates.length;
   double get ratio => (day / target).clamp(0.0, 1.0);

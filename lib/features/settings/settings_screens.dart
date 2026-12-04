@@ -110,6 +110,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
       title: context.l.notifQuiet,
       rafiq: false,
       children: [
+        if (ref.watch(isWebProvider)) InfoCard(color: AppColors.amberLight, child: Body(context.l.webNoNotifications, size: 10)),
         OptionTile(
           context.l.adhanNotice,
           multi: true,

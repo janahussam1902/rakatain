@@ -86,6 +86,7 @@ class _AlarmSetupScreenState extends ConsumerState<AlarmSetupScreen> {
       rafiq: false,
       footer: AppButton(context.l.save, busy: _busy, onTap: _save),
       children: [
+        if (ref.watch(isWebProvider)) InfoCard(color: AppColors.amberLight, child: Body(context.l.webNoAlarm, size: 10)),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [

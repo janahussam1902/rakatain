@@ -203,6 +203,8 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
                     height: 16.u,
                     child: CircularProgressIndicator(value: p == 0 ? null : p, strokeWidth: 2),
                   )
+                else if (!RecitationLibrary.canDownload)
+                  const SizedBox.shrink()
                 else if (_saved.contains(s))
                   IconButton(
                     tooltip: context.l.removeDownload,

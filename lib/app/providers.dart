@@ -11,6 +11,10 @@ import 'package:rakatain/core/platform/services.dart';
 /// Wired in `main`, so tests and alternative shells can substitute any of them.
 final contentProvider = Provider<AppContent>((ref) => throw UnimplementedError());
 final storeProvider = Provider<AppStore>((ref) => throw UnimplementedError());
+
+/// True in the browser build, where alarms, scheduled notifications,
+/// downloads and widgets are not available.
+final isWebProvider = Provider<bool>((ref) => false);
 final locationServiceProvider = Provider<LocationService>((ref) => throw UnimplementedError());
 final alarmServiceProvider = Provider<AlarmService>((ref) => throw UnimplementedError());
 final notificationServiceProvider = Provider<NotificationService>((ref) => throw UnimplementedError());

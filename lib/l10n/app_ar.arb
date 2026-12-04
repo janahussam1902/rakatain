@@ -2519,5 +2519,119 @@
   "widgetsRefresh": "حدّث الويدجت",
   "widgetsTitle": "ويدجت الشاشة",
   "widgetsUpdated": "اتحدّث",
+  "habitAmountHint": "العدد كل يوم (اختياري)، مثلًا 1000",
+  "habitCatQuran": "قرآن",
+  "habitCatDhikr": "ذكر",
+  "habitCatPrayer": "صلاة",
+  "habitCatGood": "خير",
+  "habitChange": "اختار عادة تانية",
+  "habitCountDaily": "كام مرة في اليوم؟",
+  "habitPagesDaily": "كام صفحة في اليوم؟",
+  "habitCustom": "عادة من اختيارك",
+  "habitCustomHint": "اسم العادة، مثلًا: أكلم ماما كل يوم",
+  "habitCustomSub": "اكتب عادتك إنت وحدد عددها ومدتها",
+  "habitFinished": "خلصت المدة كلها، تقبّل الله",
+  "habitFinishedSub": "تقدر تكمل نفس العادة أو تبدأ واحدة جديدة.",
+  "habitPickNext": "اختار العادة الجاية",
+  "habitLength": "المدة",
+  "habitNameNeeded": "اكتب اسم العادة الأول",
+  "habitNoReminder": "من غير تذكير",
+  "habitReminder": "التذكير",
+  "habitReminderOff": "من غير تذكير",
+  "habitPickIntro": "اختار عادة واحدة تركز عليها. كل واحدة معاها دليلها، وتقدر تحدد العدد والمدة وميعاد التذكير.",
+  "habitSavedDone": "اتسجلت إنك عملتها النهارده",
+  "habitSavedExcused": "اتسجل النهارده يوم عذر، ومش هيكسر الأيام",
+  "habitSavedCleared": "اتمسح تسجيل النهارده",
+  "habitStart": "ابدأ",
+  "habitStarted": "العادة بدأت، ربنا يعينك",
+  "habitStop": "وقّف العادة دي",
+  "habitStopTitle": "توقف العادة؟",
+  "habitStopBody": "الأيام اللي عملتها هتفضل محفوظة، وتقدر تبدأ عادة جديدة بعدها.",
+  "habitStopConfirm": "أيوه، وقّفها",
+  "habitTargetReached": "وصلت لهدف النهارده، ما شاء الله",
+  "habitTodayDone": "النهارده متسجل إنك عملتها. دوسة تانية تلغي التسجيل.",
+  "habitTodayExcused": "النهارده يوم عذر. دوسة تانية تلغي التسجيل.",
+  "habitTodayOpen": "لسه مسجلتش النهارده.",
+  "habitUndoOne": "شيل واحدة",
+  "habitWhyOptional": "ليه عايز تبدأها؟ (اختياري)",
+  "habitWhyHint": "السبب هيظهرلك كل يوم يفكرك",
+  "excuseNothingLeft": "كل صلوات النهارده متسجلة، مفيش حاجة تتعلّم عذر",
+  "excuseSaved": "الصلوات اللي لسه متسجلتش اتعلّمت عذر",
+  "habitDayOf": "اليوم {day} من {total}",
+  "@habitDayOf": {
+    "placeholders": {
+      "day": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "habitDays": "{n} يوم",
+  "@habitDays": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "habitPerDay": "{n} في اليوم",
+  "@habitPerDay": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "habitSmallNote": "في الأيام الصعبة: {small} تكفي عشان متقطعش.",
+  "@habitSmallNote": {
+    "placeholders": {
+      "small": {
+        "type": "Object"
+      }
+    }
+  },
+  "prayerSavedOnTime": "اتسجلت {prayer} في وقتها",
+  "@prayerSavedOnTime": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "prayerSavedLate": "اتسجلت {prayer} متأخرة",
+  "@prayerSavedLate": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "habitSuggested": "مقترح ليك",
+  "habitStartThis": "ابدأ العادة دي",
+  "widgetsWeb": "الويدجت بيشتغل في التطبيق المتسطّب على الموبايل بس، مش في نسخة الويب.",
+  "webNoNotifications": "في نسخة الويب الإشعارات مش بتوصل والتطبيق مقفول. إعداداتك هنا بتتحفظ، وهتشتغل في التطبيق المتسطّب.",
+  "webNoAlarm": "منبه الفجر محتاج التطبيق المتسطّب. المتصفح مش بيقدر يصحّي الموبايل.",
+  "rafiqOpening": "بفتحلك «{title}»",
+  "@rafiqOpening": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqOpeningWhere": "بفتحلك «{title}». المرة الجاية تلاقيها في: {where}",
+  "@rafiqOpeningWhere": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "where": {
+        "type": "Object"
+      }
+    }
+  },
+  "openAgain": "افتحها تاني",
   "@@locale": "ar"
 }

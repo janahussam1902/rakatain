@@ -74,10 +74,7 @@ class Reminders {
             channel: 'adhan',
             fullSound: true,
             payload: '/prayer/log',
-            actions: [
-              NoticeAction('prayed:${prayer.index}', l.actionPrayed),
-              NoticeAction('later', l.actionLater),
-            ],
+            actions: [NoticeAction('prayed:${prayer.index}', l.actionPrayed), NoticeAction('later', l.actionLater)],
           ),
         );
       }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -47,7 +48,10 @@ class OfflineAccountService implements AccountService {
 class SupabaseAccountService implements AccountService {
   SupabaseAccountService._();
 
-  static const _redirect = 'com.rakatain.app://login-callback';
+  /// The installed app returns through its deep link; the web build returns
+  /// to the page it was opened from.
+  static String get _redirect =>
+      kIsWeb ? Uri.base.replace(query: '', fragment: '').toString() : 'com.rakatain.app://login-callback';
 
   static Future<SupabaseAccountService> connect({required String url, required String anonKey}) async {
     await Supabase.initialize(
@@ -66,8 +70,7 @@ class SupabaseAccountService implements AccountService {
   SupabaseClient get _client => Supabase.instance.client;
 
   @override
-  AccountStatus get status =>
-      _client.auth.currentSession == null ? AccountStatus.signedOut : AccountStatus.signedIn;
+  AccountStatus get status => _client.auth.currentSession == null ? AccountStatus.signedOut : AccountStatus.signedIn;
 
   @override
   String? get email => _client.auth.currentUser?.email;
@@ -135,10 +138,7 @@ class SupabaseAccountService implements AccountService {
 
   @override
   Future<void> upsert(String table, Map<String, Object?> row) async {
-    await _client.from(table).upsert({
-      ...row,
-      'user_id': _client.auth.currentUser!.id,
-    }, onConflict: 'user_id,id');
+    await _client.from(table).upsert({...row, 'user_id': _client.auth.currentUser!.id}, onConflict: 'user_id,id');
   }
 
   @override
@@ -148,12 +148,7 @@ class SupabaseAccountService implements AccountService {
 
   @override
   Future<List<Map<String, Object?>>> rowsSince(String table, int updatedAfter) async {
-    final rows = await _client
-        .from(table)
-        .select()
-        .gt('updated_at', updatedAfter)
-        .order('updated_at')
-        .limit(500);
+    final rows = await _client.from(table).select().gt('updated_at', updatedAfter).order('updated_at').limit(500);
     return [for (final r in rows) Map<String, Object?>.of(r)..remove('user_id')];
   }
 
@@ -202,8 +197,7 @@ class _SecureSessionStorage extends LocalStorage {
   Future<String?> accessToken() => _storage.read(key: _key);
 
   @override
-  Future<void> persistSession(String persistSessionString) =>
-      _storage.write(key: _key, value: persistSessionString);
+  Future<void> persistSession(String persistSessionString) => _storage.write(key: _key, value: persistSessionString);
 
   @override
   Future<void> removePersistedSession() => _storage.delete(key: _key);

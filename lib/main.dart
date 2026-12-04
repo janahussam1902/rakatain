@@ -3,16 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:just_audio_background/just_audio_background.dart';
 import 'package:rakatain/app/app.dart';
 import 'package:rakatain/app/app_events.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/data/sync_service.dart';
-import 'package:rakatain/core/db/sql_db.dart';
-import 'package:rakatain/core/platform/device_services.dart';
+import 'package:rakatain/core/platform/platform_io.dart'
+    if (dart.library.js_interop) 'package:rakatain/core/platform/platform_web.dart';
 import 'package:rakatain/core/platform/services.dart';
+import 'package:rakatain/core/platform/shared_services.dart';
 import 'package:rakatain/core/platform/supabase_account.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 
@@ -21,18 +21,13 @@ const _supabaseKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  await JustAudioBackground.init(
-    androidNotificationChannelId: 'com.rakatain.app.audio',
-    androidNotificationChannelName: 'Quran audio',
-    androidNotificationOngoing: true,
-  );
+  final platform = await openPlatform();
 
   final content = await AppContent.load(rootBundle);
-  final db = await SqlDb.open();
+  final db = platform.db;
   final AccountService account = await _connectAccount();
-  final notifications = DeviceNotificationService();
-  final alarms = DeviceAlarmService();
+  final notifications = platform.notifications;
+  final alarms = platform.alarms;
 
   late final ProviderContainer container;
   final store = AppStore(db, onChanged: () => container.read(revisionProvider.notifier).bump());
@@ -46,12 +41,13 @@ Future<void> main() async {
       syncServiceProvider.overrideWithValue(sync),
       notificationServiceProvider.overrideWithValue(notifications),
       alarmServiceProvider.overrideWithValue(alarms),
-      locationServiceProvider.overrideWithValue(DeviceLocationService()),
+      isWebProvider.overrideWithValue(platform.isWeb),
+      locationServiceProvider.overrideWithValue(platform.location),
       audioServiceProvider.overrideWithValue(DeviceAudioService()),
       speechServiceProvider.overrideWithValue(DeviceSpeechService()),
       voiceServiceProvider.overrideWithValue(DeviceVoiceService()),
-      recorderServiceProvider.overrideWithValue(DeviceRecorderService()),
-      externalServiceProvider.overrideWithValue(DeviceExternalService()),
+      recorderServiceProvider.overrideWithValue(platform.recorder),
+      externalServiceProvider.overrideWithValue(platform.external),
     ],
   );
 
@@ -65,24 +61,22 @@ Future<void> main() async {
   runApp(
     UncontrolledProviderScope(
       container: container,
-      child: RakatainApp(
-        startLocation: start,
-      ),
+      child: RakatainApp(startLocation: start),
     ),
   );
   unawaited(events.afterLaunch());
 }
 
 /// The session is kept on the device, so a signed-in user never sees the
-/// sign-in screens again. Someone who signed in but left before finishing
-/// setup resumes where it stopped.
+/// sign-in screens again. Someone who left before finishing setup resumes
+/// where it stopped, signed in or not.
 Future<String> _startLocation(AppStore store, AccountService account) async {
   if (await store.flag('onboarded')) {
     final active = await store.activeProfile();
     return active?.isChild ?? false ? '/kid' : '/home';
   }
-  if (account.status != AccountStatus.signedIn) return '/welcome';
-  return (await store.profiles()).isEmpty ? '/audience' : '/permissions';
+  if ((await store.profiles()).isNotEmpty) return '/permissions';
+  return account.status == AccountStatus.signedIn ? '/audience' : '/welcome';
 }
 
 Future<AccountService> _connectAccount() async {
