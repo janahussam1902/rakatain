@@ -45,9 +45,9 @@ class QuranAudio {
         ),
     ];
     final audio = _ref.read(audioServiceProvider);
+    await store.setSetting('last_audio', '$surah:$from:$to');
     await audio.setQueue(items, repeatEach: repeatEach);
     await audio.play();
-    await store.setSetting('last_audio', '$surah:$from:$to');
     await store.logEvent('ayah_listen', ref: '$surah:$from');
   }
 
@@ -68,6 +68,8 @@ class QuranAudio {
           ),
     ];
     final audio = _ref.read(audioServiceProvider);
+    final (surah, from, _) = passages.first;
+    await _ref.read(storeProvider).setSetting('last_audio', '$surah:$from:$from');
     await audio.setQueue(items);
     await audio.play();
   }

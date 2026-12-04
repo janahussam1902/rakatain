@@ -16,6 +16,7 @@ class DeviceAudioService implements AudioService {
     _player.playerStateStream.listen((_) => _emit());
     _player.positionStream.listen((_) => _emit());
     _player.currentIndexStream.listen((_) => _emit());
+    _player.sequenceStateStream.listen((_) => _emit());
     _player.playbackEventStream.listen(
       (_) {},
       onError: (Object _, StackTrace _) {
@@ -32,6 +33,8 @@ class DeviceAudioService implements AudioService {
 
   void _emit() {
     final state = _player.playerState;
+    final media = _player.sequenceState.currentSource?.tag;
+    final item = media is MediaItem ? media : null;
     _status.add(
       AudioStatus(
         playing: state.playing && state.processingState != ProcessingState.completed,
@@ -40,6 +43,8 @@ class DeviceAudioService implements AudioService {
         position: _player.position,
         duration: _player.duration,
         error: _error,
+        tag: item?.id.split('#').first,
+        artist: item?.artist,
       ),
     );
   }
@@ -59,7 +64,11 @@ class DeviceAudioService implements AudioService {
           ),
     ];
     try {
-      await _player.setAudioSources(sources, initialIndex: start);
+      // Safari only fetches media after a play() call, so a preload there can
+      // stall until the user presses play and the previous queue keeps sounding.
+      await _player.setAudioSources(sources, initialIndex: start, preload: !kIsWeb);
+    } on PlayerInterruptedException {
+      // A newer queue replaced this one before it finished loading.
     } on Exception {
       _error = true;
       _emit();

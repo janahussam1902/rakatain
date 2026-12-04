@@ -78,7 +78,6 @@ class _RecitationsScreenState extends ConsumerState<RecitationsScreen> {
             ),
           ],
         },
-        Muted(context.l.recitationsSource, size: 8.8, center: true),
       ],
     );
   }
@@ -113,7 +112,7 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
           url: await library.sourceFor(moshaf, s),
           title: quran.surah(s).name,
           subtitle: reciter.name,
-          tag: '$s:1',
+          tag: 'surah:$s',
         ),
     ];
     final audio = ref.read(audioServiceProvider);

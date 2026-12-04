@@ -82,10 +82,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       stream: audio.status,
       builder: (context, snap) {
         final status = snap.data ?? const AudioStatus();
-        final surah = last?[0] ?? 1;
+        final now = _NowPlaying.parse(status.tag);
+        final surah = now?.surah ?? last?[0] ?? 1;
         final from = last?[1] ?? 1;
-        final to = last?[2] ?? from;
-        final ayah = (from + (status.index ?? 0)).clamp(from, to);
+        final ayah = now?.ayah ?? from;
+        final whole = now != null && now.ayah == null;
+        // Repeat restarts from the verse being heard, never from an older range.
+        final inRange = last != null && last[0] == surah && last[1] <= ayah && last[2] >= ayah;
+        final to = inRange ? last[2] : ayah;
         final progress =
             status.duration == null || status.duration!.inMilliseconds == 0
                 ? 0.0
@@ -95,17 +99,29 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           rafiq: false,
           children: [
             Center(
-              child: Pressable(
-                onTap: () => context.push('/reciters'),
-                child: Pill(
-                  context.l.byReciter(reciter == null ? '' : reciterName(context, reciter.id)),
-                  icon: Ic.chevronDown,
-                ),
-              ),
+              child:
+                  whole
+                      ? Pill(context.l.byReciter(status.artist ?? ''))
+                      : Pressable(
+                        onTap: () => context.push('/reciters'),
+                        child: Pill(
+                          context.l.byReciter(reciter == null ? '' : reciterName(context, reciter.id)),
+                          icon: Ic.chevronDown,
+                        ),
+                      ),
             ),
             AnimatedSwitcher(
               duration: Motion.medium,
-              child: AyahCard(key: ValueKey(ayah), surah: surah, ayah: ayah, size: 14, mark: true),
+              child:
+                  whole
+                      ? AyahCard(
+                        key: ValueKey('surah:$surah'),
+                        surah: surah,
+                        ayah: 1,
+                        to: quran.surah(surah).count,
+                        size: 13,
+                      )
+                      : AyahCard(key: ValueKey('$surah:$ayah'), surah: surah, ayah: ayah, size: 14, mark: true),
             ),
             if (status.error)
               InfoCard(color: AppColors.clayLight, child: Body(context.l.audioError, size: 10)),
@@ -138,19 +154,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             SizedBox(height: 4.u),
             Row(
               children: [
-                Expanded(
-                  child: _Control(
-                    icon: Ic.repeat,
-                    label: context.l.repeatN(_repeat),
-                    onTap: () async {
-                      final next = const {1: 3, 3: 10, 10: 100, 100: 1}[_repeat]!;
-                      setState(() => _repeat = next);
-                      await ref
-                          .read(quranAudioProvider)
-                          .playRange(context, surah, ayah, to, repeatEach: next);
-                    },
+                if (!whole)
+                  Expanded(
+                    child: _Control(
+                      icon: Ic.repeat,
+                      label: context.l.repeatN(_repeat),
+                      onTap: () async {
+                        final next = const {1: 3, 3: 10, 10: 100, 100: 1}[_repeat]!;
+                        setState(() => _repeat = next);
+                        await ref
+                            .read(quranAudioProvider)
+                            .playRange(context, surah, ayah, to, repeatEach: next);
+                      },
+                    ),
                   ),
-                ),
                 Expanded(
                   child: _Control(
                     icon: Ic.timer,
@@ -183,6 +200,26 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 }
 
 final _lastAudioProvider = storeQuery((s, _) => s.setting('last_audio'));
+
+/// Reads a queue tag: `surah:ayah` for a verse, `surah:n` for a whole-surah recording.
+class _NowPlaying {
+  const _NowPlaying(this.surah, this.ayah);
+
+  final int surah;
+  final int? ayah;
+
+  static _NowPlaying? parse(String? tag) {
+    final parts = tag?.split(':');
+    if (parts == null || parts.length != 2) return null;
+    if (parts[0] == 'surah') {
+      final surah = int.tryParse(parts[1]);
+      return surah == null ? null : _NowPlaying(surah, null);
+    }
+    final surah = int.tryParse(parts[0]);
+    final ayah = int.tryParse(parts[1]);
+    return surah == null || ayah == null ? null : _NowPlaying(surah, ayah);
+  }
+}
 
 class _RoundIcon extends StatelessWidget {
   const _RoundIcon(this.icon, {required this.onTap});

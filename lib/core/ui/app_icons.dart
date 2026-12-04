@@ -63,6 +63,7 @@ abstract final class Ic {
   static const repeat = IconData(0xe146, fontFamily: _font);
   static const rotateCw = IconData(0xe149, fontFamily: _font);
   static const search = IconData(0xe151, fontFamily: _font);
+  static const send = IconData(0xe152, fontFamily: _font, matchTextDirection: true);
   static const settings2 = IconData(0xe245, fontFamily: _font);
   static const share2 = IconData(0xe156, fontFamily: _font);
   static const shieldCheck = IconData(0xe1ff, fontFamily: _font);

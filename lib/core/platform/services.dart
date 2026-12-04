@@ -88,6 +88,8 @@ class AudioStatus {
     this.position = Duration.zero,
     this.duration,
     this.error = false,
+    this.tag,
+    this.artist,
   });
   final bool playing;
   final bool loading;
@@ -95,6 +97,10 @@ class AudioStatus {
   final Duration position;
   final Duration? duration;
   final bool error;
+
+  /// The [AudioQueueItem.tag] of the item playing now, so screens follow the queue.
+  final String? tag;
+  final String? artist;
 }
 
 abstract interface class AudioService {

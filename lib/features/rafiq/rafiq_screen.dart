@@ -490,19 +490,25 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
               padding: EdgeInsets.fromLTRB(11.u, 4.u, 11.u, 8.u),
               child: Row(
                 children: [
-                  Pressable(
-                    onTap: _toggleMic,
-                    semanticLabel: context.l.micLabel,
-                    child: AnimatedContainer(
-                      duration: Motion.fast,
-                      width: 30.u,
-                      height: 30.u,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: _listening ? AppColors.amber : AppColors.pine,
-                      ),
-                      child: Icon(Ic.mic, size: 14.u, color: Colors.white),
-                    ),
+                  ValueListenableBuilder(
+                    valueListenable: _input,
+                    builder: (context, value, _) {
+                      final typed = !_listening && value.text.trim().isNotEmpty;
+                      return Pressable(
+                        onTap: typed ? () => _send(value.text) : _toggleMic,
+                        semanticLabel: typed ? context.l.send : context.l.micLabel,
+                        child: AnimatedContainer(
+                          duration: Motion.fast,
+                          width: 30.u,
+                          height: 30.u,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: _listening ? AppColors.amber : AppColors.pine,
+                          ),
+                          child: Icon(typed ? Ic.send : Ic.mic, size: 14.u, color: Colors.white),
+                        ),
+                      );
+                    },
                   ),
                   SizedBox(width: 5.u),
                   Expanded(
