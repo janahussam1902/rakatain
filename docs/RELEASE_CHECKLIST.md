@@ -58,7 +58,7 @@ The code cannot settle these. Each needs a person or an account.
 
 ## Web build (installable from the browser)
 
-- [ ] The `web` job publishes the build to the `gh-pages` branch of the separate `rakatain-web` repository (deploy key secret `RAKATAIN_WEB_DEPLOY_KEY`), served at `https://<user>.github.io/rakatain-web/`.
+- [ ] The `web` job publishes the build to the `gh-pages` branch of the separate `rakatain-website` repository (deploy key secret `RAKATAIN_WEBSITE_DEPLOY_KEY`), served at `https://<user>.github.io/rakatain-website/`.
 - [ ] Supabase Auth > URL Configuration: add the Pages URL to Site URL and Redirect URLs, or sign-in links from the web build are rejected.
 - [ ] mp3quran catalogue loads in the browser (needs CORS on their API); if blocked, serve the catalogue from our own storage.
 - [ ] Known web limits, by design: no scheduled notifications or Fajr alarm, no offline surah downloads, no home screen widget, no compass. Data is stored in the browser's IndexedDB, not in an encrypted file; private spaces are not behind a device lock.
