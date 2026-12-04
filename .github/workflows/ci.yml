@@ -26,3 +26,18 @@ jobs:
         with:
           name: rakatain-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Update Appetize build
+        if: github.event_name == 'push'
+        env:
+          APPETIZE_TOKEN: ${{ secrets.APPETIZE_TOKEN }}
+          APPETIZE_PUBLIC_KEY: ${{ secrets.APPETIZE_PUBLIC_KEY }}
+        run: |
+          if [ -z "$APPETIZE_TOKEN" ] || [ -z "$APPETIZE_PUBLIC_KEY" ]; then
+            echo "Appetize secrets not set, skipping."
+            exit 0
+          fi
+          curl --fail --silent --show-error -o /dev/null \
+            -X POST "https://api.appetize.io/v1/apps/$APPETIZE_PUBLIC_KEY" \
+            -H "X-API-KEY: $APPETIZE_TOKEN" \
+            -F "file=@build/app/outputs/flutter-apk/app-release.apk" \
+            -F "platform=android"

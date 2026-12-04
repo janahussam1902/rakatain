@@ -236,6 +236,7 @@ class AyahMenuScreen extends ConsumerWidget {
       (Ic.lightbulb, context.l.actExplain, () => context.push('/ayah/$surah/$ayah/explain')),
       (Ic.bookText, context.l.actTafsir, () => context.push('/ayah/$surah/$ayah/explain?tab=1')),
       (Ic.repeat, context.l.actRepeat, () => context.push('/ayah/$surah/$ayah/repeat')),
+      (Ic.layoutGrid, context.l.actSimilar, () => context.push('/similar?surah=$surah&ayah=$ayah')),
       (Ic.brain, context.l.actMemorize, () => context.push('/hifz/ayah?surah=$surah&ayah=$ayah')),
       (
         Ic.volume2,
@@ -350,24 +351,99 @@ class _AyahExplainScreenState extends ConsumerState<AyahExplainScreen> {
     super.dispose();
   }
 
+  late int _tab = widget.tab.clamp(0, 2);
+
+  /// Al-Wasit sometimes explains a group of verses in one passage, stored
+  /// under its first verse.
+  (String, int)? _wasitFor(Map<int, String> all) {
+    for (var a = widget.ayah; a >= 1; a--) {
+      if (all[a] case final t?) return (t, a);
+    }
+    return null;
+  }
+
+  Widget _tafsirBody(BuildContext context) {
+    switch (_tab) {
+      case 1:
+        final wasit = ref.watch(wasitProvider(widget.surah));
+        return switch (wasit) {
+          AsyncData(:final value) => () {
+            final hit = _wasitFor(value);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (hit != null && hit.$2 != widget.ayah) Muted(context.l.wasitGrouped(hit.$2), size: 9),
+                Body(hit?.$1 ?? context.l.tafsirPending),
+                Padding(padding: EdgeInsets.only(top: 3.u), child: Muted(context.l.sourceWasit)),
+              ],
+            );
+          }(),
+          AsyncError() => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Body(context.l.wasitOffline, size: 10),
+              AppButton(context.l.retry, tone: ButtonTone.soft, onTap: () => ref.invalidate(wasitProvider(widget.surah))),
+            ],
+          ),
+          _ => Row(
+            children: [
+              SizedBox(width: 14.u, height: 14.u, child: const CircularProgressIndicator(strokeWidth: 2)),
+              SizedBox(width: 6.u),
+              Muted(context.l.wasitLoading),
+            ],
+          ),
+        };
+      case 2:
+        final english = ref.watch(englishProvider).value;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              english?[widget.surah - 1][widget.ayah - 1] ?? '',
+              textDirection: TextDirection.ltr,
+              style: TextStyle(fontSize: 11.u, height: 1.6),
+            ),
+            Padding(padding: EdgeInsets.only(top: 3.u), child: Muted(context.l.sourceEnglish)),
+          ],
+        );
+      default:
+        final text = ref.watch(tafsirProvider(widget.surah)).value?[widget.ayah];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Body(text ?? context.l.tafsirPending),
+            if (text != null) Padding(padding: EdgeInsets.only(top: 3.u), child: Muted(context.l.sourceMuyassar)),
+          ],
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final text = ref.watch(tafsirProvider(widget.surah)).value?[widget.ayah];
     return AppScreen(
       title: context.l.explainTitle,
       children: [
         AyahCard(surah: widget.surah, ayah: widget.ayah, size: 14, mark: true),
+        Segmented(
+          items: [context.l.tabMuyassar, context.l.tabWasit, context.l.tabEnglish],
+          selected: _tab,
+          onChanged: (v) => setState(() => _tab = v),
+        ),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Heading(context.l.itsMeaningSimple),
+              Heading(_tab == 2 ? context.l.translationLabel : context.l.itsMeaningSimple),
               SizedBox(height: 3.u),
-              Body(text ?? context.l.tafsirPending),
-              if (text != null)
-                Padding(padding: EdgeInsets.only(top: 3.u), child: Muted(context.l.sourceMuyassar)),
+              _tafsirBody(context),
             ],
           ),
+        ),
+        AppButton(
+          context.l.similarTitle,
+          icon: Ic.layoutGrid,
+          tone: ButtonTone.outline,
+          onTap: () => context.push('/similar?surah=${widget.surah}&ayah=${widget.ayah}'),
         ),
         AppCard(
           child: Column(

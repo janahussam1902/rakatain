@@ -256,5 +256,207 @@
   "minutes": 3,
   "cat": "animals",
   "kidLine": "ناقة سيدنا صالح. نسمعها؟"
+ },
+ {
+  "key": "adam",
+  "title": "نبي الله آدم عليه السلام",
+  "refs": [
+   [
+    2,
+    30,
+    37
+   ],
+   [
+    7,
+    19,
+    25
+   ]
+  ],
+  "minutes": 5,
+  "cat": "prophets",
+  "kidLine": "غلط ورجع لربنا، فتاب عليه."
+ },
+ {
+  "key": "idris",
+  "title": "نبي الله إدريس عليه السلام",
+  "refs": [
+   [
+    19,
+    56,
+    57
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": null
+ },
+ {
+  "key": "hud",
+  "title": "نبي الله هود عليه السلام",
+  "refs": [
+   [
+    11,
+    50,
+    60
+   ]
+  ],
+  "minutes": 4,
+  "cat": "prophets",
+  "kidLine": null
+ },
+ {
+  "key": "salih",
+  "title": "نبي الله صالح عليه السلام",
+  "refs": [
+   [
+    11,
+    61,
+    68
+   ]
+  ],
+  "minutes": 3,
+  "cat": "prophets",
+  "kidLine": null
+ },
+ {
+  "key": "lut",
+  "title": "نبي الله لوط عليه السلام",
+  "refs": [
+   [
+    11,
+    77,
+    83
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": null
+ },
+ {
+  "key": "ismail",
+  "title": "نبي الله إسماعيل عليه السلام",
+  "refs": [
+   [
+    37,
+    100,
+    111
+   ],
+   [
+    2,
+    127,
+    129
+   ]
+  ],
+  "minutes": 3,
+  "cat": "prophets",
+  "kidLine": "ساعد أبوه يبني الكعبة."
+ },
+ {
+  "key": "shuayb",
+  "title": "نبي الله شعيب عليه السلام",
+  "refs": [
+   [
+    11,
+    84,
+    95
+   ]
+  ],
+  "minutes": 5,
+  "cat": "prophets",
+  "kidLine": "قال لقومه: ما تغشوش في الميزان."
+ },
+ {
+  "key": "dawud",
+  "title": "نبي الله داود عليه السلام",
+  "refs": [
+   [
+    38,
+    17,
+    26
+   ]
+  ],
+  "minutes": 3,
+  "cat": "prophets",
+  "kidLine": null
+ },
+ {
+  "key": "sulayman",
+  "title": "نبي الله سليمان عليه السلام",
+  "refs": [
+   [
+    27,
+    15,
+    44
+   ]
+  ],
+  "minutes": 9,
+  "cat": "prophets",
+  "kidLine": "كان بيفهم كلام النمل والطير."
+ },
+ {
+  "key": "zakariya",
+  "title": "نبي الله زكريا عليه السلام",
+  "refs": [
+   [
+    19,
+    2,
+    11
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": "دعا ربنا بصوت واطي، وربنا استجاب."
+ },
+ {
+  "key": "yahya",
+  "title": "نبي الله يحيى عليه السلام",
+  "refs": [
+   [
+    19,
+    12,
+    15
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": null
+ },
+ {
+  "key": "isa",
+  "title": "نبي الله عيسى عليه السلام",
+  "refs": [
+   [
+    3,
+    45,
+    51
+   ]
+  ],
+  "minutes": 3,
+  "cat": "prophets",
+  "kidLine": null
+ },
+ {
+  "key": "muhammad",
+  "title": "خاتم النبيين محمد صلى الله عليه وسلم",
+  "refs": [
+   [
+    33,
+    40,
+    40
+   ],
+   [
+    21,
+    107,
+    107
+   ],
+   [
+    68,
+    4,
+    4
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": "رحمة للعالمين."
  }
 ]

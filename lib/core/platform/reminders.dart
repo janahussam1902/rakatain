@@ -1,4 +1,8 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:rakatain/core/content/content.dart';
+import 'package:rakatain/core/content/library_content.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
@@ -16,17 +20,26 @@ abstract final class NoticeIds {
   static const habit = 3400;
   static const followUp = 3500;
   static const dua = 3600;
+  static const verse = 3700;
+  static const qada = 3800;
 }
 
 /// Plans every local reminder from the settings. Everything here runs on the
 /// device; iOS keeps only 64 pending notifications, so prayers plan three days.
 class Reminders {
-  Reminders({required this.store, required this.content, required this.notifications, required this.alarms});
+  Reminders({
+    required this.store,
+    required this.content,
+    required this.notifications,
+    required this.alarms,
+    Future<LibraryContent> Function()? library,
+  }) : _library = library ?? (() => LibraryContent.load(rootBundle));
 
   final AppStore store;
   final AppContent content;
   final NotificationService notifications;
   final AlarmService alarms;
+  final Future<LibraryContent> Function() _library;
 
   static const _adhanDays = 3;
   static const fajrAttempts = [0, 5, 12, 22, 57];
@@ -36,12 +49,15 @@ class Reminders {
     await planFajrAlarm(schedule, l);
     await planQiyam(schedule, l);
     await planDailyName(l);
+    await planDailyVerse(l);
+    await planQada(l);
     await planHabit(l);
   }
 
   Future<void> planAdhan(PrayerSchedule schedule, AppLocalizations l) async {
     await notifications.cancelRange(NoticeIds.adhan, NoticeIds.adhan + 99);
     if (!await store.flag('adhan_enabled', fallback: true)) return;
+    if (await store.setting('excused_since') != null && await store.flag('excused_quiet')) return;
     final now = store.now;
     final labels = [l.prayerFajr, l.prayerDhuhr, l.prayerAsr, l.prayerMaghrib, l.prayerIsha];
     for (var d = 0; d < _adhanDays; d++) {
@@ -134,6 +150,60 @@ class Reminders {
           body: name['meaning'] as String,
           channel: 'daily',
           payload: '/names/${names.indexOf(name)}',
+        ),
+      );
+    }
+  }
+
+  /// The verse of the day, timed for the evening unless the user moved it.
+  Future<void> planDailyVerse(AppLocalizations l) async {
+    await notifications.cancelRange(NoticeIds.verse, NoticeIds.verse + 13);
+    if (!await store.flag('daily_verse', fallback: true)) return;
+    final library = await _library();
+    final now = store.now;
+    final minutes = int.tryParse(await store.setting('verse_minutes') ?? '') ?? 1260;
+    for (var d = 0; d < 14; d++) {
+      final date = now.add(Duration(days: d));
+      final at = DateTime(date.year, date.month, date.day).add(Duration(minutes: minutes));
+      if (at.isBefore(now)) continue;
+      final (topic, verse) = library.verseOfDay(date);
+      final words = content.quran.ayah(verse.surah, verse.ayah).split(' ');
+      final text = verse.hasSlice ? words.sublist(verse.from!, verse.until).join(' ') : words.join(' ');
+      await notifications.schedule(
+        LocalNotice(
+          id: NoticeIds.verse + d,
+          at: at,
+          title: l.noticeVerseTitle(topic.title),
+          body: '$text ﴿${content.quran.surah(verse.surah).name} ${verse.ayah}﴾',
+          channel: 'daily',
+          payload: '/verse/${topic.key}/${topic.verses.indexOf(verse)}',
+        ),
+      );
+    }
+  }
+
+  /// A gentle daily nudge while missed prayers or fasts are still owed.
+  Future<void> planQada(AppLocalizations l) async {
+    await notifications.cancelRange(NoticeIds.qada, NoticeIds.qada + 6);
+    final raw = await store.setting('qada_plan');
+    if (raw == null) return;
+    final left = ((jsonDecode(raw) as Map<String, dynamic>)['left'] as List).cast<int>();
+    final owed = left.fold<int>(0, (a, b) => a + b);
+    if (owed == 0) return;
+    final now = store.now;
+    final minutes = int.tryParse(await store.setting('qada_minutes') ?? '') ?? 1290;
+    for (var d = 0; d < 7; d++) {
+      final date = now.add(Duration(days: d));
+      final at = DateTime(date.year, date.month, date.day).add(Duration(minutes: minutes));
+      if (at.isBefore(now)) continue;
+      await notifications.schedule(
+        LocalNotice(
+          id: NoticeIds.qada + d,
+          at: at,
+          title: l.noticeQadaTitle,
+          body: l.noticeQadaBody(owed),
+          channel: 'daily',
+          payload: '/qada',
         ),
       );
     }

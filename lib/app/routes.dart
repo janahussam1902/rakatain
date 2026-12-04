@@ -7,6 +7,9 @@ import 'package:rakatain/features/habit/habit_screens.dart';
 import 'package:rakatain/features/hifz/hifz_screens.dart';
 import 'package:rakatain/features/home/home_screen.dart';
 import 'package:rakatain/features/kid/kid_screens.dart';
+import 'package:rakatain/features/library/people_screens.dart';
+import 'package:rakatain/features/library/recitation_screens.dart';
+import 'package:rakatain/features/library/verse_screens.dart';
 import 'package:rakatain/features/learn/learn_screens.dart';
 import 'package:rakatain/features/more/community_screens.dart';
 import 'package:rakatain/features/more/more_screens.dart';
@@ -19,6 +22,11 @@ import 'package:rakatain/features/quran/player_screens.dart';
 import 'package:rakatain/features/quran/quran_index_screens.dart';
 import 'package:rakatain/features/rafiq/rafiq_screen.dart';
 import 'package:rakatain/features/settings/settings_screens.dart';
+import 'package:rakatain/features/test/meaning_quiz.dart';
+import 'package:rakatain/features/tools/circle_screens.dart';
+import 'package:rakatain/features/tools/find_screens.dart';
+import 'package:rakatain/features/tools/self_screens.dart';
+import 'package:rakatain/features/tools/widget_screen.dart';
 import 'package:rakatain/features/test/test_screens.dart';
 import 'package:rakatain/features/worship/adhkar_screens.dart';
 import 'package:rakatain/features/worship/private_screens.dart';
@@ -102,6 +110,8 @@ final appRoutes = <AppRoute>[
   AppRoute('/prayer-surahs', (s) => const PrayerSurahsScreen()),
   AppRoute('/prayer-surahs/week', (s) => const PrayerSurahWeekScreen()),
   AppRoute('/test', (s) => const TestHomeScreen()),
+  AppRoute('/test/meaning', (s) => const MeaningPickScreen()),
+  AppRoute('/test/meaning/:s', (s) => MeaningQuizScreen(surah: s.pi('s'))),
   AppRoute('/test/quiz', (s) => QuizScreen(retry: s.q('retry') == '1')),
   AppRoute('/test/surah', (s) => SurahTestScreen(surah: s.qi('surah') ?? 67)),
   AppRoute('/test/recite', (s) => ReciteScreen(surah: s.qi('surah') ?? 67, ayah: s.qi('ayah') ?? 1)),
@@ -135,7 +145,7 @@ final appRoutes = <AppRoute>[
   AppRoute('/repentance', (s) => const RepentanceScreen()),
   AppRoute('/night-review', (s) => const NightReviewScreen()),
   AppRoute('/week-report', (s) => const WeeklyReportScreen()),
-  AppRoute('/rafiq', (s) => const RafiqScreen()),
+  AppRoute('/rafiq', (s) => RafiqScreen(ask: s.q('ask'))),
   AppRoute('/rafiq/privacy', (s) => const RafiqPrivacyScreen()),
   AppRoute('/support', (s) => const SupportScreen()),
   AppRoute('/stories', (s) => const StoriesScreen()),
@@ -144,6 +154,27 @@ final appRoutes = <AppRoute>[
   AppRoute('/daily-fiqh', (s) => const DailyFiqhScreen()),
   AppRoute('/new-muslim', (s) => const NewMuslimScreen()),
   AppRoute('/listen', (s) => const ListenScreen()),
+  AppRoute('/recitations', (s) => const RecitationsScreen()),
+  AppRoute('/recitations/:id', (s) => ReciterScreen(id: s.pi('id'))),
+  AppRoute('/verse', (s) => const VerseForYouScreen()),
+  AppRoute('/verse/:topic', (s) => VerseTopicScreen(topic: s.p('topic'))),
+  AppRoute('/verse/:topic/:i', (s) => VerseShareScreen(topic: s.p('topic'), index: s.pi('i'))),
+  AppRoute('/people', (s) => const PeopleScreen()),
+  AppRoute('/people/:id', (s) => PersonScreen(id: s.p('id'))),
+  AppRoute('/strengths', (s) => const StrengthsScreen()),
+  AppRoute('/search', (s) => const AppSearchScreen()),
+  AppRoute('/identify', (s) => const IdentifyScreen()),
+  AppRoute('/similar', (s) => SimilarScreen(surah: s.qi('surah'), ayah: s.qi('ayah'))),
+  AppRoute('/sleep', (s) => const SleepScreen()),
+  AppRoute('/qada', (s) => const QadaScreen()),
+  AppRoute('/excused', (s) => const ExcusedScreen()),
+  AppRoute('/journal', (s) => const JournalScreen()),
+  AppRoute('/journal/:s/:a', (s) => JournalEntryScreen(surah: s.pi('s'), ayah: s.pi('a'))),
+  AppRoute('/travel', (s) => const TravelScreen()),
+  AppRoute('/circles', (s) => const CirclesScreen()),
+  AppRoute('/circles/:id', (s) => CircleScreen(id: s.p('id'))),
+  AppRoute('/memorial', (s) => const CirclesScreen(memorial: true)),
+  AppRoute('/widgets', (s) => const WidgetsScreen()),
   AppRoute('/zakat', (s) => const ZakatScreen()),
   AppRoute('/piggy', (s) => const PiggyScreen()),
   AppRoute('/charities', (s) => const CharitiesScreen()),

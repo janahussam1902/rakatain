@@ -374,6 +374,11 @@ class DeviceExternalService implements ExternalService {
     await SharePlus.instance.share(ShareParams(text: text));
   }
 
+  @override
+  Future<void> shareFile(String path, {String? text}) async {
+    await SharePlus.instance.share(ShareParams(files: [XFile(path)], text: text));
+  }
+
   /// Falls back to open access only on devices with no lock configured at all.
   @override
   Future<bool> authenticate(String reason) async {

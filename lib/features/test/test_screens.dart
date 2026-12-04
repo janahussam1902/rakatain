@@ -35,6 +35,10 @@ class TestHomeScreen extends ConsumerWidget {
           child: _row(Ic.bookOpen, quran.surah(surah).name, context.l.testSurahSub),
         ),
         AppCard(
+          onTap: () => context.push('/test/meaning'),
+          child: _row(Ic.lightbulb, context.l.meaningQuizTitle, context.l.meaningQuizSub),
+        ),
+        AppCard(
           onTap: () => context.push('/test/recite?surah=$surah&ayah=${items.firstOrNull?.ayah ?? 1}'),
           child: _row(Ic.mic, context.l.reciteVoice, context.l.testReciteSub),
         ),
@@ -155,6 +159,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
         ProgressBar((_index + (answered ? 1 : 0)) / _queue.length, height: 4),
         SizedBox(height: 6.u),
         Heading(q['q'] as String, size: 14),
+        if (q['s'] case final int s) AyahCard(surah: s, ayah: q['a'] as int, size: 12.5),
         SizedBox(height: 4.u),
         for (var i = 0; i < options.length; i++)
           Padding(

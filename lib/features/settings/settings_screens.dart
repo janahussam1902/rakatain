@@ -92,6 +92,7 @@ final _notifPrefsProvider = storeQuery(
   (s, _) async => (
     adhan: await s.flag('adhan_enabled', fallback: true),
     name: await s.flag('daily_name', fallback: true),
+    verse: await s.flag('daily_verse', fallback: true),
     level: int.tryParse(await s.setting('followup_level') ?? '') ?? 3,
   ),
 );
@@ -127,6 +128,16 @@ class NotificationSettingsScreen extends ConsumerWidget {
             final l = context.l;
             await store.setFlag('daily_name', !p.name);
             await reminders.planDailyName(l);
+          },
+        ),
+        OptionTile(
+          context.l.verseDaily,
+          multi: true,
+          selected: p.verse,
+          onTap: () async {
+            final l = context.l;
+            await store.setFlag('daily_verse', !p.verse);
+            await reminders.planDailyVerse(l);
           },
         ),
         AppButton(context.l.alarmTitle, tone: ButtonTone.soft, onTap: () => context.push('/alarm/setup')),
@@ -290,6 +301,7 @@ class SourcesScreen extends StatelessWidget {
       (context.l.srcQuranLabel, context.l.srcQuranValue),
       (context.l.srcTafsirLabel, context.l.srcTafsirValue),
       (context.l.srcHadithLabel, context.l.srcHadithValue),
+      (context.l.srcAudioLabel, context.l.srcAudioValue),
       (context.l.srcTimesLabel, context.l.srcTimesValue),
     ];
     return AppScreen(

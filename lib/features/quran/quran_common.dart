@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/content/reciters.dart';
 import 'package:rakatain/core/platform/services.dart';
+import 'package:rakatain/core/platform/tafsir_source.dart';
 import 'package:rakatain/core/ui/ui.dart';
 
 String reciterName(BuildContext context, String id) => switch (id) {
@@ -48,6 +51,27 @@ class QuranAudio {
     await store.logEvent('ayah_listen', ref: '$surah:$from');
   }
 
+  /// Several passages in one queue, such as the verses read before sleep.
+  Future<void> playPassages(BuildContext context, List<(int, int, int)> passages) async {
+    final quran = _ref.read(contentProvider).quran;
+    final reciter = reciterById(await _ref.read(storeProvider).setting('reciter'));
+    if (!context.mounted) return;
+    final name = reciterName(context, reciter.id);
+    final items = [
+      for (final (surah, from, to) in passages)
+        for (var a = from; a <= to; a++)
+          AudioQueueItem(
+            url: reciter.urlFor(quran.absolute(surah, a)),
+            title: '${quran.surah(surah).name} $a',
+            subtitle: name,
+            tag: '$surah:$a',
+          ),
+    ];
+    final audio = _ref.read(audioServiceProvider);
+    await audio.setQueue(items);
+    await audio.play();
+  }
+
   Future<void> playAyah(BuildContext context, int s, int a, {int repeat = 1}) =>
       playRange(context, s, a, a, repeatEach: repeat);
 }
@@ -57,6 +81,17 @@ final quranAudioProvider = Provider((ref) => QuranAudio(ref));
 /// Lazily loaded per surah; the file ships with the app so it works offline.
 final tafsirProvider = FutureProvider.family<Map<int, String>, int>((ref, surah) async {
   return AppContent.loadTafsir(ref.read(assetBundleProvider), surah);
+});
+
+final wasitProvider = FutureProvider.family<Map<int, String>, int>((ref, surah) async {
+  final root = await ref.read(externalServiceProvider).supportPath('tafsir_wasit');
+  return WasitTafsir(root: root).surah(surah);
+});
+
+/// Saheeh International, loaded only when the English tab is opened.
+final englishProvider = FutureProvider<List<List<String>>>((ref) async {
+  final raw = await ref.read(assetBundleProvider).loadString('assets/content/translation_en.json', cache: false);
+  return [for (final s in jsonDecode(raw) as List) (s as List).cast<String>()];
 });
 
 final assetBundleProvider = Provider<AssetBundle>((ref) => throw UnimplementedError());

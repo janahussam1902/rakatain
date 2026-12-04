@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:rakatain/core/domain/arabic.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -124,6 +126,94 @@ class QuranData {
 
   String range(int s, int from, int to) =>
       [for (var a = from; a <= to; a++) '${ayah(s, a)} ﴿${toArabicDigits(a)}﴾'].join(' ');
+
+  List<Set<String>>? _pairs;
+  Map<String, List<int>>? _triples;
+
+  /// Verses elsewhere that share runs of three or more words with this one:
+  /// the near-repeats memorisers mix up. Most shared runs first.
+  List<AyahPosition> similar(int s, int a, {int limit = 12}) {
+    final index = _triples ??= () {
+      final map = <String, List<int>>{};
+      for (var i = 0; i < _folded.length; i++) {
+        final w = _folded[i].split(' ');
+        for (var k = 0; k + 2 < w.length; k++) {
+          (map['${w[k]} ${w[k + 1]} ${w[k + 2]}'] ??= []).add(i);
+        }
+      }
+      return map;
+    }();
+    final self = absolute(s, a) - 1;
+    final w = _folded[self].split(' ');
+    final counts = <int, int>{};
+    for (var k = 0; k + 2 < w.length; k++) {
+      final owners = index['${w[k]} ${w[k + 1]} ${w[k + 2]}'];
+      // Very common phrases repeat across hundreds of verses and say nothing.
+      if (owners == null || owners.length > 40) continue;
+      for (final o in owners.toSet()) {
+        if (o != self) counts[o] = (counts[o] ?? 0) + 1;
+      }
+    }
+    final ranked = counts.entries.toList()..sort((x, y) => y.value.compareTo(x.value));
+    return [for (final e in ranked.take(limit)) fromAbsolute(e.key + 1)];
+  }
+
+  /// For each word of verse B, whether it also appears in order in verse A.
+  /// Words marked false are the difference to look at.
+  List<bool> sharedWords(AyahPosition a, AyahPosition b) {
+    final x = skeleton(ayah(a.surah, a.ayah)).split(' ');
+    final y = skeleton(ayah(b.surah, b.ayah)).split(' ');
+    final table = List.generate(x.length + 1, (_) => List.filled(y.length + 1, 0));
+    for (var i = x.length - 1; i >= 0; i--) {
+      for (var j = y.length - 1; j >= 0; j--) {
+        table[i][j] = x[i] == y[j] ? table[i + 1][j + 1] + 1 : max(table[i + 1][j], table[i][j + 1]);
+      }
+    }
+    final keep = List.filled(y.length, false);
+    var i = 0, j = 0;
+    while (i < x.length && j < y.length) {
+      if (x[i] == y[j]) {
+        keep[j] = true;
+        i++;
+        j++;
+      } else if (table[i + 1][j] >= table[i][j + 1]) {
+        i++;
+      } else {
+        j++;
+      }
+    }
+    return keep;
+  }
+
+  /// Verses that best match words heard from a recitation, best first. Pairs
+  /// of neighbouring words are compared, so word order matters and common
+  /// single words do not dominate.
+  List<QuranSearchHit> identify(String heard, {int limit = 5}) {
+    final words = skeleton(heard).split(' ').where((w) => w.isNotEmpty).toList();
+    if (words.length < 3) return const [];
+    final heardPairs = {for (var i = 0; i < words.length - 1; i++) '${words[i]} ${words[i + 1]}'};
+    final pairs = _pairs ??= [
+      for (final f in _folded)
+        () {
+          final w = f.split(' ');
+          return {for (var i = 0; i < w.length - 1; i++) '${w[i]} ${w[i + 1]}'};
+        }(),
+    ];
+    final scored = <(int, double)>[];
+    for (var i = 0; i < pairs.length; i++) {
+      if (pairs[i].isEmpty) continue;
+      final hits = heardPairs.where(pairs[i].contains).length;
+      if (hits >= 2) scored.add((i, hits / heardPairs.length + hits / pairs[i].length / 4));
+    }
+    scored.sort((a, b) => b.$2.compareTo(a.$2));
+    return [
+      for (final (i, _) in scored.take(limit))
+        () {
+          final p = fromAbsolute(i + 1);
+          return QuranSearchHit(p, ayah(p.surah, p.ayah));
+        }(),
+    ];
+  }
 
   List<QuranSearchHit> search(String query, {int limit = 60}) {
     final q = skeleton(query);

@@ -5,14 +5,18 @@ The code cannot settle these. Each needs a person or an account.
 ## Must happen before anyone outside the team installs it
 
 - [ ] Religious reviewer signs off every item in `docs/CONTENT_REVIEW.md`, including hadith numbers and wording.
-- [ ] Quran text licence confirmed and text compared with a second independent source by the reviewer.
-- [ ] Tafsir licence confirmed. Verse 1 of each surah has no tafsir yet because the source data held surah introductions there; fill them from a clean source.
+- [ ] Quran text licence confirmed. The bundled text was compared letter by letter, with diacritics, against the King Fahd Complex Hafs edition (KFGQPC v13): all 6236 verses match.
+- [ ] Tafsir licence confirmed with the King Fahd Complex for al-Tafsir al-Muyassar (now complete, 6236 entries).
 - [ ] Rights confirmed for each reciter in `lib/core/content/reciters.dart`, and a sample of each reciter's audio listened to. The edition names and bitrates need checking on a device.
+- [ ] Written permission from mp3quran.net to stream and offer downloads of its recordings inside the app, or replace `RecitationLibrary.catalogUrl` with a source that grants it. No licence statement was found on the site.
+- [ ] Licences for al-Tafsir al-Wasit and the Saheeh International translation. Al-Wasit is fetched per surah from a public GitHub mirror (`WasitTafsir` in `lib/core/platform/tafsir_source.dart`); move it to our own storage before launch.
+- [ ] Al-Azhar review: submit the content to Majma al-Buhuth al-Islamiyya for the mushaf and religious content permit before calling it approved anywhere in the app or store listing.
 - [ ] Lawyer reviews privacy policy, child consent text, Egyptian data law 151/2020, and fatwa law 86/2025 before the `ask_sheikh` flag is enabled.
 - [ ] Security review against OWASP MASVS.
 
 ## Accounts and keys
 
+- [ ] Supabase: apply `20261202000000_circles.sql` and deploy the `circles` function; redeploy `rafiq` (it now returns an app route).
 - [ ] Supabase: create staging and production projects, run `supabase db push`, deploy functions, set secrets: `CEREBRAS_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_WEBHOOK_SECRET`.
 - [ ] Read each AI provider's current terms, confirm model names, then enable rows in `ai_providers`.
 - [ ] Google and Apple sign-in configured in Supabase, redirect `com.rakatain.app://login-callback`, and that redirect is the only entry in the allowed redirect URLs.
@@ -27,6 +31,12 @@ The code cannot settle these. Each needs a person or an account.
 - [ ] Fajr alarm: seven days in a row on iPhone, Samsung, Xiaomi and Oppo, with the phone locked and on silent.
 - [ ] Prayer times within a minute of an official source in 20 cities.
 - [ ] Qibla in three cities with a known bearing.
+- [ ] "Identify the verse" with a mosque recording, a radio recording and a phone video, on Android and iPhone; Arabic speech recognition quality varies by device.
+- [ ] Android home screen widget on Samsung, Xiaomi and Pixel: next prayer rolls over by itself between app launches.
+- [ ] iOS widget: add a WidgetKit extension target in Xcode with an App Group, then wire `HomeWidgetBridge` on iOS. Not built yet.
+- [ ] Memorial khatma and friend circles with three accounts on three phones: claim, release, finish, next round, leave.
+- [ ] Full-surah streaming and offline downloads from the recitations library, including a download interrupted by airplane mode.
+- [ ] Verse story image shares to Instagram, WhatsApp and TikTok; the daily verse notification opens the right verse.
 - [ ] Verse audio in background and on the lock screen. iOS builds have never been compiled yet.
 - [ ] Google Play policy declarations for exact alarms and full-screen intent.
 - [ ] Upgrade from the previous version keeps all data.

@@ -1767,12 +1767,12 @@
   },
   "srcBukhari": "البخاري",
   "srcHadithLabel": "الأحاديث",
-  "srcHadithValue": "بنصها ومصدرها ورقمها. الضعيف مش بيتعرض",
+  "srcHadithValue": "بنصها ومصدرها ورقمها ودرجتها. الضعيف بيتكتب جنبه إنه ضعيف",
   "srcMuslim": "مسلم",
   "srcQuranLabel": "نص المصحف",
-  "srcQuranValue": "الرسم العثماني، رواية حفص، مع ترقيم صفحات المصحف المدني",
+  "srcQuranValue": "الرسم العثماني، رواية حفص، متطابق حرف بحرف مع مصحف مجمع الملك فهد، مع ترقيم صفحات المصحف المدني",
   "srcTafsirLabel": "التفسير",
-  "srcTafsirValue": "التفسير الميسر، بنصه من غير تعديل",
+  "srcTafsirValue": "التفسير الميسر من مجمع الملك فهد لطباعة المصحف الشريف، بنصه من غير تعديل",
   "srcTimesLabel": "المواقيت",
   "srcTimesValue": "بتتحسب على موبايلك، وبتتعدل من الإعدادات",
   "stAll": "للكل",
@@ -2170,5 +2170,354 @@
       }
     }
   },
+  "catCompanions": "الصحابة",
+  "catRighteous": "الصالحين",
+  "copiedForBio": "اتنسخت، حطها في البايو",
+  "copyForBio": "انسخها للبايو",
+  "downloadFailed": "التحميل ما كملش، جرّب تاني وانت متصل",
+  "downloadSurah": "تحميل للاستماع من غير نت",
+  "removeDownload": "مسح النسخة المحملة",
+  "historySource": "المصدر التاريخي: {source}",
+  "@historySource": {
+    "placeholders": {
+      "source": {
+        "type": "Object"
+      }
+    }
+  },
+  "ayatCount": "{count} آية",
+  "@ayatCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "moshafCount": "{count} سورة متاحة",
+  "@moshafCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "meaningQuestion": "إيه معنى الآية {ayah} من سورة {surah}؟",
+  "@meaningQuestion": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "ayah": {
+        "type": "Object"
+      }
+    }
+  },
+  "noticeVerseTitle": "آية النهارده: {topic}",
+  "@noticeVerseTitle": {
+    "placeholders": {
+      "topic": {
+        "type": "Object"
+      }
+    }
+  },
+  "lessonForYou": "الدرس ليك",
+  "libraryFailed": "المحتوى ما اتحملش، افتح الصفحة تاني",
+  "meaningMuyassar": "المعنى",
+  "muyassarSource": "التفسير الميسر، مجمع الملك فهد لطباعة المصحف الشريف",
+  "meaningQuizTitle": "معاني الآيات",
+  "meaningQuizSub": "اختار السورة واختبر فهمك لكل آية",
+  "meaningQuizIntro": "كل سؤال فيه آية وأربع معاني من التفسير الميسر، واحد بس هو معناها.",
+  "namesListNote": "العدد ثابت في البخاري ومسلم. سرد الأسماء بالترتيب ده من رواية الترمذي 3507، وضعّفه الألباني وأحمد شاكر، ومعانيها ثابتة من القرآن والسنة.",
+  "openInMushaf": "افتحها في المصحف",
+  "peopleTitle": "قصص الصحابة والصالحين",
+  "peopleNote": "كل قصة معاها دليلها من القرآن أو الحديث بالرقم.",
+  "recitationsTitle": "مكتبة التلاوات",
+  "recitationsSub": "السورة كاملة بصوت الشيخ اللي تحبه",
+  "recitationsOffline": "محتاج نت أول مرة عشان نجيب قائمة القراء",
+  "recitationsSource": "التسجيلات من موقع mp3quran.net",
+  "retry": "حاول تاني",
+  "searchReciter": "دوّر على قارئ",
+  "searchSurah": "دوّر على سورة",
+  "shareAsStory": "شاركها ستوري أو ريل",
+  "shareAsText": "شاركها نص",
+  "sliceNote": "ده جزء من الآية، والآية كاملة تحت في المعنى والمصحف.",
+  "strengthsTitle": "نقاط قوتك كمؤمن",
+  "strengthsIntro": "تصرفات يومية ليها أصل في القرآن والسنة، مكتوب مع كل واحدة مصدرها ودرجتها.",
+  "weakTitle": "منتشرة بس ضعيفة",
+  "weakIntro": "كلام بيتشير كتير على إنه حديث، والعلماء ضعّفوا إسناده. ممكن معناه يكون كويس، بس ما ينفعش ننسبه للنبي صلى الله عليه وسلم بثقة.",
+  "verseDaily": "آية كل يوم بالليل",
+  "verseForYou": "آية تناسبك",
+  "verseForYouIntro": "قول حاسس بإيه أو بتركز على إيه في حياتك، ونطلعلك آيات تناسبك، تحطها في البايو أو تنزلها ستوري.",
+  "verseFromMushaf": "من المصحف",
+  "verseHowFeel": "حاسس بإيه؟ أو بتركز على إيه؟",
+  "verseNoMatch": "ملقيناش حاجة، جرّب كلمة تانية",
+  "verseOfDay": "آية النهارده",
+  "verseSearchHint": "مثلًا: قلق، شغل، امتحانات، أهلي",
+  "srcAudioLabel": "التلاوات",
+  "srcAudioValue": "السور كاملة من mp3quran.net، والآيات من Islamic Network",
+  "actSimilar": "متشابهات",
+  "adhkarSleep": "أذكار النوم",
+  "askRafiqWhere": "مش لاقي حاجة؟ اسأل رفيق: «فين ختمة المتوفى؟» أو «يعني إيه اللطيف؟»",
+  "chKahf": "الكهف يوم الجمعة",
+  "chMulk": "الملك كل ليلة",
+  "chDuha": "ركعتين الضحى",
+  "chFajr": "الفجر في وقته",
+  "chAdhkar": "أذكار الصباح والمساء",
+  "chSadaqa": "صدقة ولو صغيرة",
+  "chQiyam": "ركعتين قيام",
+  "chSilatRahim": "تكلم حد من أهلك",
+  "challengeNone": "لسه مفيش تحدي الأسبوع ده",
+  "challengePick": "اختار تحدي الأسبوع للدايرة:",
+  "circleFull": "الدايرة دي كملت عددها",
+  "circleInvite": "ابعت الدعوة",
+  "circleInviteText": "تعالى معايا في دايرة «{title}» على تطبيق ركعتين: ختمة مشتركة وتحدي كل أسبوع. كود الدخول: {code}",
+  "@circleInviteText": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "code": {
+        "type": "Object"
+      }
+    }
+  },
+  "circleJoin": "ادخل بكود",
+  "circleLeave": "اخرج من الدايرة",
+  "circleMembers": "{count} في الدايرة · الكود {code}",
+  "@circleMembers": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "code": {
+        "type": "Object"
+      }
+    }
+  },
+  "circleNew": "دايرة صحاب جديدة",
+  "circleNotFound": "الكود ده مش موجود، اتأكد منه",
+  "circleProgress": "{read} من 30 جزء · {members} مشاركين",
+  "@circleProgress": {
+    "placeholders": {
+      "read": {
+        "type": "Object"
+      },
+      "members": {
+        "type": "Object"
+      }
+    }
+  },
+  "circleRound": "الختمة رقم {n}",
+  "@circleRound": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "circleTapHint": "دوس على جزء فاضي تاخده، ودوس على جزءك تقراه أو تعلّم إنك خلصته.",
+  "circleTitleHint": "اسم الدايرة، مثلًا: صحاب الكلية",
+  "circleTryAgain": "محصلش، جرّب تاني",
+  "circlesIntro": "دايرة صغيرة من صحابك: ختمة مشتركة وتحدي أسبوعي. محدش بيشوف عبادة التاني، بس الدايرة كلها وصلت لفين.",
+  "circlesNeedAccount": "الدواير والختمات المشتركة محتاجة حساب عشان تتزامن بينكم. سجّل دخول من الإعدادات.",
+  "circlesPrivacy": "مش بيظهر اسم مين ماسك أي جزء، بيظهر بس إنه اتاخد أو خلص.",
+  "circlesTitle": "صحبة",
+  "create": "إنشاء",
+  "excusedBanner": "ده وقت للذكر والدعاء والسماع، ومتابعتك محفوظة",
+  "excusedEnd": "خلصت أيام العذر",
+  "excusedIdeas": "عبادات تقدري تعمليها دلوقتي",
+  "excusedIntro": "في أيام العذر الصلاة مش مطلوبة. التطبيق بيوقف متابعتها من غير ما أيامك المتتالية تنكسر، ومن غير أي إحساس بالذنب.",
+  "excusedOff": "وضع العذر مقفول",
+  "excusedOn": "اليوم {n} من أيام العذر",
+  "@excusedOn": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "excusedPrivacy": "المعلومة دي بتفضل على موبايلك بس، ومش بتتزامن مع أي سيرفر.",
+  "excusedQuiet": "سكّتي الأذان في الأيام دي",
+  "excusedStart": "ابدئي أيام العذر",
+  "excusedTitle": "وضع العذر",
+  "identifyBest": "الأقرب",
+  "identifyIntro": "حد بيقرأ قدامك، في الصلاة أو الراديو أو فيديو؟ دوس على المايك وسيبه يسمع، ونقولك السورة ورقم الآية.",
+  "identifyListening": "بسمع…",
+  "identifyNone": "ملقيناش الآية، قرّب الموبايل من الصوت وجرّب تاني",
+  "identifyTap": "دوس وسيبه يسمع",
+  "identifyTitle": "سمّعني الآية دي",
+  "identifyMicOff": "المايك مش متاح. اسمح للتطبيق يستخدم المايك من إعدادات الموبايل.",
+  "journalEmpty": "لسه مكتبتش أي خاطرة. دوس على أي آية في المصحف واختار «ملاحظة».",
+  "journalIntro": "خواطرك على الآيات، مرتبة بالسورة. تقدر تشارك أي واحدة صورة.",
+  "journalTitle": "دفتر التدبر",
+  "juzFree": "فاضي",
+  "juzMarkDone": "خلصته",
+  "juzMine": "معايا",
+  "juzRead": "اقرأه دلوقتي",
+  "juzReadDone": "خلص",
+  "juzRelease": "سيبه لحد تاني",
+  "juzTaken": "مع حد",
+  "memorialFor": "ختمة لروح {name}",
+  "@memorialFor": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "memorialHonoree": "اسم المتوفى",
+  "memorialIntro": "ختمة صدقة جارية لروح حد غالي. ابعت الكود للأهل والصحاب، وكل واحد ياخد جزء، والكل يشوف الختمة وصلت لفين.",
+  "memorialInviteText": "شاركنا ختمة «{title}» صدقة جارية على تطبيق ركعتين. خد جزء واقرأه. كود الختمة: {code}",
+  "@memorialInviteText": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "code": {
+        "type": "Object"
+      }
+    }
+  },
+  "memorialNew": "ختمة جديدة لروح متوفى",
+  "memorialTitle": "ختمة صدقة جارية",
+  "memorialTitleHint": "اسم الختمة (اختياري)",
+  "moreQuran": "القرآن",
+  "moreWorship": "عبادتي",
+  "noticeQadaTitle": "قضاء الفوائت",
+  "noticeQadaBody": "فاضل {n}. صلاة قضا واحدة مع الفرض الجاي تقرّبك.",
+  "@noticeQadaBody": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "qadaDays": "بالخطة دي هتخلص في حوالي {n} يوم",
+  "@qadaDays": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "qadaDone": "خلصت كل اللي عليك، تقبّل الله",
+  "qadaEdit": "عدّل العدد أو الخطة",
+  "qadaEmpty": "مفيش خطة قضاء لسه",
+  "qadaEstimate": "مش فاكر العدد؟",
+  "qadaFasts": "أيام صيام",
+  "qadaFill": "احسبها",
+  "qadaHowMany": "عليك كام؟",
+  "qadaIntro": "لو عليك صلوات أو أيام صيام فايتة، اكتب عددهم واختار خطة تمشي عليها، والتطبيق يتابعك لحد ما تخلص.",
+  "qadaLeft": "فاضل {n}",
+  "@qadaLeft": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "qadaNote": "التقدير بعدد السنين تقريبي. طريقة القضاء وترتيبه فيها تفصيل بين المذاهب، فاسأل دار الإفتاء لو محتاج.",
+  "qadaOf": "فاضل {left} من {total}",
+  "@qadaOf": {
+    "placeholders": {
+      "left": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "qadaPace": "خطتك",
+  "qadaPaid": "قضيت واحدة",
+  "qadaPrivate": "الأرقام دي على موبايلك بس.",
+  "qadaStart": "ابدأ خطة القضاء",
+  "qadaTitle": "قضاء الفوائت",
+  "qadaTwiceEach": "اتنين مع كل فرض",
+  "qadaTwoDaily": "اتنين في اليوم",
+  "qadaUndo": "رجّع واحدة",
+  "qadaWithEach": "واحدة مع كل فرض",
+  "qadaYearsHint": "كام سنة تقريبًا؟",
+  "rafiqNameMeaning": "{name}: {meaning}",
+  "@rafiqNameMeaning": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "meaning": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqWhere": "«{title}» هتلاقيها في: {where}.\n{about}",
+  "@rafiqWhere": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      },
+      "where": {
+        "type": "Object"
+      },
+      "about": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchAll": "دوّر في التطبيق",
+  "searchAllHint": "دوّر على أي حاجة: ميزة، سورة، اسم من الأسماء الحسنى…",
+  "searchAllIntro": "اكتب اللي محتاجه بكلامك، مثلًا «ختمة لروح بابا» أو «قضاء» أو «قبل النوم».",
+  "searchFeatures": "في التطبيق",
+  "searchSurahs": "السور",
+  "similarIntro": "الآيات اللي شبه الآية دي في أماكن تانية. الكلمات المختلفة ملوّنة، ودي اللي الحافظ بيلخبط فيها.",
+  "similarLegend": "الملوّن هو اللي مختلف عن الآية فوق",
+  "similarNone": "مفيش آيات متشابهة قريبة من دي",
+  "similarTitle": "المتشابهات",
+  "sleepIntro": "آية الكرسي وخواتيم البقرة والمعوذات ورا بعض، والصوت يقفل لوحده.",
+  "sleepStart": "شغّل وأنا بنام",
+  "sleepStopAfter": "يقفل بعد",
+  "sleepTitle": "وضع النوم",
+  "sourceEnglish": "Saheeh International",
+  "sourceWasit": "التفسير الوسيط للقرآن الكريم، الشيخ محمد سيد طنطاوي، شيخ الأزهر الأسبق",
+  "sugName": "يعني إيه اللطيف؟",
+  "sugToday": "محتاج إيه النهارده؟",
+  "sugWhere": "فين ختمة المتوفى؟",
+  "tabEnglish": "English",
+  "tabMuyassar": "الميسر",
+  "tabWasit": "الوسيط",
+  "todayReviews": "مراجعة {n} آيات",
+  "@todayReviews": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "translationLabel": "الترجمة",
+  "travelBack": "دعاء الرجوع",
+  "travelBanner": "شكلك مسافر: دعاء السفر وقصر الصلاة",
+  "travelDua": "دعاء السفر",
+  "travelIntro": "لما تبعد عن بيتك أكتر من 83 كيلو تقريبًا، التطبيق بيفكرك بدعاء السفر ورخصة القصر.",
+  "travelNewHome": "ده مكاني الجديد، مش مسافر",
+  "travelQasr": "قصر الصلاة في السفر",
+  "travelQasrSub": "الرباعية ركعتين. المسافة والمدة فيها تفصيل بين المذاهب.",
+  "travelTitle": "ورد السفر",
+  "wasitGrouped": "الشرح ده للآيات من {n} مع بعض",
+  "@wasitGrouped": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "wasitLoading": "بنحمّل تفسير السورة أول مرة…",
+  "wasitOffline": "تفسير الوسيط بيتحمل أول مرة تفتح السورة، ومحتاج نت. بعد كده بيشتغل من غير نت.",
+  "weeklyChallenge": "تحدي الأسبوع",
+  "widgetsAndroid": "دوس دوسة طويلة على مكان فاضي في الشاشة الرئيسية، اختار «الأدوات» أو «Widgets»، ودوّر على ركعتين واسحبه.",
+  "widgetsHow": "تضيفه إزاي",
+  "widgetsIntro": "الصلاة الجاية وآية النهارده على الشاشة الرئيسية من غير ما تفتح التطبيق.",
+  "widgetsIos": "ويدجت الآيفون جاي في تحديث قريب.",
+  "widgetsRefresh": "حدّث الويدجت",
+  "widgetsTitle": "ويدجت الشاشة",
+  "widgetsUpdated": "اتحدّث",
   "@@locale": "ar"
 }

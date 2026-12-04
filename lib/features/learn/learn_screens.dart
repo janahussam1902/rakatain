@@ -208,6 +208,7 @@ class NamesScreen extends ConsumerWidget {
       title: context.l.namesTitle,
       children: [
         const HadithCard('names', size: 11.5),
+        Muted(context.l.namesListNote, size: 9.2, center: true),
         AppCard(
           onTap: () => context.push('/names/$today'),
           child: Row(
@@ -276,7 +277,7 @@ class NameScreen extends ConsumerWidget {
             children: [Heading(context.l.meaningLabel), Body(n['meaning'] as String)],
           ),
         ),
-        AyahCard(surah: n['s'] as int, ayah: n['a'] as int, size: 13),
+        if (n['s'] case final int s) AyahCard(surah: s, ayah: n['a'] as int, size: 13),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

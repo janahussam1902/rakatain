@@ -134,6 +134,7 @@ abstract interface class ExternalService {
   Future<void> call(String number);
   Future<bool> open(String url);
   Future<void> share(String text);
+  Future<void> shareFile(String path, {String? text});
   Future<bool> authenticate(String reason);
   Future<String> supportPath(String name);
   Future<void> writeBytes(String path, List<int> bytes);

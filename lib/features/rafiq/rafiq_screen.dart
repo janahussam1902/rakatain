@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/data/app_store.dart';
+import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/domain/rafiq_intents.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/library/library_common.dart';
 
 class _Action {
   const _Action(this.label, this.run);
@@ -36,7 +38,10 @@ final rafiqMatcherProvider = Provider((ref) {
 /// device. Religious text always comes from the bundled content by id, never from
 /// a model, and rulings are referred to people qualified to give them.
 class RafiqScreen extends ConsumerStatefulWidget {
-  const RafiqScreen({super.key});
+  const RafiqScreen({this.ask, super.key});
+
+  /// A question to send as soon as the screen opens, from a shortcut.
+  final String? ask;
 
   @override
   ConsumerState<RafiqScreen> createState() => _RafiqScreenState();
@@ -48,6 +53,17 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   final List<_Message> _messages = [];
   bool _listening = false;
   bool _thinking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final ask = widget.ask?.trim();
+    if (ask != null && ask.isNotEmpty && ask.length <= 200) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_send(ask));
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -70,7 +86,66 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     _input.clear();
     _add(_Message.mine(text));
     final intent = ref.read(rafiqMatcherProvider).match(text);
+    if (await _assist(intent, text)) return;
     await _respond(intent, text);
+  }
+
+  static const _private = {
+    RafiqIntentType.distress,
+    RafiqIntentType.needsHuman,
+    RafiqIntentType.identity,
+    RafiqIntentType.logPrayer,
+    RafiqIntentType.weakHadith,
+  };
+
+  /// Answers the "what does this name mean" and "where do I find" questions
+  /// on the device. Safety matches always pass through untouched.
+  Future<bool> _assist(RafiqIntent intent, String text) async {
+    if (_private.contains(intent.type)) return false;
+    const nameTypes = {RafiqIntentType.explain, RafiqIntentType.unknown, RafiqIntentType.namesHelp};
+    final name = nameTypes.contains(intent.type) ? _nameIn(text) : null;
+    if (name != null) {
+      final n = ref.read(contentProvider).names[name];
+      final s = n['s'] as int?;
+      _add(
+        _Message.reply(
+          context.l.rafiqNameMeaning(n['name'] as String, n['meaning'] as String),
+          extra: s == null ? null : AyahCard(surah: s, ayah: n['a'] as int, size: 12),
+          actions: [_Action(context.l.open, () => context.push('/names/$name'))],
+        ),
+      );
+      return true;
+    }
+    final asksWhere = ref.read(contentProvider).rafiqLexicon['where'] is List &&
+        (ref.read(contentProvider).rafiqLexicon['where'] as List).cast<String>().any(normalizeArabic(text).contains);
+    if (intent.type != RafiqIntentType.unknown && !asksWhere) return false;
+    final guide = await ref.read(guideProvider.future);
+    final hit = guide.best(text);
+    if (hit == null || !mounted) return false;
+    _add(
+      _Message.reply(
+        context.l.rafiqWhere(hit.title, hit.where, hit.about),
+        actions: [_Action(context.l.open, () => context.push(hit.route))],
+      ),
+    );
+    return true;
+  }
+
+  /// Index of a divine name written in full in the text. The word "Allah" on
+  /// its own is skipped since nearly every sentence carries it.
+  int? _nameIn(String text) {
+    final folded = ' ${skeleton(text)} ';
+    final names = ref.read(contentProvider).names;
+    int? best;
+    var bestLength = 0;
+    for (var i = 1; i < names.length; i++) {
+      final n = skeleton(names[i]['name'] as String);
+      if (n.length > bestLength && folded.contains(' $n ')) {
+        best = i;
+        bestLength = n.length;
+      }
+    }
+    return best;
   }
 
   Future<void> _respond(RafiqIntent intent, String text) async {
@@ -245,6 +320,10 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   Future<void> _whatNow() async {
     final store = ref.read(storeProvider);
     final profile = await store.activeProfile();
+    final reviews = (await store.dueReviews()).length;
+    final qada = await store.setting('qada_plan');
+    final library = await ref.read(libraryProvider.future);
+    final (topic, verse) = library.verseOfDay(store.now);
     final logs = await store.prayerLogs(store.now, store.now);
     final schedule = ref.read(scheduleProvider);
     final day = schedule.day(store.now);
@@ -267,6 +346,9 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             ),
           _Action(context.l.openLastPage, () => context.push('/mushaf')),
           _Action(context.l.adhkarEvening, () => context.push('/adhkar')),
+          if (reviews > 0) _Action(context.l.todayReviews(reviews), () => context.push('/hifz')),
+          if (qada != null) _Action(context.l.qadaTitle, () => context.push('/qada')),
+          _Action(context.l.verseOfDay, () => context.push('/verse/${topic.key}/${topic.verses.indexOf(verse)}')),
         ],
       ),
     );
@@ -302,7 +384,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     if (allowed && account.status != AccountStatus.offline) {
       setState(() => _thinking = true);
       try {
-        answer = await account.callFunction('rafiq', {'text': scrubPersonalData(text)});
+        final guide = await ref.read(guideProvider.future);
+        answer = await account.callFunction('rafiq', {'text': scrubPersonalData(text), 'map': guide.map});
       } catch (_) {
         answer = null;
       }
@@ -313,10 +396,14 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     final surah = answer?['surah'] is int ? answer!['surah'] as int : null;
     final ayah = answer?['ayah'] is int ? answer!['ayah'] as int : null;
     final valid = surah != null && ayah != null && ref.read(contentProvider).quran.isValid(surah, ayah);
+    final guide = ref.read(guideProvider).value;
+    final route = answer?['route'] is String ? answer!['route'] as String : null;
+    final target = guide?.entries.where((e) => e.route == route).firstOrNull;
     _add(
       _Message.reply(
         reply ?? context.l.rafiqNotFound,
         extra: valid ? AyahCard(surah: surah, ayah: ayah, size: 12) : null,
+        actions: [if (target != null) _Action(target.title, () => context.push(target.route))],
       ),
     );
   }
@@ -347,7 +434,14 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final suggestions = [context.l.sugOpenYasin, context.l.sugWhatNow, context.l.sugWeek, context.l.sugTest];
+    final suggestions = [
+      context.l.sugToday,
+      context.l.sugWhere,
+      context.l.sugName,
+      context.l.sugOpenYasin,
+      context.l.sugWeek,
+      context.l.sugTest,
+    ];
     return Scaffold(
       body: SafeArea(
         child: Column(

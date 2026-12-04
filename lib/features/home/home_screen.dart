@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
@@ -8,6 +10,8 @@ import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
+import 'package:rakatain/features/tools/self_screens.dart';
+import 'package:rakatain/features/tools/widget_screen.dart';
 
 class NextStep {
   const NextStep(this.title, this.minutes, this.route);
@@ -43,6 +47,14 @@ class HomeScreen extends ConsumerWidget {
     final remaining = next.at.difference(now);
     final intakeDue = ref.watch(intakeDueProvider).value ?? false;
     final habitDay = ref.watch(_habitDayProvider).value ?? 0;
+    final excused = ref.watch(excusedSinceProvider).value;
+    final away = ref.watch(travelProvider).value ?? false;
+    final qada = ref.watch(qadaProvider).value;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
+      unawaited(syncHomeWidget(context, ref));
+      if (excused != null) unawaited(_markExcusedToday(ref));
+    });
 
     return AppScreen(
       back: false,
@@ -76,6 +88,42 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ),
+        Pressable(
+          onTap: () => context.push('/rafiq?ask=${Uri.encodeComponent(context.l.sugToday)}'),
+          semanticLabel: context.l.sugToday,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 9.u, vertical: 7.u),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(12.u),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Row(
+              children: [
+                Icon(Ic.sparkles, size: 13.u, color: AppColors.amber),
+                SizedBox(width: 6.u),
+                Expanded(child: Heading(context.l.sugToday, size: 10.5)),
+                BarIcon(Ic.search, label: context.l.searchAll, onTap: () => context.push('/search')),
+              ],
+            ),
+          ),
+        ),
+        if (excused != null)
+          _Banner(
+            icon: Ic.moon,
+            title: context.l.excusedOn(toArabicDigits(now.difference(excused).inDays + 1)),
+            sub: context.l.excusedBanner,
+            onTap: () => context.push('/excused'),
+          ),
+        if (away)
+          _Banner(icon: Ic.mapPin, title: context.l.travelTitle, sub: context.l.travelBanner, onTap: () => context.push('/travel')),
+        if (qada != null && qada.totalLeft > 0)
+          _Banner(
+            icon: Ic.calendarCheck,
+            title: context.l.qadaTitle,
+            sub: context.l.qadaLeft(toArabicDigits(qada.totalLeft)),
+            onTap: () => context.push('/qada'),
+          ),
         Heading(context.l.homeAsk),
         Reveal(
           child: AppCard(
@@ -126,9 +174,9 @@ class HomeScreen extends ConsumerWidget {
             Expanded(
               child: _Shortcut(
                 icon: Ic.moon,
-                title: context.l.surahMulk,
+                title: context.l.sleepTitle,
                 sub: context.l.homeBeforeSleep,
-                onTap: () => context.push('/mushaf?surah=67'),
+                onTap: () => context.push('/sleep'),
               ),
             ),
             SizedBox(width: 6.u),
@@ -161,6 +209,17 @@ class HomeScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+String? _excusedMarked;
+
+/// Keeps the prayer record filled while excused mode is on, once a day.
+Future<void> _markExcusedToday(WidgetRef ref) async {
+  final store = ref.read(storeProvider);
+  final today = dateKey(store.now);
+  if (_excusedMarked == today) return;
+  _excusedMarked = today;
+  await fillExcusedDays(store, store.now, store.now);
 }
 
 final _habitDayProvider = storeQuery<int>((store, _) async {
@@ -211,6 +270,38 @@ class _IntakeCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner({required this.icon, required this.title, required this.sub, required this.onTap});
+
+  final IconData icon;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Reveal(
+    child: InfoCard(
+      color: AppColors.sage,
+      child: Pressable(
+        onTap: onTap,
+        child: Row(
+          children: [
+            Icon(icon, size: 14.u, color: AppColors.pine),
+            SizedBox(width: 6.u),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [Heading(title, size: 10.5), Muted(sub, size: 9.2)],
+              ),
+            ),
+            Icon(Ic.chevronLeft, size: 12.u, color: AppColors.pine),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _Shortcut extends StatelessWidget {

@@ -508,7 +508,20 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
             child: AppButton(context.l.prayedNamed(prayerName(context, current)), onTap: _logCurrent),
           ),
           SizedBox(width: 5.u),
-          Expanded(child: AppButton(context.l.excuseDay, tone: ButtonTone.outline, onTap: _excuseDay)),
+          Expanded(
+            child: AppButton(
+              context.l.excuseDay,
+              tone: ButtonTone.outline,
+              onTap: () async {
+                final profile = await ref.read(storeProvider).activeProfile();
+                if (profile?.gender == 'm') {
+                  await _excuseDay();
+                } else if (mounted) {
+                  this.context.push('/excused');
+                }
+              },
+            ),
+          ),
         ],
       ),
       children: [

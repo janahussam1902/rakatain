@@ -26,22 +26,41 @@ class MoreScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     void go(String r) => context.push(r);
     final groups = [
-      _Group(Ic.graduationCap, context.l.moreLearn, [
-        (context.l.storiesTitle, () => context.openWithIntro(ref, 'stories', '/stories')),
-        (context.l.seerahTitle, () => go('/seerah')),
-        (context.l.namesTitle, () => go('/names')),
-        (context.l.tajweedTitle, () => go('/tajweed')),
-        (context.l.fiqhTitle, () => go('/fiqh')),
-        (context.l.dailyFiqhTitle, () => go('/daily-fiqh')),
-        (context.l.learnReadTitle, () => go('/learn-read')),
-        (context.l.newMuslimTitle, () => go('/new-muslim')),
+      _Group(Ic.bookOpen, context.l.moreQuran, [
+        (context.l.identifyTitle, () => go('/identify')),
+        (context.l.similarTitle, () => go('/similar')),
+        (context.l.journalTitle, () => go('/journal')),
+        (context.l.verseForYou, () => go('/verse')),
         (context.l.testTitle, () => context.openWithIntro(ref, 'test', '/test')),
       ]),
-      _Group(Ic.headphones, context.l.moreListen, [(context.l.listenTitle, () => go('/listen'))]),
+      _Group(Ic.headphones, context.l.moreListen, [
+        (context.l.recitationsTitle, () => go('/recitations')),
+        (context.l.sleepTitle, () => go('/sleep')),
+        (context.l.listenTitle, () => go('/listen')),
+      ]),
+      _Group(Ic.calendarCheck, context.l.moreWorship, [
+        (context.l.qadaTitle, () => go('/qada')),
+        (context.l.excusedTitle, () => go('/excused')),
+        (context.l.travelTitle, () => go('/travel')),
+      ]),
+      _Group(Ic.graduationCap, context.l.moreLearn, [
+        (context.l.namesTitle, () => go('/names')),
+        (context.l.strengthsTitle, () => go('/strengths')),
+        (context.l.peopleTitle, () => go('/people')),
+        (context.l.storiesTitle, () => context.openWithIntro(ref, 'stories', '/stories')),
+        (context.l.seerahTitle, () => go('/seerah')),
+        (context.l.fiqhTitle, () => go('/fiqh')),
+        (context.l.dailyFiqhTitle, () => go('/daily-fiqh')),
+        (context.l.tajweedTitle, () => go('/tajweed')),
+        (context.l.learnReadTitle, () => go('/learn-read')),
+        (context.l.newMuslimTitle, () => go('/new-muslim')),
+      ]),
       _Group(Ic.usersRound, context.l.moreFamily, [
+        (context.l.circlesTitle, () => go('/circles')),
+        (context.l.memorialTitle, () => go('/memorial')),
+        (context.l.familyKhatma, () => go('/family-khatma')),
         (context.l.whoTitle, () => go('/who')),
         (context.l.parentDashboard, () => go('/parents/gate')),
-        (context.l.familyKhatma, () => go('/family-khatma')),
         (context.l.kinTitle, () => go('/kin')),
       ]),
       _Group(Ic.handHeart, context.l.moreGood, [
@@ -66,6 +85,7 @@ class MoreScreen extends ConsumerWidget {
         (context.l.myProgress, () => go('/progress')),
         (context.l.weekReportTitle, () => go('/week-report')),
         (context.l.savedTitle, () => go('/saved')),
+        (context.l.widgetsTitle, () => go('/widgets')),
         (context.l.yourTimeTitle, () => go('/your-time')),
         (context.l.settingsTitle, () => go('/settings')),
       ]),
@@ -73,7 +93,29 @@ class MoreScreen extends ConsumerWidget {
     return AppScreen(
       back: false,
       title: context.l.tabMore,
-      children: [for (final (i, g) in groups.indexed) Reveal(index: i, child: _GroupCard(g))],
+      children: [
+        Pressable(
+          onTap: () => go('/search'),
+          semanticLabel: context.l.searchAll,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 9.u, vertical: 8.u),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(12.u),
+              border: Border.all(color: AppColors.inputLine),
+            ),
+            child: Row(
+              children: [
+                Icon(Ic.search, size: 13.u, color: AppColors.muted),
+                SizedBox(width: 6.u),
+                Expanded(child: Muted(context.l.searchAllHint, size: 10)),
+                Icon(Ic.messageCircle, size: 13.u, color: AppColors.amber),
+              ],
+            ),
+          ),
+        ),
+        for (final (i, g) in groups.indexed) Reveal(index: i, child: _GroupCard(g)),
+      ],
     );
   }
 }
@@ -401,6 +443,21 @@ class ListenScreen extends ConsumerWidget {
       title: context.l.listenTitle,
       children: [
         Heading(context.l.readyRoutes),
+        AppCard(
+          onTap: () => context.push('/recitations'),
+          child: Row(
+            children: [
+              Icon(Ic.headphones, size: 14.u, color: AppColors.amber),
+              SizedBox(width: 7.u),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Heading(context.l.recitationsTitle), Muted(context.l.recitationsSub)],
+                ),
+              ),
+            ],
+          ),
+        ),
         AppCard(
           onTap: () => context.push('/reciters'),
           child: Row(
