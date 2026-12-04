@@ -194,7 +194,9 @@ class _AudienceScreenState extends ConsumerState<AudienceScreen> {
 
   Future<void> _next() async {
     final store = ref.read(storeProvider);
-    await store.saveAdult(name: _name.text.trim().isEmpty ? null : _name.text.trim(), gender: _gender);
+    final name = _name.text.trim();
+    if (name.isEmpty) return;
+    await store.saveAdult(name: name, gender: _gender);
     final quick = await store.setting('signup_mode') == 'quick';
     if (!mounted) return;
     if (_withChild) {
@@ -208,7 +210,10 @@ class _AudienceScreenState extends ConsumerState<AudienceScreen> {
   Widget build(BuildContext context) {
     return AppScreen(
       rafiq: false,
-      footer: AppButton(context.l.next, onTap: _next),
+      footer: ValueListenableBuilder(
+        valueListenable: _name,
+        builder: (context, value, _) => AppButton(context.l.next, onTap: value.text.trim().isEmpty ? null : _next),
+      ),
       children: [
         Heading(context.l.audienceTitle, size: 15),
         Muted(context.l.audienceBody, size: 10),
