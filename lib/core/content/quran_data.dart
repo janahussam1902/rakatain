@@ -120,12 +120,12 @@ class QuranData {
     if (from > 0) buffer.write('… ');
     buffer.write(words.sublist(from, end).join(' '));
     if (end < words.length) buffer.write(' …');
-    if (mark) buffer.write(' ﴿${toArabicDigits(a)}﴾');
+    if (mark) buffer.write(' \u06DD${toArabicDigits(a)}');
     return buffer.toString();
   }
 
   String range(int s, int from, int to) =>
-      [for (var a = from; a <= to; a++) '${ayah(s, a)} ﴿${toArabicDigits(a)}﴾'].join(' ');
+      [for (var a = from; a <= to; a++) '${ayah(s, a)} \u06DD${toArabicDigits(a)}'].join(' ');
 
   List<Set<String>>? _pairs;
   Map<String, List<int>>? _triples;

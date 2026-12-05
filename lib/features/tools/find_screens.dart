@@ -57,7 +57,7 @@ class _AppSearchScreenState extends ConsumerState<AppSearchScreen> {
             onTap: () => context.push('/rafiq'),
             child: Row(
               children: [
-                Icon(Ic.messageCircle, size: 14.u, color: AppColors.amber),
+                FeatureArt(Ic.messageCircle, size: 14),
                 SizedBox(width: 6.u),
                 Expanded(child: Body(context.l.askRafiqWhere, size: 10.2)),
               ],
@@ -183,7 +183,7 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
           Reveal(
             index: i,
             child: AppCard(
-              onTap: () => context.push('/mushaf?surah=${h.position.surah}&ayah=${h.position.ayah}'),
+              onTap: () => context.push('/mushaf?surah=${h.position.surah}&ayah=${h.position.ayah}&visit=1'),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -297,7 +297,7 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
           AppCard(
             child: Row(
               children: [
-                Icon(Ic.moonStar, size: 13.u, color: AppColors.amber),
+                FeatureArt(Ic.moonStar, size: 13),
                 SizedBox(width: 6.u),
                 Expanded(child: Heading(context.ayahLabel(s, a, b == a ? null : b), size: 10.5)),
                 Muted(quran.surah(s).name, size: 9),
@@ -308,6 +308,7 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
         SectionLabel(context.l.sleepStopAfter),
         Wrap(
           spacing: 4.u,
+          runSpacing: 5.u,
           children: [
             for (final m in const [10, 20, 30, 45])
               Pill(context.l.nMinutes(m), selected: _minutes == m, onTap: () => setState(() => _minutes = m)),
@@ -315,7 +316,7 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
         ),
         AppButton(context.l.sleepStart, icon: Ic.play, onTap: _start),
         AppButton(context.l.adhkarSleep, tone: ButtonTone.soft, onTap: () => context.push('/adhkar/sleep/run')),
-        AppButton(context.l.surahMulk, tone: ButtonTone.text, onTap: () => context.push('/mushaf?surah=67')),
+        AppButton(context.l.surahMulk, tone: ButtonTone.text, onTap: () => context.push('/mushaf?surah=67&visit=1')),
       ],
     );
   }

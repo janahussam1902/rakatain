@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/content/reciters.dart';
@@ -45,7 +47,8 @@ class QuranAudio {
         ),
     ];
     final audio = _ref.read(audioServiceProvider);
-    await store.setSetting('last_audio', '$surah:$from:$to');
+    // Saved without waiting: Safari only lets audio start close to the tap.
+    unawaited(store.setSetting('last_audio', '$surah:$from:$to'));
     await audio.setQueue(items, repeatEach: repeatEach);
     await audio.play();
     await store.logEvent('ayah_listen', ref: '$surah:$from');
@@ -69,7 +72,7 @@ class QuranAudio {
     ];
     final audio = _ref.read(audioServiceProvider);
     final (surah, from, _) = passages.first;
-    await _ref.read(storeProvider).setSetting('last_audio', '$surah:$from:$from');
+    unawaited(_ref.read(storeProvider).setSetting('last_audio', '$surah:$from:$from'));
     await audio.setQueue(items);
     await audio.play();
   }
@@ -79,6 +82,34 @@ class QuranAudio {
 }
 
 final quranAudioProvider = Provider((ref) => QuranAudio(ref));
+
+/// Today's portion: the khatma's next page when a khatma is running, otherwise
+/// the reader's own last place.
+Future<void> openWird(BuildContext context, WidgetRef ref) async {
+  final plan = await ref.read(storeProvider).khatma();
+  if (!context.mounted) return;
+  if (plan != null && plan.pagesRead < plan.totalPages) {
+    await context.push('/mushaf?page=${plan.pagesRead + 1}&khatma=1');
+  } else {
+    await context.push('/mushaf');
+  }
+}
+
+/// The verse being recited right now, so readers can follow it on the page.
+final playingAyahProvider = StreamProvider<AyahPosition?>((ref) {
+  return ref
+      .watch(audioServiceProvider)
+      .status
+      .map((status) {
+        if (!status.playing && !status.loading) return null;
+        final parts = status.tag?.split(':');
+        if (parts == null || parts.length != 2) return null;
+        final surah = int.tryParse(parts[0]);
+        final ayah = int.tryParse(parts[1]);
+        return surah == null || ayah == null ? null : AyahPosition(surah, ayah);
+      })
+      .distinct((a, b) => a?.id == b?.id);
+});
 
 /// Lazily loaded per surah; the file ships with the app so it works offline.
 final tafsirProvider = FutureProvider.family<Map<int, String>, int>((ref, surah) async {

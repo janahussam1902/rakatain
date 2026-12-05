@@ -7,16 +7,24 @@ import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/domain/arabic.dart';
+import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 
 /// Screen 15. Pages follow the Madinah pagination and flip right to left.
 class MushafScreen extends ConsumerStatefulWidget {
-  const MushafScreen({this.page, this.surah, this.ayah, super.key});
+  const MushafScreen({this.page, this.surah, this.ayah, this.visit = false, this.khatma = false, super.key});
 
   final int? page;
   final int? surah;
   final int? ayah;
+
+  /// Opened to look at one passage (Mulk at night, a search hit, a bookmark):
+  /// the reader's own place in the mushaf is left where it was.
+  final bool visit;
+
+  /// Opened from the khatma plan: pages turned here advance the khatma.
+  final bool khatma;
 
   @override
   ConsumerState<MushafScreen> createState() => _MushafScreenState();
@@ -26,6 +34,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   PageController? _controller;
   int _page = 1;
   int? _sessionStart;
+  int _furthest = 1;
+  DateTime _pageSince = DateTime.now();
   late final AppStore _store = ref.read(storeProvider);
 
   @override
@@ -41,24 +51,35 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
             : (saved?['page'] as int? ?? 1));
     _page = _page.clamp(1, QuranData.pageCount);
     _sessionStart = _page;
+    _furthest = _page;
     _controller = PageController(initialPage: _page - 1);
     _save(_page);
   }
 
   void _save(int page) {
+    if (widget.visit) return;
     final start = ref.read(contentProvider).quran.pageStart(page);
     _store.saveReadPosition(start.surah, start.ayah, page);
   }
 
   void _onPage(int index) {
-    setState(() => _page = index + 1);
+    setState(() {
+      _page = index + 1;
+      _pageSince = DateTime.now();
+      if (_page > _furthest) _furthest = _page;
+    });
     _save(_page);
   }
 
   @override
   void dispose() {
     final read = (_page - (_sessionStart ?? _page)).abs();
-    if (read > 0) unawaited(_store.addKhatmaPages(read));
+    if (read > 0) unawaited(_store.logPagesRead(read));
+    if (widget.khatma) {
+      // A page counts once it is turned past, or after a real stay on the last one.
+      final stayed = _page == _furthest && DateTime.now().difference(_pageSince).inSeconds >= 20;
+      unawaited(_store.markKhatmaUpTo(stayed ? _furthest : _furthest - 1));
+    }
     _controller?.dispose();
     super.dispose();
   }
@@ -67,6 +88,13 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   Widget build(BuildContext context) {
     final quran = ref.watch(contentProvider).quran;
     final first = quran.pageStart(_page);
+    // Turn the page with the recitation so the highlighted verse stays in view.
+    ref.listen(playingAyahProvider, (_, next) {
+      final now = next.value;
+      if (now == null || _controller == null) return;
+      final page = quran.pageOf(now.surah, now.ayah);
+      if (page != _page) _controller!.animateToPage(page - 1, duration: Motion.medium, curve: Curves.easeOut);
+    });
     return Scaffold(
       body: SafeArea(
         child: Stack(
@@ -88,9 +116,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                               context,
                               ayahs.first.surah,
                               ayahs.first.ayah,
-                              ayahs.where((p) => p.surah == ayahs.first.surah).last.ayah,
+                              quran.surah(ayahs.first.surah).count,
                             );
-                        if (context.mounted) context.push('/player');
                       },
                     ),
                   ),
@@ -110,6 +137,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                         ),
                   ),
                 ),
+                const _ListeningBar(),
                 Padding(
                   padding: EdgeInsets.all(4.u),
                   child: Muted(context.l.pageJuz(_page, quran.juzOf(first.surah, first.ayah)), center: true),
@@ -153,6 +181,8 @@ class _MushafPageState extends ConsumerState<_MushafPage> {
     }
     _recognizers.clear();
     final ink = isNight(context) ? AppColors.nightInk : AppColors.ink;
+    final marked = ref.watch(playingAyahProvider).value ?? widget.highlight;
+    final markColor = isNight(context) ? AppColors.recitingNight : AppColors.reciting;
     final groups = <Widget>[];
     var spans = <InlineSpan>[];
     void flush() {
@@ -175,17 +205,17 @@ class _MushafPageState extends ConsumerState<_MushafPage> {
       }
       final tap = TapGestureRecognizer()..onTap = () => context.push('/ayah/${p.surah}/${p.ayah}');
       _recognizers.add(tap);
-      final highlighted = widget.highlight?.surah == p.surah && widget.highlight?.ayah == p.ayah;
+      final highlighted = marked?.surah == p.surah && marked?.ayah == p.ayah;
       spans.add(
         TextSpan(
           text: '${quran.ayah(p.surah, p.ayah)} ',
           recognizer: tap,
-          style: highlighted ? const TextStyle(backgroundColor: AppColors.amberLight) : null,
+          style: highlighted ? TextStyle(backgroundColor: markColor) : null,
         ),
       );
       spans.add(
         TextSpan(
-          text: '﴿${toArabicDigits(p.ayah)}﴾ ',
+          text: '\u06DD${toArabicDigits(p.ayah)} ',
           style: const TextStyle(color: AppColors.amber),
           recognizer: tap,
         ),
@@ -385,11 +415,10 @@ class _AyahExplainScreenState extends ConsumerState<AyahExplainScreen> {
               AppButton(context.l.retry, tone: ButtonTone.soft, onTap: () => ref.invalidate(wasitProvider(widget.surah))),
             ],
           ),
-          _ => Row(
+          _ => Column(
             children: [
-              SizedBox(width: 14.u, height: 14.u, child: const CircularProgressIndicator(strokeWidth: 2)),
-              SizedBox(width: 6.u),
-              Muted(context.l.wasitLoading),
+              VerseLoader(height: 90.u),
+              Muted(context.l.wasitLoading, center: true),
             ],
           ),
         };
@@ -527,7 +556,7 @@ class _AyahRepeatScreenState extends ConsumerState<AyahRepeatScreen> {
                 alignment: WrapAlignment.center,
                 textDirection: TextDirection.rtl,
                 spacing: 5.u,
-                runSpacing: 2.u,
+                runSpacing: 4.u,
                 children: [
                   for (var i = 0; i < words.length; i++)
                     AnimatedOpacity(
@@ -579,6 +608,73 @@ class _AyahRepeatScreenState extends ConsumerState<AyahRepeatScreen> {
         ),
         Muted(context.l.repeatHint, center: true),
       ],
+    );
+  }
+}
+
+/// Shown under the page while a recitation started here is playing.
+class _ListeningBar extends ConsumerStatefulWidget {
+  const _ListeningBar();
+
+  @override
+  ConsumerState<_ListeningBar> createState() => _ListeningBarState();
+}
+
+class _ListeningBarState extends ConsumerState<_ListeningBar> {
+  String? _closed;
+
+  @override
+  Widget build(BuildContext context) {
+    final audio = ref.watch(audioServiceProvider);
+    return StreamBuilder<AudioStatus>(
+      stream: audio.status,
+      builder: (context, snap) {
+        final status = snap.data;
+        final parts = status?.tag?.split(':');
+        final surah = parts?.length == 2 ? int.tryParse(parts![0]) : null;
+        final ayah = parts?.length == 2 ? int.tryParse(parts![1]) : null;
+        final active = status != null && (status.playing || status.loading || status.position > Duration.zero);
+        final closed = _closed == status?.tag && !status!.playing;
+        if (surah == null || ayah == null || !active || closed) return const SizedBox.shrink();
+        return Padding(
+          padding: EdgeInsets.fromLTRB(11.u, 3.u, 11.u, 0),
+          child: AppCard(
+            padding: EdgeInsets.symmetric(horizontal: 6.u, vertical: 4.u),
+            child: Row(
+              children: [
+                Pressable(
+                  onTap: status.playing ? audio.pause : audio.play,
+                  semanticLabel: status.playing ? context.l.pause : context.l.play,
+                  child: Container(
+                    width: 26.u,
+                    height: 26.u,
+                    decoration: const BoxDecoration(color: AppColors.pine, shape: BoxShape.circle),
+                    child: Icon(status.playing ? Ic.pause : Ic.play, size: 12.u, color: Colors.white),
+                  ),
+                ),
+                SizedBox(width: 6.u),
+                Expanded(
+                  child: Pressable(
+                    onTap: () => context.push('/player'),
+                    child: Body(context.ayahLabel(surah, ayah), size: 10),
+                  ),
+                ),
+                Pressable(
+                  onTap: () async {
+                    setState(() => _closed = status.tag);
+                    await audio.stop();
+                  },
+                  semanticLabel: context.l.stopListening,
+                  child: Padding(
+                    padding: EdgeInsets.all(4.u),
+                    child: Icon(Ic.x, size: 13.u, color: AppColors.muted),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

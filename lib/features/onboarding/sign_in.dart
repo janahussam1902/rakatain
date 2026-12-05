@@ -270,6 +270,8 @@ class _SocialSignInState extends ConsumerState<SocialSignIn> {
 
   @override
   Widget build(BuildContext context) {
+    // Without a backend these buttons could only fail, so they are not offered.
+    if (ref.read(accountServiceProvider).status == AccountStatus.offline) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

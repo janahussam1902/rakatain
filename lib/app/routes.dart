@@ -5,6 +5,7 @@ import 'package:rakatain/features/alarm/qiyam_screens.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
 import 'package:rakatain/features/habit/habit_screens.dart';
 import 'package:rakatain/features/hifz/hifz_screens.dart';
+import 'package:rakatain/features/home/daypart_mode.dart';
 import 'package:rakatain/features/home/home_screen.dart';
 import 'package:rakatain/features/kid/kid_screens.dart';
 import 'package:rakatain/features/library/people_screens.dart';
@@ -85,7 +86,16 @@ final appRoutes = <AppRoute>[
   AppRoute('/nawafil', (s) => const NawafilScreen()),
   AppRoute('/nawafil/:id', (s) => NafilaScreen(id: s.p('id'))),
   AppRoute('/fasting', (s) => const FastingScreen()),
-  AppRoute('/mushaf', (s) => MushafScreen(page: s.qi('page'), surah: s.qi('surah'), ayah: s.qi('ayah'))),
+  AppRoute(
+    '/mushaf',
+    (s) => MushafScreen(
+      page: s.qi('page'),
+      surah: s.qi('surah'),
+      ayah: s.qi('ayah'),
+      visit: s.q('visit') == '1',
+      khatma: s.q('khatma') == '1',
+    ),
+  ),
   AppRoute('/ayah/:s/:a', (s) => AyahMenuScreen(surah: s.pi('s'), ayah: s.pi('a'))),
   AppRoute(
     '/ayah/:s/:a/explain',
@@ -168,6 +178,7 @@ final appRoutes = <AppRoute>[
   AppRoute('/identify', (s) => const IdentifyScreen()),
   AppRoute('/similar', (s) => SimilarScreen(surah: s.qi('surah'), ayah: s.qi('ayah'))),
   AppRoute('/sleep', (s) => const SleepScreen()),
+  AppRoute('/mode/:part', (s) => DaypartModeScreen(part: s.p('part'))),
   AppRoute('/qada', (s) => const QadaScreen()),
   AppRoute('/excused', (s) => const ExcusedScreen()),
   AppRoute('/journal', (s) => const JournalScreen()),

@@ -145,7 +145,7 @@ class WorshipScreen extends ConsumerWidget {
                 padding: EdgeInsets.symmetric(horizontal: 7.u),
                 child: Row(
                   children: [
-                    Icon(icon, size: 13.u, color: AppColors.amber),
+                    FeatureArt(icon, size: 13),
                     SizedBox(width: 5.u),
                     Expanded(
                       child: Text(
@@ -597,6 +597,7 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
         ),
         Wrap(
           spacing: 8.u,
+          runSpacing: 8.u,
           children: [
             _Legend(color: AppColors.pineLight, label: context.l.legendOnTime),
             _Legend(color: AppColors.amberLight, label: context.l.legendLate),
@@ -802,7 +803,7 @@ class NextStepScreen extends ConsumerWidget {
       scroll: false,
       children: [
         const Spacer(),
-        Center(child: Icon(Ic.sunrise, size: 34.u, color: AppColors.amber)),
+        Center(child: FeatureArt(Ic.sunrise, size: 34, breathe: true)),
         SizedBox(height: 8.u),
         Reveal(child: Heading(context.l.fajrTimes(count), size: 16, center: true)),
         Reveal(

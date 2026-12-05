@@ -3,9 +3,14 @@ import 'package:rakatain/core/theme/app_colors.dart';
 import 'package:rakatain/core/theme/app_theme.dart';
 import 'package:rakatain/core/theme/ui_scale.dart';
 import 'package:rakatain/core/ui/app_icons.dart';
+import 'package:rakatain/core/ui/feature_art.dart';
 import 'package:rakatain/core/ui/motion.dart';
 
 bool isNight(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
+
+/// Card fill and body text that follow the light or dark theme.
+Color surfaceOf(BuildContext context) => isNight(context) ? AppColors.nightSurface : AppColors.card;
+Color inkOf(BuildContext context) => isNight(context) ? AppColors.nightInk : AppColors.ink;
 
 class Muted extends StatelessWidget {
   const Muted(this.text, {this.size = 9.4, this.center = false, super.key});
@@ -41,7 +46,7 @@ class Heading extends StatelessWidget {
       fontSize: size.u,
       height: 1.35,
       fontWeight: FontWeight.w600,
-      color: isNight(context) ? AppColors.nightInk : AppColors.pine,
+      color: isNight(context) ? AppColors.nightInk : AppColors.ink,
     ),
   );
 }
@@ -73,7 +78,7 @@ class AppCard extends StatelessWidget {
     final night = isNight(context);
     final box = Container(
       width: double.infinity,
-      padding: padding ?? EdgeInsets.symmetric(horizontal: 9.u, vertical: 8.u),
+      padding: padding ?? EdgeInsets.symmetric(horizontal: 10.u, vertical: 9.u),
       decoration: BoxDecoration(
         color: night ? AppColors.nightSurface : AppColors.card,
         borderRadius: BorderRadius.circular(12.u),
@@ -338,7 +343,7 @@ class KeyValueRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(vertical: 2.u),
+    padding: EdgeInsets.symmetric(vertical: 3.5.u),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,8 +373,8 @@ class EmptyNote extends StatelessWidget {
     padding: EdgeInsets.symmetric(vertical: 16.u, horizontal: 10.u),
     child: Column(
       children: [
-        Icon(icon, size: 22.u, color: AppColors.outline),
-        SizedBox(height: 6.u),
+        FeatureArt(icon, size: 18),
+        SizedBox(height: 8.u),
         Muted(text, size: 10, center: true),
       ],
     ),

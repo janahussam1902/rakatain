@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/reciters.dart';
+import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
@@ -71,6 +72,35 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   int _repeat = 1;
   double _speed = 1;
   int? _sleep;
+
+  /// Whole-surah recordings have no verse boundaries, so memorising switches
+  /// to the single-verse audio of the chosen verse.
+  Future<void> _pickAyahToRepeat(int surah) async {
+    final count = ref.read(contentProvider).quran.surah(surah).count;
+    final ayah = await showAppSheet<int>(
+      context,
+      (sheet) => SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Heading(context.l.repeatAyahTitle),
+            SizedBox(height: 6.u),
+            Wrap(
+              spacing: 5.u,
+              runSpacing: 5.u,
+              children: [
+                for (var a = 1; a <= count; a++)
+                  Pill(toArabicDigits(a), onTap: () => Navigator.of(sheet).pop(a)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ayah == null || !mounted) return;
+    setState(() => _repeat = 3);
+    await ref.read(quranAudioProvider).playRange(context, surah, ayah, ayah, repeatEach: 3);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -154,6 +184,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             SizedBox(height: 4.u),
             Row(
               children: [
+                if (whole)
+                  Expanded(
+                    child: _Control(
+                      icon: Ic.repeat,
+                      label: context.l.repeatAyahPick,
+                      onTap: () => _pickAyahToRepeat(surah),
+                    ),
+                  ),
                 if (!whole)
                   Expanded(
                     child: _Control(
@@ -291,7 +329,7 @@ class KhatmaScreen extends ConsumerWidget {
             ),
           ),
           Muted(context.l.khatmaAdjusts, center: true),
-          AppButton(context.l.khatmaRead, onTap: () => context.push('/mushaf')),
+          AppButton(context.l.khatmaRead, onTap: () => openWird(context, ref)),
           AppButton(
             context.l.khatmaRestart,
             tone: ButtonTone.text,
@@ -317,7 +355,7 @@ class SavedScreen extends ConsumerWidget {
         if (bookmarks.isEmpty && notes.isEmpty) EmptyNote(context.l.savedEmpty, icon: Ic.bookmark),
         for (final b in bookmarks)
           Pressable(
-            onTap: () => context.push('/mushaf?surah=${b['surah']}&ayah=${b['ayah']}'),
+            onTap: () => context.push('/mushaf?surah=${b['surah']}&ayah=${b['ayah']}&visit=1'),
             child: AyahCard(surah: b['surah']! as int, ayah: b['ayah']! as int, size: 11.5),
           ),
         for (final n in notes)

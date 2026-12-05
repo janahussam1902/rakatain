@@ -302,7 +302,6 @@ class SourcesScreen extends StatelessWidget {
       (context.l.srcQuranLabel, context.l.srcQuranValue),
       (context.l.srcTafsirLabel, context.l.srcTafsirValue),
       (context.l.srcHadithLabel, context.l.srcHadithValue),
-      (context.l.srcAudioLabel, context.l.srcAudioValue),
       (context.l.srcTimesLabel, context.l.srcTimesValue),
     ];
     return AppScreen(

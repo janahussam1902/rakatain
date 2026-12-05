@@ -537,14 +537,14 @@ class _FamilyKhatmaScreenState extends ConsumerState<FamilyKhatmaScreen> {
                             color:
                                 claims[j]?['done'] == true
                                     ? AppColors.pineLight
-                                    : (claims[j] != null ? AppColors.amberLight : AppColors.card),
+                                    : (claims[j] != null ? AppColors.amberLight : surfaceOf(context)),
                             border: Border.all(color: AppColors.line),
                           ),
                           child: Text(
                             '$j',
                             style: TextStyle(
                               fontSize: 10.u,
-                              color: claims[j]?['done'] == true ? Colors.white : AppColors.ink,
+                              color: claims[j]?['done'] == true ? Colors.white : (claims[j] != null ? AppColors.ink : inkOf(context)),
                             ),
                           ),
                         ),

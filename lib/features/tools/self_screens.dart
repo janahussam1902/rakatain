@@ -132,7 +132,7 @@ class QadaScreen extends ConsumerWidget {
               SectionLabel(context.l.qadaPace),
               Wrap(
                 spacing: 4.u,
-                runSpacing: 4.u,
+                runSpacing: 6.u,
                 children: [
                   for (final (n, label) in [
                     (5, context.l.qadaWithEach),
@@ -328,7 +328,7 @@ class ExcusedScreen extends ConsumerWidget {
                 onTap: () => context.push(route),
                 child: Row(
                   children: [
-                    Icon(icon, size: 13.u, color: AppColors.amber),
+                    FeatureArt(icon, size: 13),
                     SizedBox(width: 5.u),
                     Expanded(child: Heading(label, size: 10)),
                   ],
@@ -443,7 +443,7 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
         AppButton(
           context.l.openInMushaf,
           tone: ButtonTone.text,
-          onTap: () => context.push('/mushaf?surah=${widget.surah}&ayah=${widget.ayah}'),
+          onTap: () => context.push('/mushaf?surah=${widget.surah}&ayah=${widget.ayah}&visit=1'),
         ),
       ],
     );

@@ -439,17 +439,22 @@ class AppStore {
     'pages_read': 0,
   });
 
-  Future<void> addKhatmaPages(int pages) async {
+  /// Pages turned in any reading session, for the progress screen.
+  Future<void> logPagesRead(int pages) => logEvent('page_read', amount: pages);
+
+  /// The khatma advances only from sessions opened for it, and only forward:
+  /// re-reading or opening a surah elsewhere never moves it.
+  Future<void> markKhatmaUpTo(int page) async {
     final plan = await khatma();
-    await logEvent('page_read', amount: pages);
-    if (plan == null) return;
+    if (plan == null || page <= plan.pagesRead) return;
     await _write('khatma_plans', {
       'id': 'current',
       'started_on': dateKey(plan.startedOn),
       'total_days': plan.totalDays,
-      'pages_read': plan.pagesRead + pages,
+      'pages_read': page.clamp(0, plan.totalPages),
     });
   }
+
 
   // Memorization ------------------------------------------------------------------
 

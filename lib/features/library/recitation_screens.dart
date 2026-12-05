@@ -52,7 +52,7 @@ class _RecitationsScreenState extends ConsumerState<RecitationsScreen> {
                 onTap: () => context.push('/recitations/${r.id}'),
                 child: Row(
                   children: [
-                    Icon(Ic.headphones, size: 13.u, color: AppColors.amber),
+                    FeatureArt(Ic.headphones, size: 13),
                     SizedBox(width: 6.u),
                     Expanded(
                       child: Column(
@@ -72,10 +72,7 @@ class _RecitationsScreenState extends ConsumerState<RecitationsScreen> {
             AppButton(context.l.retry, tone: ButtonTone.soft, onTap: () => ref.invalidate(_recitersProvider(false))),
           ],
           _ => [
-            SizedBox(
-              height: 60.u,
-              child: const Center(child: CircularProgressIndicator()),
-            ),
+            const VerseLoader(),
           ],
         },
       ],
@@ -154,10 +151,7 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
       return AppScreen(
         title: context.l.recitationsTitle,
         children: [
-          SizedBox(
-            height: 60.u,
-            child: const Center(child: CircularProgressIndicator()),
-          ),
+          const VerseLoader(),
         ],
       );
     }
@@ -173,7 +167,7 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
         if (reciter.moshafs.length > 1)
           Wrap(
             spacing: 4.u,
-            runSpacing: 4.u,
+            runSpacing: 6.u,
             children: [
               for (final (i, m) in reciter.moshafs.indexed)
                 Pill(

@@ -65,7 +65,7 @@ class TestHomeScreen extends ConsumerWidget {
 
   Widget _row(IconData icon, String title, String sub) => Row(
     children: [
-      Icon(icon, size: 15.u, color: AppColors.amber),
+      FeatureArt(icon, size: 15),
       SizedBox(width: 7.u),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Heading(title), Muted(sub)]),
@@ -447,7 +447,7 @@ class _ReciteScreenState extends ConsumerState<ReciteScreen> {
                 alignment: WrapAlignment.center,
                 textDirection: TextDirection.rtl,
                 spacing: 6.u,
-                runSpacing: 2.u,
+                runSpacing: 4.u,
                 children: [
                   for (var i = 0; i < words.length; i++)
                     AnimatedDefaultTextStyle(
@@ -547,6 +547,7 @@ class ReciteResultScreen extends ConsumerWidget {
               if (missed.isNotEmpty)
                 Wrap(
                   spacing: 6.u,
+                  runSpacing: 6.u,
                   children: [
                     for (final w in missed)
                       Text(

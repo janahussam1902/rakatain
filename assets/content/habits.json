@@ -6,7 +6,7 @@
   "unit": "once",
   "hadith": "mulkQabr",
   "small": "اسمعها بدل ما تقراها",
-  "route": "/mushaf?surah=67",
+  "route": "/mushaf?surah=67&visit=1",
   "reminder": 1350,
   "also": [
    "mulk1",
@@ -53,7 +53,7 @@
   "unit": "once",
   "hadith": "baqaraEnd",
   "small": "اسمعهم من القارئ",
-  "route": "/mushaf?surah=2&ayah=285",
+  "route": "/mushaf?surah=2&ayah=285&visit=1",
   "reminder": 1320
  },
  {
@@ -63,7 +63,7 @@
   "unit": "once",
   "hadith": "kursi",
   "small": "اسمعها",
-  "route": "/mushaf?surah=2&ayah=255",
+  "route": "/mushaf?surah=2&ayah=255&visit=1",
   "reminder": 1335
  },
  {

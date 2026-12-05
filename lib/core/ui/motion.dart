@@ -64,7 +64,8 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   }
 }
 
-/// Slight press-down feedback shared by every tappable surface.
+/// Press feedback shared by every tappable surface: the surface sinks and
+/// tilts toward the finger in perspective, like a real card under a thumb.
 class Pressable extends StatefulWidget {
   const Pressable({required this.child, this.onTap, this.semanticLabel, super.key});
 
@@ -78,13 +79,28 @@ class Pressable extends StatefulWidget {
 
 class _PressableState extends State<Pressable> {
   bool _down = false;
+  Offset _tilt = Offset.zero;
 
-  void _set(bool value) {
-    if (widget.onTap != null) setState(() => _down = value);
+  void _press(Offset? local) {
+    if (widget.onTap == null) return;
+    final size = context.size;
+    var tilt = Offset.zero;
+    if (local != null && size != null && size.width > 0 && size.height > 0) {
+      // -1..1 from the centre; wide surfaces tilt less so text stays steady.
+      final dx = (local.dx / size.width - 0.5) * 2;
+      final dy = (local.dy / size.height - 0.5) * 2;
+      final reach = (120 / size.width).clamp(0.25, 1.0);
+      tilt = Offset(dx * reach, dy * reach);
+    }
+    setState(() {
+      _down = local != null;
+      _tilt = tilt;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
     return Semantics(
       button: widget.onTap != null,
       enabled: widget.onTap != null,
@@ -92,14 +108,31 @@ class _PressableState extends State<Pressable> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
-        onTapDown: (_) => _set(true),
-        onTapUp: (_) => _set(false),
-        onTapCancel: () => _set(false),
-        child: AnimatedScale(
-          scale: _down ? 0.975 : 1,
-          duration: Motion.fast,
-          curve: Curves.easeOut,
+        onTapDown: (d) => _press(d.localPosition),
+        onTapUp: (_) => _press(null),
+        onTapCancel: () => _press(null),
+        child: TweenAnimationBuilder<Offset>(
+          tween: Tween(end: _down && !still ? _tilt : Offset.zero),
+          duration: _down ? Motion.fast : Motion.medium,
+          curve: _down ? Curves.easeOut : Curves.easeOutBack,
           child: widget.child,
+          builder: (context, tilt, child) {
+            final depth = _down ? 0.975 : 1.0;
+            return AnimatedScale(
+              scale: depth,
+              duration: Motion.fast,
+              curve: Curves.easeOut,
+              child: Transform(
+                alignment: Alignment.center,
+                transform:
+                    Matrix4.identity()
+                      ..setEntry(3, 2, 0.0015)
+                      ..rotateX(tilt.dy * 0.07)
+                      ..rotateY(-tilt.dx * 0.07),
+                child: child,
+              ),
+            );
+          },
         ),
       ),
     );

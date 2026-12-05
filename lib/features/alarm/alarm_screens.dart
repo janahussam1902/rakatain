@@ -134,7 +134,7 @@ class _AlarmSetupScreenState extends ConsumerState<AlarmSetupScreen> {
         SectionLabel(context.l.alarmVoice),
         Wrap(
           spacing: 6.u,
-          runSpacing: 4.u,
+          runSpacing: 6.u,
           children: [
             Pill(
               context.l.voiceFemale,

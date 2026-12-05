@@ -7,6 +7,7 @@ import 'package:rakatain/core/theme/app_theme.dart';
 import 'package:rakatain/core/theme/ui_scale.dart';
 import 'package:rakatain/core/ui/app_icons.dart';
 import 'package:rakatain/core/ui/cards.dart';
+import 'package:rakatain/core/ui/feature_art.dart';
 import 'package:rakatain/core/ui/motion.dart';
 
 class TopBar extends StatelessWidget {
@@ -29,7 +30,7 @@ class TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = titleColor ?? (isNight(context) ? AppColors.nightInk : AppColors.pine);
+    final color = titleColor ?? (isNight(context) ? AppColors.nightInk : AppColors.ink);
     final canPop = back && (onBack != null || context.canPop());
     return SizedBox(
       height: 28.u,
@@ -78,7 +79,7 @@ class BarIcon extends StatelessWidget {
     semanticLabel: label,
     child: Padding(
       padding: EdgeInsets.all(3.u),
-      child: Icon(icon, size: 15.u, color: color ?? AppColors.pine),
+      child: Icon(icon, size: 15.u, color: color ?? (isNight(context) ? AppColors.nightInk : AppColors.ink)),
     ),
   );
 }
@@ -95,7 +96,7 @@ class AppScreen extends StatelessWidget {
     this.onBack,
     this.back = true,
     this.night = false,
-    this.gap = 6,
+    this.gap = 8,
     this.showBar = true,
     this.rafiq = true,
     this.scroll = true,
@@ -125,7 +126,11 @@ class AppScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: scroll ? MainAxisSize.min : MainAxisSize.max,
         children: [
-          for (var i = 0; i < children.length; i++) ...[if (i > 0) SizedBox(height: gap.u), children[i]],
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) SizedBox(height: gap.u),
+            // Flex children must stay direct children of the column.
+            if (children[i] is Flexible || children[i] is Spacer) children[i] else Reveal(index: i, child: children[i]),
+          ],
         ],
       ),
     );
@@ -203,36 +208,71 @@ class RafiqButton extends StatelessWidget {
           shape: BoxShape.circle,
           boxShadow: [BoxShadow(color: AppColors.phoneShadow, blurRadius: 6, offset: Offset(0, 2))],
         ),
-        child: const RafiqArt(),
+        child: const Breathing(depth: 0.03, child: RafiqArt()),
       ),
     ),
   );
 }
 
-class ArchCard extends StatelessWidget {
+/// The arch that frames the next prayer. Lit from above with a soft shadow
+/// underneath so it reads as a raised surface, over a faint star lattice.
+class ArchCard extends StatefulWidget {
   const ArchCard({required this.child, super.key});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: EdgeInsets.fromLTRB(13.u, 15.u, 13.u, 11.u),
-    decoration: BoxDecoration(
-      color: AppColors.pine,
-      borderRadius: BorderRadius.only(
-        topLeft: Radius.circular(60.u),
-        topRight: Radius.circular(60.u),
-        bottomLeft: Radius.circular(13.u),
-        bottomRight: Radius.circular(13.u),
+  State<ArchCard> createState() => _ArchCardState();
+}
+
+class _ArchCardState extends State<ArchCard> {
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.only(
+      topLeft: Radius.circular(60.u),
+      topRight: Radius.circular(60.u),
+      bottomLeft: Radius.circular(13.u),
+      bottomRight: Radius.circular(13.u),
+    );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(color: AppColors.pine.withValues(alpha: 0.28), blurRadius: 18.u, offset: Offset(0, 8.u)),
+          BoxShadow(color: AppColors.pine.withValues(alpha: 0.18), blurRadius: 4.u, offset: Offset(0, 2.u)),
+        ],
       ),
-    ),
-    child: DefaultTextStyle.merge(
-      style: const TextStyle(color: Colors.white),
-      textAlign: TextAlign.center,
-      child: child,
-    ),
-  );
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [AppColors.pineLight, AppColors.pine, Color.lerp(AppColors.pine, Colors.black, 0.18)!],
+                    stops: const [0, 0.55, 1],
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(child: StarLattice(color: Colors.white.withValues(alpha: 0.07))),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.fromLTRB(13.u, 15.u, 13.u, 11.u),
+              child: DefaultTextStyle.merge(
+                style: const TextStyle(color: Colors.white),
+                textAlign: TextAlign.center,
+                child: widget.child,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) {

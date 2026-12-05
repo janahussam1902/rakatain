@@ -466,6 +466,7 @@ class TasbihStyleScreen extends ConsumerWidget {
         SectionLabel(context.l.roundLabel),
         Wrap(
           spacing: 5.u,
+          runSpacing: 5.u,
           children: [
             for (final (v, t) in [(33, '33'), (99, '99'), (100, '100'), (0, context.l.freeCount)])
               Pill(
@@ -492,11 +493,34 @@ class DuaScreen extends ConsumerStatefulWidget {
 class _DuaScreenState extends ConsumerState<DuaScreen> {
   int _selected = 0;
 
+  Widget _item(Json item) {
+    final quran = item['quran'] as Json?;
+    if (quran == null) return HadithCard(item['hadith'] as String, size: 12.5);
+    final ayah = quran['a'] as int;
+    final last = quran['b'] as int? ?? ayah;
+    return AyahCard(
+      surah: quran['s'] as int,
+      ayah: ayah,
+      to: last == ayah ? null : last,
+      from: quran['from'] as int? ?? 0,
+      until: quran['until'] as int?,
+      size: 13,
+    );
+  }
+
+  String _text(Json item) {
+    final content = ref.read(contentProvider);
+    final quran = item['quran'] as Json?;
+    if (quran == null) return content.hadith[item['hadith']]!.text;
+    final words = content.quran.ayah(quran['s'] as int, quran['a'] as int).split(' ');
+    return words.sublist(quran['from'] as int? ?? 0, quran['until'] as int?).join(' ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final duas = ref.watch(contentProvider).duas;
     final d = duas[_selected];
-    final quran = d['quran'] as Json?;
+    final items = (d['items'] as List).cast<Json>();
     return AppScreen(
       title: context.l.duaTitle,
       children: [
@@ -519,17 +543,15 @@ class _DuaScreenState extends ConsumerState<DuaScreen> {
         ),
         AnimatedSwitcher(
           duration: Motion.medium,
-          child: KeyedSubtree(
+          child: Column(
             key: ValueKey(_selected),
-            child:
-                quran != null
-                    ? AyahCard(
-                      surah: quran['s'] as int,
-                      ayah: quran['a'] as int,
-                      to: quran['a'] == quran['b'] ? null : quran['b'] as int,
-                      size: 13,
-                    )
-                    : HadithCard(d['hadith'] as String, size: 12.5),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, item) in items.indexed) ...[
+                if (i > 0) SizedBox(height: 8.u),
+                Reveal(index: i, child: _item(item)),
+              ],
+            ],
           ),
         ),
         AppButton(
@@ -538,12 +560,7 @@ class _DuaScreenState extends ConsumerState<DuaScreen> {
           icon: Ic.bellRing,
           onTap: () async {
             final l = context.l;
-            final content = ref.read(contentProvider);
-            final text =
-                quran != null
-                    ? content.quran.ayah(quran['s'] as int, quran['a'] as int)
-                    : content.hadith[d['hadith']]!.text;
-            await ref.read(remindersProvider).planDuaFollowUp(d['key'] as String, text, l);
+            await ref.read(remindersProvider).planDuaFollowUp(d['key'] as String, _text(items.first), l);
             if (context.mounted) showNote(context, context.l.duaFollowOn);
           },
         ),

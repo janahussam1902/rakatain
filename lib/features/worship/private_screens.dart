@@ -63,6 +63,7 @@ class _MyDuasScreenState extends ConsumerState<MyDuasScreen> {
           selected: _tab,
           onChanged: (v) => setState(() => _tab = v),
         ),
+        if (_tab == 0 && open.isNotEmpty) const _KeepAsking(),
         if (list.isEmpty) EmptyNote(context.l.duasEmpty, icon: Ic.feather),
         for (final d in list)
           AppCard(
@@ -92,6 +93,65 @@ class _MyDuasScreenState extends ConsumerState<MyDuasScreen> {
           ),
         if (now.weekday == DateTime.thursday) InfoCard(child: Body(context.l.fridayReminder, size: 10)),
       ],
+    );
+  }
+}
+
+/// Shown above duas still waiting for an answer: one reason to keep asking
+/// each day, from the Quran or an authenticated hadith.
+class _KeepAsking extends StatefulWidget {
+  const _KeepAsking();
+
+  @override
+  State<_KeepAsking> createState() => _KeepAskingState();
+}
+
+class _KeepAskingState extends State<_KeepAsking> {
+  static const _count = 6;
+  late int _index = DateTime.now().difference(DateTime(2026)).inDays % _count;
+
+  @override
+  Widget build(BuildContext context) {
+    final (String lead, Widget text) = switch (_index) {
+      0 => (context.l.persistYujab, const HadithCard('yujab', size: 11.5, boxed: false)),
+      1 => (context.l.persistAktharu, const HadithCard('aktharu', size: 11.5, boxed: false)),
+      2 => (context.l.persistSifran, const HadithCard('sifran', size: 11.5, boxed: false)),
+      3 => (context.l.persistZakariya, const AyahCard(surah: 19, ayah: 4, from: 9, size: 13, boxed: false)),
+      4 => (
+        context.l.persistYaqub,
+        const AyahCard(surah: 12, ayah: 87, from: 6, until: 11, size: 13, boxed: false),
+      ),
+      _ => (context.l.persistNear, const AyahCard(surah: 2, ayah: 186, until: 11, size: 13, boxed: false)),
+    };
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Ic.heart, size: 13.u, color: AppColors.amber),
+              SizedBox(width: 5.u),
+              Expanded(child: Heading(context.l.persistTitle, size: 11)),
+              Pressable(
+                onTap: () => setState(() => _index = (_index + 1) % _count),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4.u, vertical: 2.u),
+                  child: Muted(context.l.persistNext, size: 9.5),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 6.u),
+          AnimatedSwitcher(
+            duration: Motion.medium,
+            child: Column(
+              key: ValueKey(_index),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [Body(lead, size: 10), SizedBox(height: 4.u), text],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -256,7 +316,7 @@ class NightReviewScreen extends ConsumerWidget {
             ],
           ),
         ),
-        if (!s.mulk) AppButton(context.l.openMulk, onTap: () => context.push('/mushaf?surah=67')),
+        if (!s.mulk) AppButton(context.l.openMulk, onTap: () => context.push('/mushaf?surah=67&visit=1')),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -292,10 +352,13 @@ class NightReviewScreen extends ConsumerWidget {
             ],
           ),
         ),
-        Text(
-          context.l.sleepDua,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontFamily: AppFonts.naskh, fontSize: 15.u, color: AppColors.nightInk),
+        Padding(
+          padding: EdgeInsets.only(top: 10.u),
+          child: Text(
+            context.l.sleepDua,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: AppFonts.naskh, fontSize: 15.u, height: 1.8, color: AppColors.nightInk),
+          ),
         ),
         Muted(context.l.sleepDuaRef, center: true),
       ],

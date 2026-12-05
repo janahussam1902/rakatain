@@ -179,10 +179,7 @@ class CirclesScreen extends ConsumerWidget {
       children: [
         Muted(memorial ? context.l.memorialIntro : context.l.circlesIntro, size: 10),
         if (circles.isLoading)
-          SizedBox(
-            height: 40.u,
-            child: const Center(child: CircularProgressIndicator()),
-          ),
+          const VerseLoader(),
         if (circles.hasValue && circles.value == null)
           InfoCard(color: AppColors.amberLight, child: Body(context.l.circlesNeedAccount, size: 10)),
         if (memorial) section(context.l.memorialTitle, true) else section(context.l.circlesTitle, false),
@@ -231,7 +228,7 @@ class CircleScreen extends ConsumerWidget {
         if (!context.mounted || choice == null) return;
         if (choice == 'read') {
           final start = ref.read(contentProvider).quran.juzStart(juz);
-          context.push('/mushaf?surah=${start.surah}&ayah=${start.ayah}');
+          context.push('/mushaf?surah=${start.surah}&ayah=${start.ayah}&visit=1');
         } else {
           await _act(context, ref, choice, juz);
         }
@@ -247,15 +244,12 @@ class CircleScreen extends ConsumerWidget {
       return AppScreen(
         title: context.l.circlesTitle,
         children: [
-          SizedBox(
-            height: 60.u,
-            child: const Center(child: CircularProgressIndicator()),
-          ),
+          const VerseLoader(),
         ],
       );
     }
     final colors = {
-      JuzState.free: (AppColors.card, AppColors.ink),
+      JuzState.free: (surfaceOf(context), inkOf(context)),
       JuzState.taken: (AppColors.sand, AppColors.sandText),
       JuzState.done: (AppColors.sage, AppColors.pine),
       JuzState.mine: (AppColors.amberLight, AppColors.amber),
@@ -327,7 +321,7 @@ class CircleScreen extends ConsumerWidget {
         ),
         Wrap(
           spacing: 6.u,
-          runSpacing: 3.u,
+          runSpacing: 6.u,
           alignment: WrapAlignment.center,
           children: [
             for (final (state, label) in [
@@ -363,7 +357,7 @@ class CircleScreen extends ConsumerWidget {
           if (c.owner)
             Wrap(
               spacing: 4.u,
-              runSpacing: 4.u,
+              runSpacing: 6.u,
               children: [
                 for (final k in challengeKeys)
                   Pill(

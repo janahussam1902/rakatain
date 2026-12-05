@@ -72,6 +72,7 @@ class SignupScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final offline = ref.watch(accountServiceProvider).status == AccountStatus.offline;
     return AppScreen(
       title: context.l.signupTitle,
       rafiq: false,
@@ -82,7 +83,7 @@ class SignupScreen extends ConsumerWidget {
           onTap: () => context.push('/signup/email'),
           child: Row(
             children: [
-              Icon(Ic.zap, size: 16.u, color: AppColors.amber),
+              FeatureArt(Ic.zap, size: 16),
               SizedBox(width: 8.u),
               Expanded(
                 child: Column(
@@ -100,7 +101,7 @@ class SignupScreen extends ConsumerWidget {
           },
           child: Row(
             children: [
-              Icon(Ic.clipboardList, size: 16.u, color: AppColors.pine),
+              FeatureArt(Ic.clipboardList, size: 16),
               SizedBox(width: 8.u),
               Expanded(
                 child: Column(
@@ -111,8 +112,7 @@ class SignupScreen extends ConsumerWidget {
             ],
           ),
         ),
-        Center(child: Muted(context.l.or)),
-        const SocialSignIn(),
+        if (!offline) ...[Center(child: Muted(context.l.or)), const SocialSignIn()],
         Muted(context.l.agreeTerms, size: 9, center: true),
       ],
     );
@@ -236,7 +236,7 @@ class _AudienceScreenState extends ConsumerState<AudienceScreen> {
         ),
         Wrap(
           spacing: 6.u,
-          runSpacing: 4.u,
+          runSpacing: 6.u,
           children: [
             Pill(context.l.genderMale, selected: _gender == 'm', onTap: () => setState(() => _gender = 'm')),
             Pill(

@@ -99,7 +99,7 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
         ),
         Wrap(
           spacing: 6.u,
-          runSpacing: 4.u,
+          runSpacing: 6.u,
           children: [
             Pill(
               context.l.boy,
@@ -118,7 +118,7 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
         SectionLabel(context.l.ageAsk),
         Wrap(
           spacing: 4.u,
-          runSpacing: 4.u,
+          runSpacing: 6.u,
           children: [
             for (var a = 3; a <= 12; a++)
               Pill('$a', size: 11, selected: _age == a, onTap: () => setState(() => _age = a)),
@@ -127,7 +127,7 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
         SectionLabel(context.l.lettersAsk),
         Wrap(
           spacing: 6.u,
-          runSpacing: 4.u,
+          runSpacing: 6.u,
           children: [
             Pill(context.l.yes, size: 11, selected: _letters, onTap: () => setState(() => _letters = true)),
             Pill(
@@ -141,7 +141,7 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
         SectionLabel(context.l.memorizedAsk),
         Wrap(
           spacing: 4.u,
-          runSpacing: 4.u,
+          runSpacing: 6.u,
           children: [
             for (final s in surahs)
               Pill(
@@ -226,7 +226,7 @@ class _AvatarScreenState extends ConsumerState<AvatarScreen> {
               Wrap(
                 alignment: WrapAlignment.center,
                 spacing: 6.u,
-                runSpacing: 4.u,
+                runSpacing: 6.u,
                 children: [
                   Pill(
                     context.l.boy,

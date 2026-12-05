@@ -125,7 +125,7 @@ class StrengthsScreen extends ConsumerWidget {
                   Text(
                     '«${h.text}»',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontFamily: AppFonts.naskh, fontSize: 11.u, height: 1.8, color: AppColors.ink),
+                    style: TextStyle(fontFamily: AppFonts.naskh, fontSize: 11.u, height: 1.8, color: inkOf(context)),
                   ),
                   RefLine(context.citation(h.sources, grade: h.grade)),
                 ],

@@ -80,7 +80,7 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
       footer: AppButton(context.l.keepGoing, onTap: _advance),
       children: [
         const Spacer(),
-        Center(child: Icon(Ic.heartHandshake, size: 30.u, color: AppColors.amber)),
+        Center(child: FeatureArt(Ic.heartHandshake, size: 30, breathe: true)),
         SizedBox(height: 10.u),
         if (lines.isNotEmpty) Reveal(child: Heading(lines.first, size: 15, center: true)),
         SizedBox(height: 8.u),

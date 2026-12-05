@@ -100,7 +100,7 @@ class MoreScreen extends ConsumerWidget {
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 9.u, vertical: 8.u),
             decoration: BoxDecoration(
-              color: AppColors.card,
+              color: surfaceOf(context),
               borderRadius: BorderRadius.circular(12.u),
               border: Border.all(color: AppColors.inputLine),
             ),
@@ -109,7 +109,7 @@ class MoreScreen extends ConsumerWidget {
                 Icon(Ic.search, size: 13.u, color: AppColors.muted),
                 SizedBox(width: 6.u),
                 Expanded(child: Muted(context.l.searchAllHint, size: 10)),
-                Icon(Ic.messageCircle, size: 13.u, color: AppColors.amber),
+                FeatureArt(Ic.messageCircle, size: 13),
               ],
             ),
           ),
@@ -141,7 +141,7 @@ class _GroupCardState extends State<_GroupCard> {
         children: [
           Row(
             children: [
-              Icon(g.icon, size: 15.u, color: AppColors.amber),
+              FeatureArt(g.icon, size: 15),
               SizedBox(width: 7.u),
               Expanded(
                 child: Column(
@@ -168,7 +168,7 @@ class _GroupCardState extends State<_GroupCard> {
                       padding: EdgeInsets.only(top: 6.u),
                       child: Wrap(
                         spacing: 4.u,
-                        runSpacing: 4.u,
+                        runSpacing: 6.u,
                         children: [for (final (label, onTap) in g.items) Pill(label, size: 10, onTap: onTap)],
                       ),
                     )
@@ -296,7 +296,7 @@ class SeerahScreen extends ConsumerWidget {
                 onTap: () async {
                   final e = events[at];
                   await ref.read(storeProvider).setSetting('seerah_at', '${at + 1}');
-                  if (context.mounted) context.push('/mushaf?surah=${e['s']}&ayah=${e['a']}');
+                  if (context.mounted) context.push('/mushaf?surah=${e['s']}&ayah=${e['a']}&visit=1');
                 },
               )
               : null,
@@ -394,7 +394,7 @@ class NewMuslimScreen extends StatelessWidget {
       (context.l.nmShahada, ''),
       (context.l.nmWudu, '/fiqh/0'),
       (context.l.nmPrayer, '/prayer/understand'),
-      (context.l.nmFatiha, '/mushaf?surah=1'),
+      (context.l.nmFatiha, '/mushaf?surah=1&visit=1'),
       (context.l.nmFast, '/fiqh/2'),
       (context.l.nmQuestions, '/ask'),
     ];
@@ -447,7 +447,7 @@ class ListenScreen extends ConsumerWidget {
           onTap: () => context.push('/recitations'),
           child: Row(
             children: [
-              Icon(Ic.headphones, size: 14.u, color: AppColors.amber),
+              FeatureArt(Ic.headphones, size: 14),
               SizedBox(width: 7.u),
               Expanded(
                 child: Column(
@@ -462,7 +462,7 @@ class ListenScreen extends ConsumerWidget {
           onTap: () => context.push('/reciters'),
           child: Row(
             children: [
-              Icon(Ic.car, size: 14.u, color: AppColors.amber),
+              FeatureArt(Ic.car, size: 14),
               SizedBox(width: 7.u),
               Expanded(
                 child: Column(
@@ -480,7 +480,7 @@ class ListenScreen extends ConsumerWidget {
           },
           child: Row(
             children: [
-              Icon(Ic.bookOpen, size: 14.u, color: AppColors.amber),
+              FeatureArt(Ic.bookOpen, size: 14),
               SizedBox(width: 7.u),
               Expanded(
                 child: Column(
@@ -556,7 +556,7 @@ class _ZakatScreenState extends ConsumerState<ZakatScreen> {
         ),
         Wrap(
           spacing: 4.u,
-          runSpacing: 4.u,
+          runSpacing: 6.u,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Padding(padding: EdgeInsetsDirectional.only(end: 2.u), child: Muted(context.l.karatLabel, size: 10)),

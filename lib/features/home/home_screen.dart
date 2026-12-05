@@ -9,6 +9,8 @@ import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/home/daypart_mode.dart';
+import 'package:rakatain/features/quran/quran_common.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
 import 'package:rakatain/features/tools/self_screens.dart';
 import 'package:rakatain/features/tools/widget_screen.dart';
@@ -61,7 +63,34 @@ class HomeScreen extends ConsumerWidget {
       showBar: false,
       children: [
         SizedBox(height: 4.u),
-        Heading(name == null ? greeting : context.l.greetNamed(greeting, name), size: 15),
+        Row(
+          children: [
+            Expanded(child: Heading(name == null ? greeting : context.l.greetNamed(greeting, name), size: 15)),
+            Pressable(
+              onTap: () => ref.read(storeProvider).setSetting('theme', isNight(context) ? 'light' : 'dark'),
+              semanticLabel: isNight(context) ? context.l.modeLight : context.l.modeDark,
+              child: Container(
+                width: 28.u,
+                height: 28.u,
+                decoration: BoxDecoration(
+                  color: surfaceOf(context),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: isNight(context) ? AppColors.nightLine : AppColors.line),
+                ),
+                child: AnimatedSwitcher(
+                  duration: Motion.medium,
+                  transitionBuilder: (child, a) => RotationTransition(turns: a, child: FadeTransition(opacity: a, child: child)),
+                  child: Icon(
+                    isNight(context) ? Ic.sunMedium : Ic.moon,
+                    key: ValueKey(isNight(context)),
+                    size: 13.u,
+                    color: isNight(context) ? AppColors.kidSun : AppColors.pine,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
         Muted(
           context.l.homeDate(
             weekdayName(context, now),
@@ -94,14 +123,14 @@ class HomeScreen extends ConsumerWidget {
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 9.u, vertical: 7.u),
             decoration: BoxDecoration(
-              color: AppColors.card,
+              color: surfaceOf(context),
               borderRadius: BorderRadius.circular(12.u),
-              border: Border.all(color: AppColors.line),
+              border: Border.all(color: isNight(context) ? AppColors.nightLine : AppColors.line),
             ),
             child: Row(
               children: [
-                Icon(Ic.sparkles, size: 13.u, color: AppColors.amber),
-                SizedBox(width: 6.u),
+                FeatureArt(Ic.sparkles, size: 13),
+                SizedBox(width: 8.u),
                 Expanded(child: Heading(context.l.sugToday, size: 10.5)),
                 BarIcon(Ic.search, label: context.l.searchAll, onTap: () => context.push('/search')),
               ],
@@ -141,7 +170,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 SizedBox(
                   width: 60.u,
-                  child: AppButton(context.l.start, onTap: () => context.push(step.route)),
+                  child: AppButton(context.l.start, onTap: () => step.route == '/mushaf' ? openWird(context, ref) : context.push(step.route)),
                 ),
               ],
             ),
@@ -158,7 +187,7 @@ class HomeScreen extends ConsumerWidget {
                 onTap: () => context.push('/mushaf'),
               ),
             ),
-            SizedBox(width: 6.u),
+            SizedBox(width: 8.u),
             Expanded(
               child: _Shortcut(
                 icon: Ic.sprout,
@@ -172,14 +201,23 @@ class HomeScreen extends ConsumerWidget {
         Row(
           children: [
             Expanded(
-              child: _Shortcut(
-                icon: Ic.moon,
-                title: context.l.sleepTitle,
-                sub: context.l.homeBeforeSleep,
-                onTap: () => context.push('/sleep'),
-              ),
+              child: switch (DaypartMode.of(daypartOf(now))) {
+                // The tile follows the clock: sleep at night, a lighter mode by day.
+                final mode? => _Shortcut(
+                  icon: mode.icon,
+                  title: mode.title(context),
+                  sub: mode.sub(context),
+                  onTap: () => context.push('/mode/${mode.part}'),
+                ),
+                null => _Shortcut(
+                  icon: Ic.moon,
+                  title: context.l.sleepTitle,
+                  sub: context.l.homeBeforeSleep,
+                  onTap: () => context.push('/sleep'),
+                ),
+              },
             ),
-            SizedBox(width: 6.u),
+            SizedBox(width: 8.u),
             Expanded(
               child: _Shortcut(
                 icon: Ic.heartHandshake,
@@ -288,8 +326,8 @@ class _Banner extends StatelessWidget {
         onTap: onTap,
         child: Row(
           children: [
-            Icon(icon, size: 14.u, color: AppColors.pine),
-            SizedBox(width: 6.u),
+            FeatureArt(icon, size: 14, color: AppColors.pine),
+            SizedBox(width: 8.u),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,7 +355,7 @@ class _Shortcut extends StatelessWidget {
     onTap: onTap,
     child: Row(
       children: [
-        Icon(icon, size: 15.u, color: AppColors.amber),
+        FeatureArt(icon, size: 15),
         SizedBox(width: 6.u),
         Expanded(
           child: Column(

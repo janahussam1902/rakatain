@@ -68,7 +68,7 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
               onTap: () => context.push('/mushaf?page=${position['page']}'),
               child: Row(
                 children: [
-                  Icon(Ic.bookOpenCheck, size: 15.u, color: AppColors.amber),
+                  FeatureArt(Ic.bookOpenCheck, size: 15),
                   SizedBox(width: 7.u),
                   Expanded(
                     child: Column(
@@ -114,7 +114,7 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
       Muted(context.l.searchCount(hits.length)),
       for (final h in hits)
         AppCard(
-          onTap: () => context.push('/mushaf?surah=${h.position.surah}&ayah=${h.position.ayah}'),
+          onTap: () => context.push('/mushaf?surah=${h.position.surah}&ayah=${h.position.ayah}&visit=1'),
           child: Column(
             children: [
               QuranText(h.text, size: 11),
@@ -227,7 +227,7 @@ class CollectionScreen extends ConsumerWidget {
           AppCard(
             onTap: () {
               final range = (item['range'] as List?)?.cast<int>();
-              context.push('/mushaf?surah=${item['surah']}${range == null ? '' : '&ayah=${range[0]}'}');
+              context.push('/mushaf?surah=${item['surah']}${range == null ? '' : '&ayah=${range[0]}'}&visit=1');
             },
             child: Row(
               children: [

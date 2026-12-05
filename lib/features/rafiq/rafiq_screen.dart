@@ -468,7 +468,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                       padding: EdgeInsets.only(bottom: 6.u),
                       child: Reveal(child: _MessageView(m)),
                     ),
-                  if (_thinking) Padding(padding: EdgeInsets.all(6.u), child: Muted(context.l.thinking)),
+                  if (_thinking) VerseLoader(height: 100.u),
                 ],
               ),
             ),
@@ -589,7 +589,7 @@ class _MessageView extends StatelessWidget {
             padding: EdgeInsets.only(top: 4.u),
             child: Wrap(
               spacing: 4.u,
-              runSpacing: 4.u,
+              runSpacing: 6.u,
               children: [
                 for (final a in message.actions) Pill(a.label, selected: true, size: 10, onTap: () => a.run()),
               ],

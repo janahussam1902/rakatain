@@ -78,7 +78,7 @@ class _VerseForYouScreenState extends ConsumerState<VerseForYouScreen> {
                     onTap: () => context.push('/verse/${t.key}'),
                     child: Row(
                       children: [
-                        Icon(topicIcons[t.icon] ?? Ic.sparkles, size: 13.u, color: AppColors.amber),
+                        FeatureArt(topicIcons[t.icon] ?? Ic.sparkles, size: 13),
                         SizedBox(width: 5.u),
                         Expanded(child: Heading(t.title, size: 10.5)),
                       ],
@@ -226,7 +226,7 @@ class _VerseShareScreenState extends ConsumerState<VerseShareScreen> {
           AppButton(
             context.l.openInMushaf,
             tone: ButtonTone.text,
-            onTap: () => context.push('/mushaf?page=${quran.pageOf(v.surah, v.ayah)}'),
+            onTap: () => context.push('/mushaf?page=${quran.pageOf(v.surah, v.ayah)}&visit=1'),
           ),
         ];
       },

@@ -53,7 +53,7 @@ class QuranText extends StatelessWidget {
       fontFamily: AppFonts.quran,
       height: 2.05,
       fontSize: size.u,
-      color: color ?? (isNight(context) ? AppColors.nightInk : AppColors.pine),
+      color: color ?? (isNight(context) ? AppColors.nightInk : AppColors.ink),
     ),
   );
 }
@@ -124,7 +124,7 @@ class HadithCard extends ConsumerWidget {
             fontFamily: AppFonts.naskh,
             fontSize: size.u,
             height: 1.8,
-            color: isNight(context) ? AppColors.nightInk : AppColors.pine,
+            color: isNight(context) ? AppColors.nightInk : AppColors.ink,
           ),
         ),
         RefLine(context.citation(h.sources, grade: h.grade)),

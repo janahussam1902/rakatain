@@ -3,6 +3,8 @@ import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/app/router.dart';
 import 'package:rakatain/core/ui/ui.dart';
 
+const double _columnWidth = 430;
+
 class RakatainApp extends ConsumerWidget {
   const RakatainApp({required this.startLocation, super.key});
 
@@ -27,12 +29,29 @@ class RakatainApp extends ConsumerWidget {
       themeMode: prefs.themeMode,
       routerConfig: router,
       builder: (context, child) {
-        UiScale.update(MediaQuery.sizeOf(context));
         final media = MediaQuery.of(context);
+        // On a laptop or tablet browser the app keeps a phone-width column
+        // instead of stretching every card across the screen.
+        final wide = media.size.width > _columnWidth + 40;
+        final size = wide ? Size(_columnWidth, media.size.height) : media.size;
+        UiScale.update(size);
         final system = media.textScaler.scale(1).clamp(1.0, 1.3);
-        return MediaQuery(
-          data: media.copyWith(textScaler: TextScaler.linear(system * prefs.fontScale)),
+        final app = MediaQuery(
+          data: media.copyWith(size: size, textScaler: TextScaler.linear(system * prefs.fontScale)),
           child: child!,
+        );
+        if (!wide) return app;
+        return ColoredBox(
+          color: Theme.of(context).brightness == Brightness.dark ? AppColors.night : AppColors.sand,
+          child: Center(
+            child: Container(
+              width: _columnWidth,
+              decoration: const BoxDecoration(
+                boxShadow: [BoxShadow(color: AppColors.phoneShadow, blurRadius: 24)],
+              ),
+              child: ClipRect(child: app),
+            ),
+          ),
         );
       },
     );

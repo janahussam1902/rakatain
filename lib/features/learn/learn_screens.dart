@@ -149,7 +149,7 @@ class FiqhScreen extends ConsumerWidget {
           onTap: () => context.push('/ask'),
           child: Row(
             children: [
-              Icon(Ic.phone, size: 13.u, color: AppColors.amber),
+              FeatureArt(Ic.phone, size: 13),
               SizedBox(width: 6.u),
               Expanded(child: Heading(context.l.personalQuestion, size: 10)),
             ],

@@ -242,7 +242,7 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
           SectionLabel(option.unit == 'pages' ? context.l.habitPagesDaily : context.l.habitCountDaily),
           Wrap(
             spacing: 4.u,
-            runSpacing: 4.u,
+            runSpacing: 6.u,
             children: [
               for (final t in option.targets)
                 Pill(toArabicDigits(t), selected: _target == t, onTap: () => setState(() => _target = t)),
@@ -252,6 +252,7 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
         SectionLabel(context.l.habitLength),
         Wrap(
           spacing: 4.u,
+          runSpacing: 5.u,
           children: [
             for (final d in _lengths)
               Pill(context.l.habitDays(d), selected: _days == d, onTap: () => setState(() => _days = d)),
@@ -491,7 +492,7 @@ class _DayChoice extends StatelessWidget {
       duration: Motion.medium,
       padding: EdgeInsets.symmetric(vertical: 10.u),
       decoration: BoxDecoration(
-        color: selected ? color : AppColors.card,
+        color: selected ? color : surfaceOf(context),
         borderRadius: BorderRadius.circular(12.u),
         border: Border.all(color: selected ? color : AppColors.line),
       ),
@@ -501,7 +502,7 @@ class _DayChoice extends StatelessWidget {
           SizedBox(height: 3.u),
           Text(
             label,
-            style: TextStyle(fontSize: 10.u, color: selected ? Colors.white : AppColors.ink),
+            style: TextStyle(fontSize: 10.u, color: selected ? Colors.white : inkOf(context)),
           ),
         ],
       ),
@@ -519,7 +520,7 @@ class NightMessageScreen extends ConsumerWidget {
       night: true,
       rafiq: false,
       title: context.l.beforeSleep,
-      footer: AppButton(context.l.readTogether, onTap: () => context.push('/mushaf?surah=67')),
+      footer: AppButton(context.l.readTogether, onTap: () => context.push('/mushaf?surah=67&visit=1')),
       children: [
         SizedBox(height: 8.u),
         Text(

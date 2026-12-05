@@ -30,6 +30,7 @@ abstract final class Ic {
   static const circleHelp = IconData(0xe082, fontFamily: _font);
   static const clipboardList = IconData(0xe086, fontFamily: _font);
   static const clock = IconData(0xe087, fontFamily: _font);
+  static const coffee = IconData(0xe096, fontFamily: _font);
   static const compass = IconData(0xe09b, fontFamily: _font);
   static const feather = IconData(0xe0be, fontFamily: _font);
   static const flag = IconData(0xe0d1, fontFamily: _font);
@@ -77,8 +78,10 @@ abstract final class Ic {
   static const square = IconData(0xe167, fontFamily: _font);
   static const star = IconData(0xe176, fontFamily: _font);
   static const stickyNote = IconData(0xe303, fontFamily: _font);
+  static const sun = IconData(0xe178, fontFamily: _font);
   static const sunMedium = IconData(0xe2b1, fontFamily: _font);
   static const sunrise = IconData(0xe179, fontFamily: _font);
+  static const sunset = IconData(0xe17a, fontFamily: _font);
   static const timer = IconData(0xe1e0, fontFamily: _font);
   static const trendingUp = IconData(0xe191, fontFamily: _font);
   static const triangleAlert = IconData(0xe193, fontFamily: _font);

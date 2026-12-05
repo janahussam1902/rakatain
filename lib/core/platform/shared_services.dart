@@ -13,7 +13,12 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 class DeviceAudioService implements AudioService {
   DeviceAudioService() {
-    _player.playerStateStream.listen((_) => _emit());
+    _player.playerStateStream.listen((state) {
+      if (kIsWeb && state.processingState == ProcessingState.completed && _webIndex < _webQueue.length - 1) {
+        unawaited(_jump(_webIndex + 1));
+      }
+      _emit();
+    });
     _player.positionStream.listen((_) => _emit());
     _player.currentIndexStream.listen((_) => _emit());
     _player.sequenceStateStream.listen((_) => _emit());
@@ -31,15 +36,38 @@ class DeviceAudioService implements AudioService {
   bool _error = false;
   Timer? _sleep;
 
+  // Browsers do not reliably advance a playlist on their own (Safari stops
+  // after the first file), so on the web the queue is walked one file at a time.
+  List<AudioSource> _webQueue = const [];
+  int _webIndex = 0;
+
+  Future<void> _jump(int index) async {
+    if (index < 0 || index >= _webQueue.length) return;
+    _webIndex = index;
+    _emit();
+    try {
+      await _player.setAudioSource(_webQueue[index], preload: false);
+      unawaited(_player.play());
+    } on PlayerInterruptedException {
+      // Replaced by a newer request.
+    } on Exception {
+      _error = true;
+      _emit();
+    }
+  }
+
   void _emit() {
     final state = _player.playerState;
-    final media = _player.sequenceState.currentSource?.tag;
+    final media =
+        kIsWeb
+            ? (_webQueue.isEmpty ? null : (_webQueue[_webIndex] as UriAudioSource).tag)
+            : _player.sequenceState.currentSource?.tag;
     final item = media is MediaItem ? media : null;
     _status.add(
       AudioStatus(
         playing: state.playing && state.processingState != ProcessingState.completed,
         loading: state.processingState == ProcessingState.loading || state.processingState == ProcessingState.buffering,
-        index: _player.currentIndex,
+        index: kIsWeb ? _webIndex : _player.currentIndex,
         position: _player.position,
         duration: _player.duration,
         error: _error,
@@ -54,6 +82,7 @@ class DeviceAudioService implements AudioService {
 
   @override
   Future<void> setQueue(List<AudioQueueItem> items, {int start = 0, int repeatEach = 1}) async {
+    if (items.isEmpty) return;
     _error = false;
     final sources = <AudioSource>[
       for (final item in items)
@@ -63,10 +92,19 @@ class DeviceAudioService implements AudioService {
             tag: MediaItem(id: '${item.tag ?? item.url}#$i', title: item.title, artist: item.subtitle),
           ),
     ];
+    if (kIsWeb) {
+      _webQueue = sources;
+      _webIndex = start.clamp(0, sources.length - 1);
+      _emit();
+    }
     try {
       // Safari only fetches media after a play() call, so a preload there can
       // stall until the user presses play and the previous queue keeps sounding.
-      await _player.setAudioSources(sources, initialIndex: start, preload: !kIsWeb);
+      if (kIsWeb) {
+        await _player.setAudioSource(sources[_webIndex], preload: false);
+      } else {
+        await _player.setAudioSources(sources, initialIndex: start);
+      }
     } on PlayerInterruptedException {
       // A newer queue replaced this one before it finished loading.
     } on Exception {
@@ -79,14 +117,22 @@ class DeviceAudioService implements AudioService {
   @override
   Future<void> playFile(String path) async {
     final tag = MediaItem(id: path, title: p.basename(path));
-    await _player.setAudioSource(
-      kIsWeb ? AudioSource.uri(Uri.parse(path), tag: tag) : AudioSource.file(path, tag: tag),
-    );
+    final source = kIsWeb ? AudioSource.uri(Uri.parse(path), tag: tag) : AudioSource.file(path, tag: tag);
+    if (kIsWeb) {
+      _webQueue = [source];
+      _webIndex = 0;
+    }
+    await _player.setAudioSource(source);
     await _player.play();
   }
 
   @override
   Future<void> play() async {
+    if (_player.processingState == ProcessingState.completed) {
+      // Pressing play after the end starts the queue again from the top.
+      if (kIsWeb) return _jump(0);
+      await _player.seek(Duration.zero, index: 0);
+    }
     unawaited(_player.play());
   }
 
@@ -97,10 +143,10 @@ class DeviceAudioService implements AudioService {
   Future<void> stop() => _player.stop();
 
   @override
-  Future<void> next() => _player.seekToNext();
+  Future<void> next() => kIsWeb ? _jump(_webIndex + 1) : _player.seekToNext();
 
   @override
-  Future<void> previous() => _player.seekToPrevious();
+  Future<void> previous() => kIsWeb ? _jump(_webIndex - 1) : _player.seekToPrevious();
 
   @override
   Future<void> setSpeed(double speed) => _player.setSpeed(speed);

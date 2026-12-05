@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppColors {
-  static const background = Color(0xFFFBF6EC);
+  static const background = Color(0xFFFAF6EE);
   static const card = Color(0xFFFFFDF8);
-  static const ink = Color(0xFF2B2A25);
-  static const muted = Color(0xFF766F60);
-  static const line = Color(0xFFE8DFCE);
+  static const ink = Color(0xFF2E2720);
+  static const muted = Color(0xFF7C705F);
+  static const line = Color(0xFFE9DFCD);
   static const pine = Color(0xFF22564C);
   static const pineLight = Color(0xFF2F6F62);
   static const sage = Color(0xFFDFEAE1);
-  static const amber = Color(0xFFB97A2D);
+  static const amber = Color(0xFFA0743F);
   static const amberLight = Color(0xFFF6E7CC);
-  static const sand = Color(0xFFF3E8D3);
+  static const gold = Color(0xFFA9844F);
+  static const goldLight = Color(0xFFD9BE8C);
+  static const goldSoft = Color(0xFFF3EADB);
+  static const reciting = Color(0xFFFBE49A);
+  static const recitingNight = Color(0x66C9A227);
+  static const sand = Color(0xFFF2E9D8);
   static const sandText = Color(0xFF6E5A33);
   static const clay = Color(0xFFAD5C43);
   static const clayLight = Color(0xFFF6E1D8);

@@ -9,3 +9,5 @@ export 'package:rakatain/core/ui/islamic_text.dart';
 export 'package:rakatain/core/ui/motion.dart';
 export 'package:rakatain/core/ui/screen.dart';
 export 'package:rakatain/l10n/l10n.dart';
+export 'package:rakatain/core/ui/verse_loader.dart';
+export 'package:rakatain/core/ui/feature_art.dart';
