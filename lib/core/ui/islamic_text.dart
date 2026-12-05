@@ -52,6 +52,9 @@ class QuranText extends StatelessWidget {
     style: TextStyle(
       fontFamily: AppFonts.quran,
       height: 2.05,
+      // Split the tall line box evenly so marks above and below the first and
+      // last lines never crowd the edges or the reference under them.
+      leadingDistribution: TextLeadingDistribution.even,
       fontSize: size.u,
       color: color ?? (isNight(context) ? AppColors.nightInk : AppColors.ink),
     ),
@@ -65,7 +68,7 @@ class RefLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Padding(padding: EdgeInsets.only(top: 3.u), child: Muted(text, size: 8.8, center: true));
+      Padding(padding: EdgeInsets.only(top: 7.u), child: Muted(text, size: 8.8, center: true));
 }
 
 /// Verse card. Text always comes from the bundled mushaf, addressed by surah
