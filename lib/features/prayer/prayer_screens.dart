@@ -145,7 +145,7 @@ class WorshipScreen extends ConsumerWidget {
                 padding: EdgeInsets.symmetric(horizontal: 7.u),
                 child: Row(
                   children: [
-                    FeatureArt(icon, size: 13),
+                    FeatureArt(icon, size: 12),
                     SizedBox(width: 5.u),
                     Expanded(
                       child: Text(

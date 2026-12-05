@@ -328,7 +328,7 @@ class ExcusedScreen extends ConsumerWidget {
                 onTap: () => context.push(route),
                 child: Row(
                   children: [
-                    FeatureArt(icon, size: 13),
+                    FeatureArt(icon, size: 12),
                     SizedBox(width: 5.u),
                     Expanded(child: Heading(label, size: 10)),
                   ],

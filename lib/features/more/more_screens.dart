@@ -109,7 +109,7 @@ class MoreScreen extends ConsumerWidget {
                 Icon(Ic.search, size: 13.u, color: AppColors.muted),
                 SizedBox(width: 6.u),
                 Expanded(child: Muted(context.l.searchAllHint, size: 10)),
-                FeatureArt(Ic.messageCircle, size: 13),
+                FeatureArt(Ic.messageCircle, size: 12),
               ],
             ),
           ),
@@ -141,7 +141,7 @@ class _GroupCardState extends State<_GroupCard> {
         children: [
           Row(
             children: [
-              FeatureArt(g.icon, size: 15),
+              FeatureArt(g.icon, size: 12),
               SizedBox(width: 7.u),
               Expanded(
                 child: Column(
@@ -447,7 +447,7 @@ class ListenScreen extends ConsumerWidget {
           onTap: () => context.push('/recitations'),
           child: Row(
             children: [
-              FeatureArt(Ic.headphones, size: 14),
+              FeatureArt(Ic.headphones, size: 12),
               SizedBox(width: 7.u),
               Expanded(
                 child: Column(
@@ -462,7 +462,7 @@ class ListenScreen extends ConsumerWidget {
           onTap: () => context.push('/reciters'),
           child: Row(
             children: [
-              FeatureArt(Ic.car, size: 14),
+              FeatureArt(Ic.car, size: 12),
               SizedBox(width: 7.u),
               Expanded(
                 child: Column(
@@ -480,7 +480,7 @@ class ListenScreen extends ConsumerWidget {
           },
           child: Row(
             children: [
-              FeatureArt(Ic.bookOpen, size: 14),
+              FeatureArt(Ic.bookOpen, size: 12),
               SizedBox(width: 7.u),
               Expanded(
                 child: Column(

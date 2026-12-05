@@ -65,7 +65,7 @@ class TestHomeScreen extends ConsumerWidget {
 
   Widget _row(IconData icon, String title, String sub) => Row(
     children: [
-      FeatureArt(icon, size: 15),
+      FeatureArt(icon, size: 12),
       SizedBox(width: 7.u),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Heading(title), Muted(sub)]),

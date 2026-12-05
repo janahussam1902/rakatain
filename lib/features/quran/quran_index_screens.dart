@@ -68,7 +68,7 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
               onTap: () => context.push('/mushaf?page=${position['page']}'),
               child: Row(
                 children: [
-                  FeatureArt(Ic.bookOpenCheck, size: 15),
+                  FeatureArt(Ic.bookOpenCheck, size: 12),
                   SizedBox(width: 7.u),
                   Expanded(
                     child: Column(

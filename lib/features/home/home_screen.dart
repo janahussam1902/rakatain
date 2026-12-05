@@ -129,7 +129,7 @@ class HomeScreen extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                FeatureArt(Ic.sparkles, size: 13),
+                FeatureArt(Ic.sparkles, size: 12),
                 SizedBox(width: 8.u),
                 Expanded(child: Heading(context.l.sugToday, size: 10.5)),
                 BarIcon(Ic.search, label: context.l.searchAll, onTap: () => context.push('/search')),
@@ -177,7 +177,9 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
         if (intakeDue) Reveal(index: 1, child: _IntakeCard()),
-        Row(
+        IntrinsicHeight(
+          child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: _Shortcut(
@@ -197,8 +199,11 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
           ],
+          ),
         ),
-        Row(
+        IntrinsicHeight(
+          child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: switch (DaypartMode.of(daypartOf(now))) {
@@ -227,6 +232,7 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
           ],
+          ),
         ),
         Pressable(
           onTap: () => context.push('/progress'),
@@ -326,7 +332,7 @@ class _Banner extends StatelessWidget {
         onTap: onTap,
         child: Row(
           children: [
-            FeatureArt(icon, size: 14, color: AppColors.pine),
+            FeatureArt(icon, size: 12, color: AppColors.pine),
             SizedBox(width: 8.u),
             Expanded(
               child: Column(
@@ -355,12 +361,21 @@ class _Shortcut extends StatelessWidget {
     onTap: onTap,
     child: Row(
       children: [
-        FeatureArt(icon, size: 15),
+        FeatureArt(icon, size: 12),
         SizedBox(width: 6.u),
         Expanded(
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [Heading(title, size: 10.5), Muted(sub, size: 9)],
+            children: [
+              // One line each, so every tile in the grid keeps the same shape.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Heading(title, size: 10.5),
+              ),
+              Muted(sub, size: 9),
+            ],
           ),
         ),
       ],

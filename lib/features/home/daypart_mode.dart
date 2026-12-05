@@ -117,7 +117,7 @@ class DaypartModeScreen extends ConsumerWidget {
             onTap: onTap,
             child: Row(
               children: [
-                FeatureArt(icon, size: 16),
+                FeatureArt(icon, size: 12),
                 SizedBox(width: 8.u),
                 Expanded(child: Heading(label, size: 11)),
                 Icon(Ic.chevronLeft, size: 13.u, color: isNight(context) ? AppColors.nightMuted : AppColors.muted),

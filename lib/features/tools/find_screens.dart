@@ -57,7 +57,7 @@ class _AppSearchScreenState extends ConsumerState<AppSearchScreen> {
             onTap: () => context.push('/rafiq'),
             child: Row(
               children: [
-                FeatureArt(Ic.messageCircle, size: 14),
+                FeatureArt(Ic.messageCircle, size: 12),
                 SizedBox(width: 6.u),
                 Expanded(child: Body(context.l.askRafiqWhere, size: 10.2)),
               ],
@@ -297,7 +297,7 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
           AppCard(
             child: Row(
               children: [
-                FeatureArt(Ic.moonStar, size: 13),
+                FeatureArt(Ic.moonStar, size: 12),
                 SizedBox(width: 6.u),
                 Expanded(child: Heading(context.ayahLabel(s, a, b == a ? null : b), size: 10.5)),
                 Muted(quran.surah(s).name, size: 9),

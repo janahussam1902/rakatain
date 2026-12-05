@@ -78,7 +78,7 @@ class _VerseForYouScreenState extends ConsumerState<VerseForYouScreen> {
                     onTap: () => context.push('/verse/${t.key}'),
                     child: Row(
                       children: [
-                        FeatureArt(topicIcons[t.icon] ?? Ic.sparkles, size: 13),
+                        FeatureArt(topicIcons[t.icon] ?? Ic.sparkles, size: 12),
                         SizedBox(width: 5.u),
                         Expanded(child: Heading(t.title, size: 10.5)),
                       ],

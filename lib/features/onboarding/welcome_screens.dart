@@ -83,7 +83,7 @@ class SignupScreen extends ConsumerWidget {
           onTap: () => context.push('/signup/email'),
           child: Row(
             children: [
-              FeatureArt(Ic.zap, size: 16),
+              FeatureArt(Ic.zap, size: 12),
               SizedBox(width: 8.u),
               Expanded(
                 child: Column(
@@ -101,7 +101,7 @@ class SignupScreen extends ConsumerWidget {
           },
           child: Row(
             children: [
-              FeatureArt(Ic.clipboardList, size: 16),
+              FeatureArt(Ic.clipboardList, size: 12),
               SizedBox(width: 8.u),
               Expanded(
                 child: Column(

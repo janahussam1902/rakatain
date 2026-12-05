@@ -52,7 +52,7 @@ class _RecitationsScreenState extends ConsumerState<RecitationsScreen> {
                 onTap: () => context.push('/recitations/${r.id}'),
                 child: Row(
                   children: [
-                    FeatureArt(Ic.headphones, size: 13),
+                    FeatureArt(Ic.headphones, size: 12),
                     SizedBox(width: 6.u),
                     Expanded(
                       child: Column(
