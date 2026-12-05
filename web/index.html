@@ -30,7 +30,7 @@
     #splash.done { opacity: 0; pointer-events: none; }
     #splash img { width: 84px; height: 84px; border-radius: 22px; }
     #splash p {
-      margin: 0; padding: 0 32px; text-align: center; color: #2E2720;
+      margin: 0; padding: 0 32px; text-align: center; color: #2E2720; transition: opacity .3s ease;
       font: 22px/1.9 "Amiri", "Geeza Pro", "Noto Naskh Arabic", "Traditional Arabic", serif;
     }
     #splash small { color: #766F60; font: 13px system-ui, sans-serif; }
@@ -46,11 +46,34 @@
 <body>
   <div id="splash" role="status" aria-label="جاري التحميل">
     <img src="icons/Icon-192.png" alt="">
-    <p>أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ</p>
-    <small>الرعد ٢٨</small>
+    <p id="verse">أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ</p>
+    <small id="ref">الرعد ٢٨</small>
     <div class="bar"><i></i></div>
   </div>
   <script>
+    (function () {
+      var verses = [
+        ['أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ', 'الرعد ٢٨'],
+        ['فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا', 'الشرح ٥'],
+        ['وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ', 'الضحى ٥'],
+        ['فَٱذْكُرُونِي أَذْكُرْكُمْ', 'البقرة ١٥٢'],
+        ['وَقُل رَّبِّ زِدْنِي عِلْمًا', 'طه ١١٤']
+      ];
+      var verse = document.getElementById('verse');
+      var ref = document.getElementById('ref');
+      var i = Math.floor(Math.random() * verses.length);
+      function show() {
+        verse.textContent = verses[i][0];
+        ref.textContent = verses[i][1];
+      }
+      show();
+      var timer = setInterval(function () {
+        i = (i + 1) % verses.length;
+        verse.style.opacity = 0;
+        setTimeout(function () { show(); verse.style.opacity = 1; }, 300);
+      }, 4000);
+      window.addEventListener('flutter-first-frame', function () { clearInterval(timer); });
+    })();
     window.addEventListener('flutter-first-frame', function () {
       var splash = document.getElementById('splash');
       if (!splash) return;

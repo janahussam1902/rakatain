@@ -634,8 +634,8 @@ class _ListeningBarState extends ConsumerState<_ListeningBar> {
         final surah = parts?.length == 2 ? int.tryParse(parts![0]) : null;
         final ayah = parts?.length == 2 ? int.tryParse(parts![1]) : null;
         final active = status != null && (status.playing || status.loading || status.position > Duration.zero);
-        final closed = _closed == status?.tag && !status!.playing;
-        if (surah == null || ayah == null || !active || closed) return const SizedBox.shrink();
+        if (status == null || surah == null || ayah == null || !active) return const SizedBox.shrink();
+        if (_closed == status.tag && !status.playing) return const SizedBox.shrink();
         return Padding(
           padding: EdgeInsets.fromLTRB(11.u, 3.u, 11.u, 0),
           child: AppCard(
