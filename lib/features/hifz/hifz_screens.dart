@@ -92,11 +92,13 @@ class HifzSummaryScreen extends ConsumerWidget {
           for (var n = 114; n >= 1; n--)
             Padding(
               padding: EdgeInsets.only(bottom: 4.u),
-              child: OptionTile(
-                quran.surah(n).name,
-                sub: context.l.ayahCount(quran.surah(n).count),
-                trailing: const SizedBox.shrink(),
-                onTap: () => Navigator.pop(context, n),
+              child: Reveal(
+                child: OptionTile(
+                  quran.surah(n).name,
+                  sub: context.l.ayahCount(quran.surah(n).count),
+                  trailing: const SizedBox.shrink(),
+                  onTap: () => Navigator.pop(context, n),
+                ),
               ),
             ),
         ],
@@ -152,7 +154,7 @@ class HifzPlanScreen extends ConsumerWidget {
                   SizedBox(width: 6.u),
                   Text(
                     '${(ratio * 100).round()}%',
-                    style: TextStyle(fontSize: 11.u, fontWeight: FontWeight.w700, color: AppColors.pine),
+                    style: TextStyle(fontSize: 11.u, fontWeight: FontWeight.w700, color: context.tone.pineText),
                   ),
                 ],
               ),
@@ -286,7 +288,7 @@ class _HifzAyahScreenState extends ConsumerState<HifzAyahScreen> {
               AnimatedCrossFade(
                 duration: Motion.medium,
                 crossFadeState: _revealed ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-                firstChild: Center(child: Container(height: 2, width: 80.u, color: AppColors.line)),
+                firstChild: Center(child: Container(height: 2, width: 80.u, color: context.tone.line)),
                 secondChild: Center(child: QuranText(tail.isEmpty ? head : tail, size: 15)),
               ),
             ],
@@ -496,7 +498,7 @@ class PrayerSurahWeekScreen extends ConsumerWidget {
                       Icon(
                         d < day ? Ic.circleCheck : (d == day ? Ic.circleDot : Ic.circle),
                         size: 11.u,
-                        color: d <= day ? AppColors.pine : AppColors.outline,
+                        color: d <= day ? context.tone.pine : context.tone.outline,
                       ),
                       SizedBox(width: 6.u),
                       SizedBox(

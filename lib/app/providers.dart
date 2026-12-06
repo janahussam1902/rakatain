@@ -23,6 +23,7 @@ final speechServiceProvider = Provider<SpeechService>((ref) => throw Unimplement
 final voiceServiceProvider = Provider<VoiceService>((ref) => throw UnimplementedError());
 final recorderServiceProvider = Provider<RecorderService>((ref) => throw UnimplementedError());
 final externalServiceProvider = Provider<ExternalService>((ref) => throw UnimplementedError());
+final offlineStoreProvider = Provider<OfflineStore>((ref) => throw UnimplementedError());
 final accountServiceProvider = Provider<AccountService>((ref) => throw UnimplementedError());
 final syncServiceProvider = Provider<SyncService>((ref) => throw UnimplementedError());
 

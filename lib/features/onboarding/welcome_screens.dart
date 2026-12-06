@@ -22,11 +22,11 @@ class LogoMark extends StatelessWidget {
   );
 }
 
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -35,7 +35,7 @@ class WelcomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(),
-              Reveal(child: Center(child: QuranText(context.l.basmala, size: 13))),
+              Reveal(child: Center(child: QuranText(ref.watch(contentProvider).quran.ayah(1, 1), size: 13))),
               SizedBox(height: 14.u),
               const Reveal(index: 1, child: Center(child: LogoMark(size: 84))),
               SizedBox(height: 12.u),
@@ -46,7 +46,7 @@ class WelcomeScreen extends StatelessWidget {
                 child: Text(
                   context.l.tagline,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12.u, fontWeight: FontWeight.w600, color: AppColors.amber),
+                  style: TextStyle(fontSize: 12.u, fontWeight: FontWeight.w600, color: context.tone.amber),
                 ),
               ),
               SizedBox(height: 8.u),

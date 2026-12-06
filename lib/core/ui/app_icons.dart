@@ -9,12 +9,12 @@ abstract final class Ic {
   static const bell = IconData(0xe059, fontFamily: _font);
   static const bellRing = IconData(0xe224, fontFamily: _font);
   static const bookHeart = IconData(0xe548, fontFamily: _font);
+  static const bookmark = IconData(0xe060, fontFamily: _font);
+  static const bookmarkCheck = IconData(0xe51f, fontFamily: _font);
   static const bookMarked = IconData(0xe3f1, fontFamily: _font);
   static const bookOpen = IconData(0xe05f, fontFamily: _font);
   static const bookOpenCheck = IconData(0xe381, fontFamily: _font);
   static const bookText = IconData(0xe54b, fontFamily: _font);
-  static const bookmark = IconData(0xe060, fontFamily: _font);
-  static const bookmarkCheck = IconData(0xe51f, fontFamily: _font);
   static const brain = IconData(0xe3c6, fontFamily: _font);
   static const calendarCheck = IconData(0xe2b7, fontFamily: _font);
   static const calendarDays = IconData(0xe2b9, fontFamily: _font);
@@ -32,6 +32,9 @@ abstract final class Ic {
   static const clock = IconData(0xe087, fontFamily: _font);
   static const coffee = IconData(0xe096, fontFamily: _font);
   static const compass = IconData(0xe09b, fontFamily: _font);
+  static const download = IconData(0xe0b2, fontFamily: _font);
+  static const eye = IconData(0xe0ba, fontFamily: _font);
+  static const eyeOff = IconData(0xe0bb, fontFamily: _font);
   static const feather = IconData(0xe0be, fontFamily: _font);
   static const flag = IconData(0xe0d1, fontFamily: _font);
   static const gauge = IconData(0xe1bf, fontFamily: _font);
@@ -83,6 +86,7 @@ abstract final class Ic {
   static const sunrise = IconData(0xe179, fontFamily: _font);
   static const sunset = IconData(0xe17a, fontFamily: _font);
   static const timer = IconData(0xe1e0, fontFamily: _font);
+  static const trash = IconData(0xe18e, fontFamily: _font);
   static const trendingUp = IconData(0xe191, fontFamily: _font);
   static const triangleAlert = IconData(0xe193, fontFamily: _font);
   static const typeOutline = IconData(0xe602, fontFamily: _font);
@@ -91,6 +95,7 @@ abstract final class Ic {
   static const users = IconData(0xe1a4, fontFamily: _font);
   static const usersRound = IconData(0xe46e, fontFamily: _font);
   static const volume2 = IconData(0xe1ab, fontFamily: _font);
+  static const wifiOff = IconData(0xe1af, fontFamily: _font);
   static const x = IconData(0xe1b2, fontFamily: _font);
   static const zap = IconData(0xe1b4, fontFamily: _font);
 }

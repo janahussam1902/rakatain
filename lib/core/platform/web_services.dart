@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:js_interop';
 import 'dart:typed_data';
 
 import 'package:geolocator/geolocator.dart';
+import 'package:rakatain/core/content/quran_data.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:record/record.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:web/web.dart' as web;
 
 // Browser versions of the device services. Anything a web page cannot do on
 // its own, such as scheduling a notification while closed or ringing an
@@ -102,7 +105,7 @@ class WebExternalService implements ExternalService {
 
   @override
   Future<void> share(String text) async {
-    await SharePlus.instance.share(ShareParams(text: text));
+    await SharePlus.instance.share(ShareParams(text: forSystemFont(text)));
   }
 
   @override
@@ -132,4 +135,85 @@ class WebExternalService implements ExternalService {
   Future<void> writeBytes(String path, List<int> bytes) async {
     _files[path] = List.of(bytes);
   }
+}
+
+/// The browser keeps the app and the recordings in Cache Storage; `sw.js`
+/// answers from it when the network is gone, so playback needs no rewriting.
+class WebOfflineStore implements OfflineStore {
+  static const _app = 'rakatain-shell';
+  static const _audio = 'rakatain-verse-audio';
+
+  Future<web.Cache> _open(String name) => web.window.caches.open(name).toDart;
+
+  String _absolute(String path) => web.URL(path, web.document.baseURI).href;
+
+  /// Asks the browser not to clear saved copies when space runs low.
+  void _keep() => unawaited(web.window.navigator.storage.persist().toDart);
+
+  @override
+  bool get appNeedsSaving => true;
+
+  @override
+  Future<bool> appSaved() async {
+    if (!(await web.window.caches.has(_app).toDart).toDart) return false;
+    return await (await _open(_app)).match(_absolute('main.dart.js').toJS).toDart != null;
+  }
+
+  @override
+  Future<void> saveApp({void Function(int done, int total)? onProgress}) async {
+    _keep();
+    final listing = await web.window.fetch('offline-manifest.json'.toJS, web.RequestInit(cache: 'no-store')).toDart;
+    if (!listing.ok) throw StateError('offline manifest unavailable: ${listing.status}');
+    final paths = ((await listing.json().toDart) as JSArray<JSString>).toDart.map((p) => p.toDart).toList();
+    final cache = await _open(_app);
+    var done = 0;
+    for (final path in paths) {
+      final url = _absolute(path);
+      final response = await web.window.fetch(url.toJS, web.RequestInit(cache: 'reload')).toDart;
+      if (!response.ok) throw StateError('could not save $path: ${response.status}');
+      await cache.put(url.toJS, response).toDart;
+      onProgress?.call(++done, paths.length);
+    }
+  }
+
+  @override
+  Future<void> removeApp() => web.window.caches.delete(_app).toDart;
+
+  @override
+  Future<void> saveAudio(List<String> urls, {void Function(int done)? onProgress}) async {
+    _keep();
+    final cache = await _open(_audio);
+    var done = 0;
+    for (final url in urls) {
+      if (await cache.match(url.toJS).toDart == null) {
+        await cache.put(url.toJS, await _download(url)).toDart;
+      }
+      onProgress?.call(++done);
+    }
+  }
+
+  /// Readable when the host allows it; otherwise kept as an opaque copy,
+  /// which the worker can still hand to the audio element.
+  Future<web.Response> _download(String url) async {
+    try {
+      final response = await web.window.fetch(url.toJS).toDart;
+      if (response.ok) return response;
+      throw StateError('download failed: ${response.status}');
+    } on StateError {
+      rethrow;
+    } on Object {
+      return web.window.fetch(url.toJS, web.RequestInit(mode: 'no-cors')).toDart;
+    }
+  }
+
+  @override
+  Future<void> removeAudio(List<String> urls) async {
+    final cache = await _open(_audio);
+    for (final url in urls) {
+      await cache.delete(url.toJS).toDart;
+    }
+  }
+
+  @override
+  Future<String> resolve(String url) async => url;
 }

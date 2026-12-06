@@ -10,6 +10,7 @@ class PlatformSetup {
     required this.location,
     required this.recorder,
     required this.external,
+    required this.offline,
     required this.isWeb,
   });
 
@@ -19,5 +20,6 @@ class PlatformSetup {
   final LocationService location;
   final RecorderService recorder;
   final ExternalService external;
+  final OfflineStore offline;
   final bool isWeb;
 }

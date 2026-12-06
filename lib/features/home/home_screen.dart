@@ -9,6 +9,7 @@ import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/broadcast/broadcast_screens.dart';
 import 'package:rakatain/features/home/daypart_mode.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
@@ -75,7 +76,7 @@ class HomeScreen extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: surfaceOf(context),
                   shape: BoxShape.circle,
-                  border: Border.all(color: isNight(context) ? AppColors.nightLine : AppColors.line),
+                  border: Border.all(color: isNight(context) ? AppColors.nightLine : context.tone.line),
                 ),
                 child: AnimatedSwitcher(
                   duration: Motion.medium,
@@ -84,7 +85,7 @@ class HomeScreen extends ConsumerWidget {
                     isNight(context) ? Ic.sunMedium : Ic.moon,
                     key: ValueKey(isNight(context)),
                     size: 13.u,
-                    color: isNight(context) ? AppColors.kidSun : AppColors.pine,
+                    color: isNight(context) ? AppColors.kidSun : context.tone.pine,
                   ),
                 ),
               ),
@@ -117,6 +118,8 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ),
+        const BroadcastHomeCard(),
+        const _TodayLine(),
         Pressable(
           onTap: () => context.push('/rafiq?ask=${Uri.encodeComponent(context.l.sugToday)}'),
           semanticLabel: context.l.sugToday,
@@ -125,7 +128,7 @@ class HomeScreen extends ConsumerWidget {
             decoration: BoxDecoration(
               color: surfaceOf(context),
               borderRadius: BorderRadius.circular(12.u),
-              border: Border.all(color: isNight(context) ? AppColors.nightLine : AppColors.line),
+              border: Border.all(color: isNight(context) ? AppColors.nightLine : context.tone.line),
             ),
             child: Row(
               children: [
@@ -185,7 +188,7 @@ class HomeScreen extends ConsumerWidget {
               child: _Shortcut(
                 icon: Ic.bookOpen,
                 title: context.l.homeContinueQuran,
-                sub: position == null ? context.l.homeStartQuran : context.l.pageN(position['page']!),
+                sub: position == null ? context.l.homeStartQuran : context.l.pageN(toArabicDigits(position['page']!)),
                 onTap: () => context.push('/mushaf'),
               ),
             ),
@@ -208,14 +211,14 @@ class HomeScreen extends ConsumerWidget {
             Expanded(
               child: switch (DaypartMode.of(daypartOf(now))) {
                 // The tile follows the clock: sleep at night, a lighter mode by day.
-                final mode? => _Shortcut(
-                  icon: mode.icon,
+                final mode? => _SkyTile(
+                  image: mode.image,
                   title: mode.title(context),
                   sub: mode.sub(context),
                   onTap: () => context.push('/mode/${mode.part}'),
                 ),
-                null => _Shortcut(
-                  icon: Ic.moon,
+                null => _SkyTile(
+                  image: Sky.night,
                   title: context.l.sleepTitle,
                   sub: context.l.homeBeforeSleep,
                   onTap: () => context.push('/sleep'),
@@ -242,7 +245,7 @@ class HomeScreen extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Ic.trendingUp, size: 12.u, color: AppColors.pine),
+                  Icon(Ic.trendingUp, size: 12.u, color: context.tone.pine),
                   SizedBox(width: 4.u),
                   Heading(context.l.myProgress, size: 10.5),
                 ],
@@ -291,7 +294,7 @@ class _IntakeCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Ic.listChecks, size: 13.u, color: AppColors.pine),
+              Icon(Ic.listChecks, size: 13.u, color: context.tone.pine),
               SizedBox(width: 4.u),
               Expanded(child: Heading(context.l.intakeReady, size: 12)),
             ],
@@ -327,12 +330,12 @@ class _Banner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Reveal(
     child: InfoCard(
-      color: AppColors.sage,
+      color: context.tone.sage,
       child: Pressable(
         onTap: onTap,
         child: Row(
           children: [
-            FeatureArt(icon, size: 12, color: AppColors.pine),
+            FeatureArt(icon, size: 12),
             SizedBox(width: 8.u),
             Expanded(
               child: Column(
@@ -340,8 +343,45 @@ class _Banner extends StatelessWidget {
                 children: [Heading(title, size: 10.5), Muted(sub, size: 9.2)],
               ),
             ),
-            Icon(Ic.chevronLeft, size: 12.u, color: AppColors.pine),
+            Icon(Ic.chevronLeft, size: 12.u, color: context.tone.pine),
           ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The time-of-day tile: the sky outside, with what this hour is for.
+class _SkyTile extends StatelessWidget {
+  const _SkyTile({required this.image, required this.title, required this.sub, required this.onTap});
+
+  final String image;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    semanticLabel: title,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: 52.u),
+      child: SkyBackdrop(
+        image: image,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(9.u, 14.u, 9.u, 7.u),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(title, style: onSky(10.5, weight: FontWeight.w700)),
+              ),
+              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: onSky(8.8, alpha: 0.9)),
+            ],
+          ),
         ),
       ),
     ),
@@ -381,4 +421,29 @@ class _Shortcut extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// One verse or sound hadith a day, walking the whole pool in order so a
+/// reader meets a new one every day for more than a year before any repeats.
+class _TodayLine extends ConsumerWidget {
+  const _TodayLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lines = ref.watch(dailyLinesProvider).value;
+    if (lines == null || lines.isEmpty) return const SizedBox.shrink();
+    final now = DateTime.now();
+    final line = lines[DateTime(now.year, now.month, now.day).difference(DateTime(2026)).inDays % lines.length];
+    final q = (line['q'] as List?)?.cast<int?>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(context.l.homeTodayLine),
+        if (q == null)
+          HadithCard(line['h']! as String, size: 11.5)
+        else
+          AyahCard(surah: q[0]!, ayah: q[1]!, from: q[2] ?? 0, until: q.length > 3 ? q[3] : null, size: 13),
+      ],
+    );
+  }
 }

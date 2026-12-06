@@ -21,6 +21,8 @@ abstract final class NoticeIds {
   static const followUp = 3500;
   static const dua = 3600;
   static const verse = 3700;
+  static const broadcast = 3950;
+  static const missed = 3960;
   static const qada = 3800;
 }
 
@@ -52,6 +54,30 @@ class Reminders {
     await planDailyVerse(l);
     await planQada(l);
     await planHabit(l);
+    await planMissedDay(l);
+  }
+
+  /// Opening the app pushes this forward, so it only arrives on a day the
+  /// reader did not open it: one gentle evening line and a verse on remembrance.
+  Future<void> planMissedDay(AppLocalizations l) async {
+    await notifications.cancelRange(NoticeIds.missed, NoticeIds.missed + 2);
+    if (!await store.flag('missed_nudge', fallback: true)) return;
+    const verses = [(13, 28, 0, null), (2, 152, 0, null), (57, 16, 0, 9), (33, 41, 0, null)];
+    final now = store.now;
+    for (var d = 1; d <= 2; d++) {
+      final date = now.add(Duration(days: d));
+      final (s, a, from, until) = verses[(date.difference(DateTime(2026)).inDays) % verses.length];
+      await notifications.schedule(
+        LocalNotice(
+          id: NoticeIds.missed + d,
+          at: DateTime(date.year, date.month, date.day, 20, 30),
+          title: l.noticeMissedTitle,
+          body: '${content.quran.slice(s, a, from, until)} ﴿${content.quran.surah(s).name} $a﴾',
+          channel: 'daily',
+          payload: '/home',
+        ),
+      );
+    }
   }
 
   Future<void> planAdhan(PrayerSchedule schedule, AppLocalizations l) async {

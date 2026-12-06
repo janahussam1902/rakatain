@@ -209,7 +209,7 @@ class QadaScreen extends ConsumerWidget {
                     ),
                     IconButton(
                       tooltip: context.l.qadaUndo,
-                      icon: Icon(Ic.rotateCw, size: 13.u, color: AppColors.muted),
+                      icon: Icon(Ic.rotateCw, size: 13.u, color: context.tone.muted),
                       onPressed: plan.left[i] < plan.initial[i] ? () => _save(ref, context.l, plan.paid(i, -1)) : null,
                     ),
                     SizedBox(
@@ -225,7 +225,7 @@ class QadaScreen extends ConsumerWidget {
               ),
           AppButton(context.l.qadaEdit, tone: ButtonTone.outline, onTap: () => _setup(context, ref, plan)),
         ],
-        InfoCard(color: AppColors.amberLight, child: Body(context.l.qadaNote, size: 9.6)),
+        InfoCard(color: context.tone.amberLight, child: Body(context.l.qadaNote, size: 9.6)),
       ],
     );
   }
@@ -427,14 +427,13 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
         ?.where((n) => n['surah'] == widget.surah && n['ayah'] == widget.ayah)
         .firstOrNull;
     final body = note?['body'] as String? ?? '';
-    final words = quran.ayah(widget.surah, widget.ayah).split(' ');
     return AppScreen(
       title: context.l.journalTitle,
       children: [
         RepaintBoundary(
           key: _card,
           child: StoryCard(
-            text: words.length > 24 ? '${words.take(24).join(' ')} …' : words.join(' '),
+            text: quran.ayah(widget.surah, widget.ayah),
             reference: context.ayahLabel(widget.surah, widget.ayah),
             caption: body,
           ),

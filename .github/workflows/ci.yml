@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  flutter:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,6 +17,27 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze
+      - run: flutter test --coverage
+      - name: Coverage summary
+        run: |
+          total=$(awk -F: '/^LF:/{f+=$2} /^LH:/{h+=$2} END{printf "%.1f", (f ? h*100/f : 0)}' coverage/lcov.info)
+          echo "Line coverage: ${total}%" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/lcov.info
+
+  flutter:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+      - run: flutter pub get
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -50,6 +71,7 @@ jobs:
             -F "platform=android"
 
   web:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,6 +90,22 @@ jobs:
           --base-href "/rakatain-website/"
           --dart-define=SUPABASE_URL="$SUPABASE_URL"
           --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+      - name: Offline manifest
+        working-directory: build/web
+        run: |
+          python3 - <<'PY'
+          import json, os
+          files = ['./']
+          for root, _, names in os.walk('.'):
+              for name in names:
+                  path = os.path.relpath(os.path.join(root, name), '.')
+                  if name.endswith('.symbols') or name.startswith('skwasm') or path in ('404.html', 'sw.js', 'offline-manifest.json'):
+                      continue
+                  files.append(path)
+          with open('offline-manifest.json', 'w') as out:
+              json.dump(sorted(files), out)
+          PY
+          sed -i "s/__BUILD__/${GITHUB_SHA::12}/" sw.js
       - name: Single-page fallback
         run: cp build/web/index.html build/web/404.html
       - uses: actions/upload-artifact@v4

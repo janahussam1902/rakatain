@@ -18,12 +18,14 @@ class MainShell extends StatelessWidget {
     return Scaffold(
       body: AnimatedSwitcher(
         duration: Motion.fast,
+        switchInCurve: Motion.swapIn,
+        switchOutCurve: Motion.swapOut,
         child: KeyedSubtree(key: ValueKey(shell.currentIndex), child: shell),
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
-          color: isNight(context) ? AppColors.nightSurface : AppColors.card,
-          border: Border(top: BorderSide(color: isNight(context) ? AppColors.nightLine : AppColors.line)),
+          color: isNight(context) ? AppColors.nightSurface : context.tone.surface,
+          border: Border(top: BorderSide(color: isNight(context) ? AppColors.nightLine : context.tone.line)),
         ),
         child: SafeArea(
           top: false,
@@ -31,12 +33,14 @@ class MainShell extends StatelessWidget {
             height: 41.u,
             child: Row(
               children: [
-                for (var i = 0; i < items.length; i++)
+                // Home sits in the middle, the way a hand rests on a phone.
+                for (final i in const [1, 2, 0, 3, 4])
                   Expanded(
                     child: _TabItem(
                       icon: items[i].$1,
                       label: items[i].$2,
                       selected: i == shell.currentIndex,
+                      center: i == 0,
                       onTap: () => shell.goBranch(i, initialLocation: i == shell.currentIndex),
                     ),
                   ),
@@ -50,16 +54,23 @@ class MainShell extends StatelessWidget {
 }
 
 class _TabItem extends StatelessWidget {
-  const _TabItem({required this.icon, required this.label, required this.selected, required this.onTap});
+  const _TabItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.center = false,
+  });
 
   final IconData icon;
   final String label;
   final bool selected;
+  final bool center;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? (isNight(context) ? AppColors.nightInk : AppColors.pine) : AppColors.muted;
+    final color = selected ? (isNight(context) ? AppColors.nightInk : context.tone.pine) : context.tone.muted;
     return Pressable(
       onTap: onTap,
       semanticLabel: label,
@@ -69,7 +80,14 @@ class _TabItem extends StatelessWidget {
           AnimatedScale(
             duration: Motion.fast,
             scale: selected ? 1.08 : 1,
-            child: Icon(icon, size: 15.u, color: color),
+            child:
+                center
+                    ? AnimatedOpacity(
+                      duration: Motion.fast,
+                      opacity: selected ? 1 : 0.85,
+                      child: FeatureArt(icon, size: 10.5),
+                    )
+                    : Icon(icon, size: 15.u, color: color),
           ),
           SizedBox(height: 1.u),
           Text(

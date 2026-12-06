@@ -49,6 +49,8 @@ class _IntakeScreenState extends ConsumerState<IntakeScreen> {
     final intake = ref.watch(contentProvider).intake;
     return AnimatedSwitcher(
       duration: Motion.medium,
+      switchInCurve: Motion.swapIn,
+      switchOutCurve: Motion.swapOut,
       child: KeyedSubtree(
         key: ValueKey(_step),
         child: switch (_step) {

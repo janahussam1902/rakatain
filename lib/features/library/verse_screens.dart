@@ -158,7 +158,7 @@ class _VerseShareScreenState extends ConsumerState<VerseShareScreen> {
   String _withRef(String text, VerseRef v) => '$text\n﴿${context.ayahLabel(v.surah, v.ayah, v.to)}﴾';
 
   Future<void> _copyBio(String text, VerseRef v) async {
-    await Clipboard.setData(ClipboardData(text: _withRef(text, v)));
+    await Clipboard.setData(ClipboardData(text: forSystemFont(_withRef(text, v))));
     await ref.read(storeProvider).logEvent('verse_bio', ref: v.id);
     if (mounted) showNote(context, context.l.copiedForBio);
   }
@@ -198,7 +198,7 @@ class _VerseShareScreenState extends ConsumerState<VerseShareScreen> {
             child: StoryCard(text: short, reference: context.ayahLabel(v.surah, v.ayah, v.to)),
           ),
           if (v.hasSlice) Muted(context.l.sliceNote, size: 9.4, center: true),
-          if (v.note != null) InfoCard(color: AppColors.sage, child: Body(v.note!, size: 10.4)),
+          if (v.note != null) InfoCard(color: context.tone.sage, child: Body(v.note!, size: 10.4)),
           if (meaning != null)
             AppCard(
               child: Column(
@@ -249,7 +249,7 @@ class StoryCard extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 16.u, vertical: 22.u),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14.u),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [AppColors.pine, AppColors.night],
@@ -263,7 +263,7 @@ class StoryCard extends StatelessWidget {
           SizedBox(height: 8.u),
           Text(
             '﴿$reference﴾',
-            style: TextStyle(fontSize: 10.u, color: AppColors.amberLight),
+            style: TextStyle(fontSize: 10.u, color: AppColors.goldLight),
           ),
           if (caption case final c? when c.trim().isNotEmpty) ...[
             SizedBox(height: 12.u),

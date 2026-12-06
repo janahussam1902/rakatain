@@ -86,7 +86,7 @@ class _AlarmSetupScreenState extends ConsumerState<AlarmSetupScreen> {
       rafiq: false,
       footer: AppButton(context.l.save, busy: _busy, onTap: _save),
       children: [
-        if (ref.watch(isWebProvider)) InfoCard(color: AppColors.amberLight, child: Body(context.l.webNoAlarm, size: 10)),
+        if (ref.watch(isWebProvider)) InfoCard(color: context.tone.amberLight, child: Body(context.l.webNoAlarm, size: 10)),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -108,7 +108,7 @@ class _AlarmSetupScreenState extends ConsumerState<AlarmSetupScreen> {
                         height: 7.u,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: i == 0 ? AppColors.pine : AppColors.outline,
+                          color: i == 0 ? context.tone.pine : context.tone.outline,
                         ),
                       ),
                       SizedBox(width: 7.u),
@@ -179,7 +179,7 @@ class _SwitchRow extends StatelessWidget {
       Expanded(child: Body(label, size: 10)),
       Transform.scale(
         scale: 0.85,
-        child: Switch(value: value, activeTrackColor: AppColors.pine, onChanged: onChanged),
+        child: Switch(value: value, activeTrackColor: context.tone.pine, onChanged: onChanged),
       ),
     ],
   );
@@ -289,7 +289,7 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> with SingleTi
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: AppColors.nightSurface,
-                border: Border.all(color: AppColors.amber, width: 2),
+                border: Border.all(color: context.tone.amber, width: 2),
               ),
               child: Icon(Ic.sunrise, size: 32.u, color: AppColors.amberLight),
             ),
@@ -347,6 +347,7 @@ class _AlarmVerifyScreenState extends ConsumerState<AlarmVerifyScreen> {
           unawaited(_confirmed());
         } else if (done && mounted) {
           setState(() => _listening = false);
+          if (words.isEmpty) noteSpeechMiss(context, speech.lastMiss);
         }
       },
     );

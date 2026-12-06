@@ -62,6 +62,9 @@ class RafiqMatcher {
       return const RafiqIntent(RafiqIntentType.weakHadith);
     final tokens = text.split(' ');
     if (_words('ruling').any(tokens.contains)) return const RafiqIntent(RafiqIntentType.needsHuman);
+    if (_lexicon['afterPrayer'] != null && _any(text, 'afterPrayer')) {
+      return const RafiqIntent(RafiqIntentType.adhkar, adhkarKey: 'prayer');
+    }
     if (_words('names').every(text.contains)) return const RafiqIntent(RafiqIntentType.namesHelp);
     if (text.contains(_word('qibla'))) return const RafiqIntent(RafiqIntentType.qibla);
     if (_any(text, 'test')) return const RafiqIntent(RafiqIntentType.testMe);
@@ -82,6 +85,8 @@ class RafiqMatcher {
       return RafiqIntent(RafiqIntentType.adhkar, adhkarKey: key);
     }
     if (_any(text, 'dua')) return const RafiqIntent(RafiqIntentType.dua);
+    // "A verse about patience" asks for a subject, even if a surah shares the word.
+    if (_lexicon['about'] != null && tokens.contains(_word('about'))) return const RafiqIntent(RafiqIntentType.unknown);
     final page = RegExp('${_word('page')} (\\d+)').firstMatch(text);
     if (page != null) return RafiqIntent(RafiqIntentType.openPage, page: int.parse(page.group(1)!));
     final surah = _findSurah(text);

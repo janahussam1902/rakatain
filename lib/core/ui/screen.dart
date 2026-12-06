@@ -2,24 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/theme/app_colors.dart';
 import 'package:rakatain/core/theme/app_theme.dart';
+import 'package:rakatain/core/theme/tone.dart';
 import 'package:rakatain/core/theme/ui_scale.dart';
 import 'package:rakatain/core/ui/app_icons.dart';
 import 'package:rakatain/core/ui/cards.dart';
 import 'package:rakatain/core/ui/feature_art.dart';
 import 'package:rakatain/core/ui/motion.dart';
+import 'package:rakatain/core/ui/verse_loader.dart';
+import 'package:rakatain/l10n/l10n.dart';
 
 class TopBar extends StatelessWidget {
-  const TopBar({
-    this.title,
-    this.leading,
-    this.trailing,
-    this.onBack,
-    this.back = true,
-    this.titleColor,
-    super.key,
-  });
+  const TopBar({this.title, this.leading, this.trailing, this.onBack, this.back = true, this.titleColor, super.key});
 
   final String? title;
   final Widget? leading;
@@ -30,7 +26,7 @@ class TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = titleColor ?? (isNight(context) ? AppColors.nightInk : AppColors.ink);
+    final color = titleColor ?? (isNight(context) ? AppColors.nightInk : context.tone.ink);
     final canPop = back && (onBack != null || context.canPop());
     return SizedBox(
       height: 28.u,
@@ -42,11 +38,11 @@ class TopBar extends StatelessWidget {
                 leading ??
                 (canPop
                     ? BarIcon(
-                      Ic.chevronRight,
-                      color: color,
-                      label: MaterialLocalizations.of(context).backButtonTooltip,
-                      onTap: onBack ?? () => context.pop(),
-                    )
+                        Ic.chevronRight,
+                        color: color,
+                        label: MaterialLocalizations.of(context).backButtonTooltip,
+                        onTap: onBack ?? () => context.pop(),
+                      )
                     : null),
           ),
           Expanded(
@@ -58,7 +54,10 @@ class TopBar extends StatelessWidget {
               style: TextStyle(fontSize: 13.5.u, fontWeight: FontWeight.w700, color: color),
             ),
           ),
-          SizedBox(width: 24.u, child: Align(alignment: AlignmentDirectional.centerEnd, child: trailing)),
+          SizedBox(
+            width: 24.u,
+            child: Align(alignment: AlignmentDirectional.centerEnd, child: trailing),
+          ),
         ],
       ),
     );
@@ -79,7 +78,7 @@ class BarIcon extends StatelessWidget {
     semanticLabel: label,
     child: Padding(
       padding: EdgeInsets.all(3.u),
-      child: Icon(icon, size: 15.u, color: color ?? (isNight(context) ? AppColors.nightInk : AppColors.ink)),
+      child: Icon(icon, size: 15.u, color: color ?? (isNight(context) ? AppColors.nightInk : context.tone.ink)),
     ),
   );
 }
@@ -145,25 +144,18 @@ class AppScreen extends StatelessWidget {
                 if (showBar)
                   Padding(
                     padding: EdgeInsets.fromLTRB(11.u, 3.u, 11.u, 3.u),
-                    child: TopBar(
-                      title: title,
-                      trailing: trailing,
-                      leading: leading,
-                      onBack: onBack,
-                      back: back,
-                    ),
+                    child: TopBar(title: title, trailing: trailing, leading: leading, onBack: onBack, back: back),
                   ),
                 Expanded(
-                  child:
-                      scroll
-                          ? SingleChildScrollView(
-                            padding: EdgeInsets.only(top: 3.u, bottom: (rafiq && footer == null ? 40 : 10).u),
-                            child: body,
-                          )
-                          : body,
+                  child: scroll
+                      ? _ScrollBody(
+                          padding: EdgeInsets.only(top: 3.u, bottom: (rafiq && footer == null ? 40 : 10).u),
+                          child: body,
+                        )
+                      : body,
                 ),
                 if (footer != null)
-                  Padding(padding: EdgeInsets.fromLTRB(rafiq ? 34.u : 11.u, 2.u, 11.u, 8.u), child: footer),
+                  Padding(padding: EdgeInsets.fromLTRB(rafiq ? 48.u : 11.u, 2.u, 11.u, 8.u), child: footer),
               ],
             ),
             if (rafiq) const PositionedDirectional(end: 0, bottom: 0, child: RafiqButton()),
@@ -175,6 +167,81 @@ class AppScreen extends StatelessWidget {
     return Theme(
       data: AppTheme.dark(),
       child: AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.light, child: content),
+    );
+  }
+}
+
+/// Scrolling page body with a visible thumb and a soft fade at whichever edge
+/// still has content, so nothing below the fold reads as missing.
+class _ScrollBody extends StatefulWidget {
+  const _ScrollBody({required this.padding, required this.child});
+
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+
+  @override
+  State<_ScrollBody> createState() => _ScrollBodyState();
+}
+
+class _ScrollBodyState extends State<_ScrollBody> {
+  final _controller = ScrollController();
+  bool _above = false;
+  bool _below = false;
+
+  bool _track(ScrollMetrics metrics) {
+    final above = metrics.extentBefore > 1;
+    final below = metrics.extentAfter > 1;
+    if (above != _above || below != _below) {
+      setState(() {
+        _above = above;
+        _below = below;
+      });
+    }
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // The edges are washed with the page colour drawn on top, rather than
+    // masking the whole scroll view, which cost an offscreen pass per frame.
+    final paper = Theme.of(context).scaffoldBackgroundColor;
+    Widget edge(bool shown, Alignment from) => IgnorePointer(
+      child: AnimatedOpacity(
+        opacity: shown ? 1 : 0,
+        duration: Motion.fast,
+        child: Container(
+          height: 18.u,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(begin: from, end: -from, colors: [paper, paper.withValues(alpha: 0)]),
+          ),
+        ),
+      ),
+    );
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => _track(n.metrics),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) => _track(n.metrics),
+        child: Stack(
+          children: [
+            Scrollbar(
+              controller: _controller,
+              child: ScrollConfiguration(
+                // The thumb above replaces the one desktop browsers would add.
+                behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+                child: SingleChildScrollView(controller: _controller, padding: widget.padding, child: widget.child),
+              ),
+            ),
+            Positioned(top: 0, left: 0, right: 0, child: edge(_above, Alignment.topCenter)),
+            Positioned(bottom: 0, left: 0, right: 0, child: edge(_below, Alignment.bottomCenter)),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -238,8 +305,8 @@ class _ArchCardState extends State<ArchCard> {
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: [
-          BoxShadow(color: AppColors.pine.withValues(alpha: 0.28), blurRadius: 18.u, offset: Offset(0, 8.u)),
-          BoxShadow(color: AppColors.pine.withValues(alpha: 0.18), blurRadius: 4.u, offset: Offset(0, 2.u)),
+          BoxShadow(color: context.tone.pine.withValues(alpha: 0.28), blurRadius: 18.u, offset: Offset(0, 8.u)),
+          BoxShadow(color: context.tone.pine.withValues(alpha: 0.18), blurRadius: 4.u, offset: Offset(0, 2.u)),
         ],
       ),
       child: ClipRRect(
@@ -252,7 +319,7 @@ class _ArchCardState extends State<ArchCard> {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [AppColors.pineLight, AppColors.pine, Color.lerp(AppColors.pine, Colors.black, 0.18)!],
+                    colors: [context.tone.pineLight, context.tone.pine, Color.lerp(context.tone.pine, Colors.black, 0.18)!],
                     stops: const [0, 0.55, 1],
                   ),
                 ),
@@ -279,38 +346,46 @@ Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: isNight(context) ? AppColors.nightSurface : AppColors.card,
+    backgroundColor: isNight(context) ? AppColors.nightSurface : context.tone.surface,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16.u))),
-    builder:
-        (context) => SafeArea(
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: 12.u,
-              right: 12.u,
-              top: 9.u,
-              bottom: 13.u + MediaQuery.viewInsetsOf(context).bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 30.u,
-                    height: 3,
-                    margin: EdgeInsets.only(bottom: 6.u),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFCBC2B0),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ),
-                Flexible(child: builder(context)),
-              ],
-            ),
-          ),
+    builder: (context) => SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 12.u,
+          right: 12.u,
+          top: 9.u,
+          bottom: 13.u + MediaQuery.viewInsetsOf(context).bottom,
         ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 30.u,
+                height: 3,
+                margin: EdgeInsets.only(bottom: 6.u),
+                decoration: BoxDecoration(color: const Color(0xFFCBC2B0), borderRadius: BorderRadius.circular(3)),
+              ),
+            ),
+            Flexible(child: builder(context)),
+          ],
+        ),
+      ),
+    ),
   );
+}
+
+/// Explains a listening session that heard nothing, if that is how it ended.
+void noteSpeechMiss(BuildContext context, SpeechMiss miss) {
+  switch (miss) {
+    case SpeechMiss.blocked:
+      showNote(context, context.l.speechBlocked);
+    case SpeechMiss.silence:
+      showNote(context, context.l.speechSilence);
+    case SpeechMiss.none:
+      break;
+  }
 }
 
 void showNote(BuildContext context, String message) {
@@ -319,8 +394,39 @@ void showNote(BuildContext context, String message) {
     ..showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.pine,
-        content: Text(message, style: TextStyle(fontSize: 10.u, color: Colors.white)),
+        backgroundColor: context.tone.pine,
+        content: Text(
+          message,
+          style: TextStyle(fontSize: 10.u, color: Colors.white),
+        ),
       ),
     );
+}
+
+/// Shown while a page gathers what it needs. A page is never blank: a soft
+/// gold ring turns over a line of Quran or hadith until the content arrives.
+class LoadingScreen extends StatelessWidget {
+  const LoadingScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20.u),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox.square(
+                dimension: 26.u,
+                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.goldLight, strokeCap: StrokeCap.round),
+              ),
+              SizedBox(height: 14.u),
+              const VerseLoader(),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

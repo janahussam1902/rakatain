@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
+import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
@@ -76,7 +79,7 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
                       children: [
                         Heading(context.l.continueReading),
                         Muted(
-                          context.l.surahPage(quran.surah(position['surah']! as int).name, position['page']!),
+                          context.l.surahPage(quran.surah(position['surah']! as int).name, toArabicDigits(position['page']!)),
                         ),
                       ],
                     ),
@@ -135,10 +138,10 @@ class _NumberBadge extends StatelessWidget {
     width: 22.u,
     height: 22.u,
     alignment: Alignment.center,
-    decoration: const BoxDecoration(color: AppColors.sand, shape: BoxShape.circle),
+    decoration: BoxDecoration(color: context.tone.sand, shape: BoxShape.circle),
     child: Text(
       '$n',
-      style: TextStyle(fontSize: 9.u, fontWeight: FontWeight.w600, color: AppColors.sandText),
+      style: TextStyle(fontSize: 9.u, fontWeight: FontWeight.w600, color: context.tone.sandText),
     ),
   );
 }
@@ -160,7 +163,7 @@ class _SurahRow extends StatelessWidget {
         Pressable(
           onTap: () => context.push('/surah-story/${surah.number}'),
           semanticLabel: context.l.surahStoryTitle,
-          child: Icon(Ic.info, size: 13.u, color: AppColors.muted),
+          child: Icon(Ic.info, size: 13.u, color: context.tone.muted),
         ),
       ],
     ),
@@ -247,7 +250,7 @@ class CollectionScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
-                Icon(Ic.chevronLeft, size: 13.u, color: AppColors.muted),
+                Icon(Ic.chevronLeft, size: 13.u, color: context.tone.muted),
               ],
             ),
           ),
@@ -257,7 +260,7 @@ class CollectionScreen extends ConsumerWidget {
             children: [
               Expanded(child: Muted(context.l.reciterLabel, size: 10)),
               Heading(reciter == null ? '' : reciterName(context, reciter.id), size: 10),
-              Icon(Ic.chevronDown, size: 12.u, color: AppColors.muted),
+              Icon(Ic.chevronDown, size: 12.u, color: context.tone.muted),
             ],
           ),
         ),
@@ -268,6 +271,14 @@ class CollectionScreen extends ConsumerWidget {
 
 /// Facts are computed from the mushaf; sabab al-nuzul stays out until
 /// a reviewed, sourced entry exists, and the screen says so plainly.
+/// Facts about each surah. Everything countable (order, sajdas, refrains,
+/// opening letters, prophets named) was computed from the mushaf itself; the
+/// theme lines, virtues and occasions are cited.
+final _surahFactsProvider = FutureProvider<List<Json>>((ref) async {
+  final raw = await ref.read(assetBundleProvider).loadString('assets/content/surah_facts.json');
+  return (jsonDecode(raw) as List).cast<Json>();
+});
+
 class SurahStoryScreen extends ConsumerWidget {
   const SurahStoryScreen({required this.surah, super.key});
 
@@ -277,7 +288,22 @@ class SurahStoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final info = ref.watch(contentProvider).quran.surah(surah);
     final tafsir = ref.watch(tafsirProvider(surah)).value;
+    final facts = ref.watch(_surahFactsProvider).value?[surah - 1];
+    if (facts == null) return const LoadingScreen();
     final firstMeaning = tafsir == null ? null : (tafsir[1] ?? tafsir[2]);
+    final refrain = facts['refrain'] as Json?;
+    final sajda = (facts['sajda'] as List?)?.cast<int>();
+    final prophets = (facts['prophets'] as List?)?.cast<String>();
+    final names = (facts['names'] as List?)?.cast<String>();
+    final virtues = (facts['virtues'] as List?)?.cast<String>() ?? const [];
+    final occasion = facts['occasion'] as Json?;
+    final notices = <Widget>[
+      if (surah == 9) Body(context.l.surahNoBismillah, size: 10),
+      if (facts['letters'] == true) Body(context.l.surahLetters, size: 10),
+      if (sajda != null) Body(context.l.surahSajda(sajda.map(toArabicDigits).join(' و ')), size: 10),
+      if (prophets != null) Body(context.l.surahProphets(prophets.join('، ')), size: 10),
+      if (names != null) Body(context.l.surahOtherNames(names.join('، ')), size: 10),
+    ];
     return AppScreen(
       title: context.l.surahStoryTitle,
       footer: Row(
@@ -303,8 +329,23 @@ class SurahStoryScreen extends ConsumerWidget {
         ],
       ),
       children: [
-        Heading(context.l.surahNamed(info.name), size: 15, center: true),
-        Center(child: Pill(context.l.revelationCount(info.revelation, info.count))),
+        Heading(context.l.surahNamed(info.name), size: 16, center: true),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 5.u,
+          runSpacing: 4.u,
+          children: [
+            Pill(context.l.revelationCount(info.revelation, toArabicDigits(info.count))),
+            Pill(context.l.revelationOrder(toArabicDigits(facts['order'] as int))),
+          ],
+        ),
+        Muted(context.l.revelationOrderNote, size: 8.8, center: true),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Heading(context.l.surahAbout), SizedBox(height: 3.u), Body(facts['theme'] as String, size: 10.5)],
+          ),
+        ),
         if (firstMeaning != null)
           AppCard(
             child: Column(
@@ -316,13 +357,39 @@ class SurahStoryScreen extends ConsumerWidget {
               ],
             ),
           ),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [Heading(context.l.hasOccasion), Muted(context.l.occasionHonest)],
+        if (notices.isNotEmpty || refrain != null)
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Heading(context.l.surahNotice),
+                for (final n in notices) Padding(padding: EdgeInsets.only(top: 4.u), child: n),
+                if (refrain != null) ...[
+                  SizedBox(height: 5.u),
+                  Body(context.l.surahRefrain(toArabicDigits(refrain['times'] as int)), size: 10),
+                  SizedBox(height: 3.u),
+                  AyahCard(surah: surah, ayah: refrain['a'] as int, size: 12),
+                ],
+              ],
+            ),
           ),
-        ),
-        AyahCard(surah: surah, ayah: surah == 1 ? 1 : 1, mark: true),
+        if (virtues.isNotEmpty) ...[
+          SectionLabel(context.l.surahVirtue),
+          for (final id in virtues) HadithCard(id, size: 11),
+        ],
+        if (occasion != null)
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Heading(context.l.surahOccasion),
+                SizedBox(height: 3.u),
+                Body(occasion['text'] as String, size: 10),
+                Muted((occasion['src'] as List).cast<String>().join('، '), size: 9),
+              ],
+            ),
+          ),
+        AyahCard(surah: surah, ayah: 1, mark: true),
       ],
     );
   }
@@ -396,7 +463,7 @@ class _LearnToReadScreenState extends ConsumerState<LearnToReadScreen> {
                 child: Center(
                   child: Text(
                     '$letter$mark',
-                    style: TextStyle(fontFamily: AppFonts.naskh, fontSize: 30.u, color: AppColors.pine),
+                    style: TextStyle(fontFamily: AppFonts.naskh, fontSize: 30.u, color: context.tone.pine),
                   ),
                 ),
               ),

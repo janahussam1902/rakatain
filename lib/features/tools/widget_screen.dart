@@ -62,7 +62,7 @@ class WidgetsScreen extends ConsumerWidget {
           padding: EdgeInsets.all(12.u),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18.u),
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [AppColors.pine, AppColors.night],
