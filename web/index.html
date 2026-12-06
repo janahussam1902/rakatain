@@ -24,11 +24,12 @@
   <style>
     html, body { margin: 0; height: 100%; background: #FAF6EE; }
     #splash {
-      position: fixed; inset: 0; z-index: 10;
+      position: fixed; inset: 0; z-index: 10; background: #FAF6EE;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
       transition: opacity .6s ease;
     }
-    #splash.done { opacity: 0; pointer-events: none; }
+    #splash.done { opacity: 0; pointer-events: none; transition-delay: .15s; }
+    #splash.done > * { opacity: 0 !important; transition: opacity .15s ease; }
     @font-face {
       font-family: "Rakatain Quran";
       src: url("assets/assets/fonts/AmiriQuran-Regular.ttf") format("truetype");
@@ -101,7 +102,7 @@
         verse.textContent = line.t;
         verse.className = line.k === 'q' ? 'quran' : '';
         ref.textContent = line.r;
-        readFor = Math.min(5200, 2200 + line.t.length * 40);
+        readFor = Math.min(3800, 1600 + line.t.length * 30);
         requestAnimationFrame(function () { verse.classList.add('shown'); shownAt = Date.now(); });
       }).catch(function () {});
 

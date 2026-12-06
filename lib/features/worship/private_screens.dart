@@ -144,6 +144,8 @@ class _KeepAskingState extends State<_KeepAsking> {
           SizedBox(height: 6.u),
           AnimatedSwitcher(
             duration: Motion.medium,
+            switchInCurve: Motion.swapIn,
+            switchOutCurve: Motion.swapOut,
             child: Column(
               key: ValueKey(_index),
               crossAxisAlignment: CrossAxisAlignment.stretch,

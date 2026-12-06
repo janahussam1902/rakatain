@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:rakatain/core/theme/app_colors.dart';
 import 'package:rakatain/core/theme/ui_scale.dart';
+import 'package:rakatain/core/ui/motion.dart';
 
 abstract final class AppFonts {
   static const sans = 'IBMPlexSansArabic';
@@ -100,16 +101,18 @@ class _CalmPageTransitions extends PageTransitionsBuilder {
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
-    // The new page settles forward from just behind the glass while the old
-    // one dims back, so moving through the app feels like turning a page.
+    // Fade-through: the page underneath clears out first and the new one
+    // settles in after it, so two pages never show through each other.
+    final enter = CurvedAnimation(parent: animation, curve: Motion.swapIn, reverseCurve: Motion.swapOut);
+    final leave = CurvedAnimation(parent: secondaryAnimation, curve: const Interval(0, 0.45, curve: Curves.easeOutCubic));
     return FadeTransition(
-      opacity: curved,
+      opacity: enter,
       child: ScaleTransition(
         scale: Tween(begin: 0.985, end: 1.0).animate(curved),
         child: SlideTransition(
           position: Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(curved),
           child: FadeTransition(
-            opacity: Tween(begin: 1.0, end: 0.92).animate(secondaryAnimation),
+            opacity: Tween(begin: 1.0, end: 0.0).animate(leave),
             child: child,
           ),
         ),

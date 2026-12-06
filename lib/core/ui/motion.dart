@@ -6,6 +6,11 @@ abstract final class Motion {
   static const medium = Duration(milliseconds: 260);
   static const slow = Duration(milliseconds: 460);
   static const enter = Curves.easeOutCubic;
+
+  /// Fade-through halves for swapping one view for another: the old view is
+  /// gone before the new one starts, so the two never show through each other.
+  static const swapIn = Interval(0.45, 1, curve: Curves.easeOutCubic);
+  static const swapOut = Interval(0.45, 1, curve: Curves.easeInCubic);
 }
 
 /// Fades and lifts content in once, staggered by [index] within a list. Runs on

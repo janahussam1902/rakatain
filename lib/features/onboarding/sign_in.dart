@@ -133,6 +133,8 @@ class _EmailCodeFormState extends ConsumerState<EmailCodeForm> {
     final sentTo = _sentTo;
     return AnimatedSwitcher(
       duration: Motion.medium,
+      switchInCurve: Motion.swapIn,
+      switchOutCurve: Motion.swapOut,
       child:
           sentTo == null
               ? Column(

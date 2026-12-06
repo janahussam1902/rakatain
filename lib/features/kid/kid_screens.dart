@@ -448,6 +448,8 @@ class _KidShellState extends ConsumerState<KidShell> {
       body: SafeArea(
         child: AnimatedSwitcher(
           duration: Motion.medium,
+          switchInCurve: Motion.swapIn,
+          switchOutCurve: Motion.swapOut,
           child: KeyedSubtree(
             key: ValueKey(_tab),
             child: switch (_tab) {

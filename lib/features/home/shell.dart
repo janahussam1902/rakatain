@@ -18,6 +18,8 @@ class MainShell extends StatelessWidget {
     return Scaffold(
       body: AnimatedSwitcher(
         duration: Motion.fast,
+        switchInCurve: Motion.swapIn,
+        switchOutCurve: Motion.swapOut,
         child: KeyedSubtree(key: ValueKey(shell.currentIndex), child: shell),
       ),
       bottomNavigationBar: DecoratedBox(

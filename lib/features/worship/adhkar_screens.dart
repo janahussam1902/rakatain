@@ -144,6 +144,8 @@ class _DhikrRunScreenState extends ConsumerState<DhikrRunScreen> {
         Center(child: Pill(context.l.xOfY(done, items.length))),
         AnimatedSwitcher(
           duration: Motion.medium,
+          switchInCurve: Motion.swapIn,
+          switchOutCurve: Motion.swapOut,
           child: Column(
             key: ValueKey(z.id),
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -571,6 +573,8 @@ class _DuaScreenState extends ConsumerState<DuaScreen> {
           ),
           AnimatedSwitcher(
             duration: Motion.medium,
+            switchInCurve: Motion.swapIn,
+            switchOutCurve: Motion.swapOut,
             child: Column(
               key: ValueKey(_selected),
               crossAxisAlignment: CrossAxisAlignment.stretch,

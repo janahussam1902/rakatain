@@ -1174,6 +1174,8 @@ class _UnderstandPrayerScreenState extends ConsumerState<UnderstandPrayerScreen>
         Align(alignment: AlignmentDirectional.centerStart, child: Pill(context.l.fatihaStep(_ayah))),
         AnimatedSwitcher(
           duration: Motion.medium,
+          switchInCurve: Motion.swapIn,
+          switchOutCurve: Motion.swapOut,
           child: AyahCard(key: ValueKey(_ayah), surah: 1, ayah: _ayah, size: 15, mark: true),
         ),
         AppCard(

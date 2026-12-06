@@ -91,7 +91,11 @@ class _FlowScreenState extends ConsumerState<FlowScreen> {
               ),
       children: [
         ProgressBar((_index + (_showingReply ? 1 : 0)) / part.questions.length, height: 4),
-        AnimatedSwitcher(duration: Motion.medium, child: _showingReply ? _reply(question) : _ask(question)),
+        AnimatedSwitcher(
+          duration: Motion.medium,
+          switchInCurve: Motion.swapIn,
+          switchOutCurve: Motion.swapOut,
+          child: _showingReply ? _reply(question) : _ask(question)),
       ],
     );
   }

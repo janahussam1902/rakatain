@@ -142,6 +142,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             ),
             AnimatedSwitcher(
               duration: Motion.medium,
+              switchInCurve: Motion.swapIn,
+              switchOutCurve: Motion.swapOut,
               child:
                   whole
                       ? AyahCard(
