@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/quran_data.dart';
 import 'package:rakatain/core/theme/app_colors.dart';
+import 'package:rakatain/core/theme/tone.dart';
 import 'package:rakatain/core/theme/ui_scale.dart';
 import 'package:rakatain/core/ui/cards.dart';
 import 'package:rakatain/core/ui/islamic_text.dart';
@@ -81,8 +82,8 @@ class _VerseLoaderState extends ConsumerState<VerseLoader> {
               borderRadius: BorderRadius.circular(3),
               child: LinearProgressIndicator(
                 minHeight: 3,
-                color: night ? AppColors.nightInk : AppColors.pine,
-                backgroundColor: night ? AppColors.nightLine : AppColors.line,
+                color: night ? AppColors.nightInk : context.tone.pine,
+                backgroundColor: night ? AppColors.nightLine : context.tone.line,
               ),
             ),
           ),

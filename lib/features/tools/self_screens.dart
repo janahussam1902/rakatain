@@ -209,7 +209,7 @@ class QadaScreen extends ConsumerWidget {
                     ),
                     IconButton(
                       tooltip: context.l.qadaUndo,
-                      icon: Icon(Ic.rotateCw, size: 13.u, color: AppColors.muted),
+                      icon: Icon(Ic.rotateCw, size: 13.u, color: context.tone.muted),
                       onPressed: plan.left[i] < plan.initial[i] ? () => _save(ref, context.l, plan.paid(i, -1)) : null,
                     ),
                     SizedBox(
@@ -225,7 +225,7 @@ class QadaScreen extends ConsumerWidget {
               ),
           AppButton(context.l.qadaEdit, tone: ButtonTone.outline, onTap: () => _setup(context, ref, plan)),
         ],
-        InfoCard(color: AppColors.amberLight, child: Body(context.l.qadaNote, size: 9.6)),
+        InfoCard(color: context.tone.amberLight, child: Body(context.l.qadaNote, size: 9.6)),
       ],
     );
   }

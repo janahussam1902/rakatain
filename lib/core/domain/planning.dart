@@ -100,6 +100,18 @@ ZakatResult goldZakat({
   );
 }
 
+/// Zakat on saved money: a quarter of a tenth once the savings reach the value
+/// of the gold nisab (85 grams of pure gold) and a lunar year has passed.
+({bool reachesNisab, double nisabValue, double due}) cashZakat({
+  required double savings,
+  required double pricePerGram24k,
+  double nisabGrams24k = 85,
+}) {
+  final nisab = nisabGrams24k * pricePerGram24k;
+  final reaches = pricePerGram24k > 0 && savings >= nisab;
+  return (reachesNisab: reaches, nisabValue: nisab, due: reaches ? savings * 0.025 : 0);
+}
+
 /// Returns an index that was not used recently, keeping the order stable for a
 /// given seed so that tests can pin it.
 int pickWithoutRepeat(int length, List<int> recent, {required int seed, int memory = 7}) {

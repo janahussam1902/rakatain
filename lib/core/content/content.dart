@@ -40,9 +40,21 @@ class FlowQuestion {
   final String text;
   final List<String> options;
   final bool multi;
-  final Map<String, String> replies;
-  final Map<String, Evidence> evidence;
+
+  /// Each answer may carry several replies and proofs; a reader who goes
+  /// through the questions again meets the next one instead of a repeat.
+  final Map<String, List<String>> replies;
+  final Map<String, List<Evidence>> evidence;
+
+  String? replyFor(String option, int turn) => _pick(replies[option], turn);
+  Evidence? evidenceFor(String option, int turn) => _pick(evidence[option], turn);
+
+  static T? _pick<T>(List<T>? items, int turn) =>
+      items == null || items.isEmpty ? null : items[turn % items.length];
 }
+
+List<T> _oneOrMany<T>(Object? value, T Function(Object?) read) =>
+    value is List ? [for (final v in value) read(v)] : [read(value)];
 
 class QuestionPart {
   QuestionPart(this.key, this.label, this.questions);
@@ -161,8 +173,8 @@ class AppContent {
             q['q'] as String,
             (q['options'] as List).cast<String>(),
             q['multi'] as bool,
-            (q['replies'] as Json).cast<String, String>(),
-            (q['evidence'] as Json).map((k, v) => MapEntry(k, Evidence.fromJson(v as Json))),
+            (q['replies'] as Json).map((k, v) => MapEntry(k, _oneOrMany(v, (x) => x! as String))),
+            (q['evidence'] as Json).map((k, v) => MapEntry(k, _oneOrMany(v, (x) => Evidence.fromJson(x! as Json)))),
           ),
       ]);
     }

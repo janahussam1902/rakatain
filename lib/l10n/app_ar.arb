@@ -2192,7 +2192,7 @@
   "zakatNoYear": "لسه ما عداش عليه سنة.",
   "zakatNote": "النصاب والحالات الخاصة (زي الدهب المستعمل للزينة) من إعداد المراجع الشرعي. الحساب للاسترشاد.",
   "zakatRate": "الزكاة = ربع العشر (2.5%)",
-  "zakatTitle": "زكاة الدهب",
+  "zakatTitle": "حاسبة الزكاة",
   "zakatValue": "أو قيمتها {v}",
   "@zakatValue": {
     "placeholders": {
@@ -2767,7 +2767,7 @@
   "offlineChangeReciter": "غيّر القارئ",
   "veilOn": "خبّي الآيات للتسميع",
   "veilOff": "اظهر الآيات",
-  "veilHint": "الآيات مستخبية. سمّع من حفظك، ودوس على أي آية عشان تكشفها.",
+  "veilHint": "الآيات مستخبية. دوس على المايك وسمّع من حفظك، أو دوس على أي آية عشان تكشفها.",
   "permLocationDenied": "المتصفح مش سامح بالموقع. اختار مدينتك، أو فعّله من إعدادات المتصفح.",
   "permNotificationsDenied": "الإشعارات مقفولة. تقدر تفعّلها من إعدادات الموبايل.",
   "permNotificationsWeb": "الأذان والتذكيرات بتوصل كإشعارات في تطبيق الموبايل. على الموقع المواعيد بتبان جوه الصفحة.",
@@ -2881,5 +2881,116 @@
         "type": "Object"
       }
     }
-  }
+  },
+  "rafiqBuildHabit": "ابني عادة ليها",
+  "habitReminderByPrayer": "العادة دي مرتبطة بوقت صلاة، فهتفتكرها مع تذكير الصلاة نفسه. ولو حابب تذكير زيادة اختار ميعاده.",
+  "habitFajrAlarm": "اظبط منبه الفجر",
+  "habitDoneLines": "اتسجلت. ربنا يتقبل منك.|اتسجلت. يوم كمان على الطريق.|اتسجلت. الثبات ده بيكبر بيك.|اتسجلت. القليل الدايم أحب لربنا.|اتسجلت. افتكر إنك عملتها النهارده وانت تعبان.|اتسجلت. خطوة صغيرة، وأثرها كبير.",
+  "revelationOrder": "ترتيبها في النزول: {n}",
+  "@revelationOrder": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "revelationOrderNote": "حسب ترتيب النزول المعتمد في مصحف الأزهر، وهو اجتهاد العلماء بحسب أول ما نزل من السورة.",
+  "surahAbout": "بتتكلم عن إيه؟",
+  "surahNotice": "هتلاحظ وانت بتقراها",
+  "surahRefrain": "آية بتتكرر فيها {times} مرة:",
+  "@surahRefrain": {
+    "placeholders": {
+      "times": {
+        "type": "Object"
+      }
+    }
+  },
+  "surahLetters": "بتبدأ بحروف مقطّعة، ودي من الحروف اللي افتُتحت بيها ٢٩ سورة.",
+  "surahSajda": "فيها سجدة تلاوة عند الآية {ayahs}.",
+  "@surahSajda": {
+    "placeholders": {
+      "ayahs": {
+        "type": "Object"
+      }
+    }
+  },
+  "surahProphets": "اتذكر فيها بالاسم: {names}.",
+  "@surahProphets": {
+    "placeholders": {
+      "names": {
+        "type": "Object"
+      }
+    }
+  },
+  "surahOtherNames": "من أسمائها: {names}.",
+  "@surahOtherNames": {
+    "placeholders": {
+      "names": {
+        "type": "Object"
+      }
+    }
+  },
+  "surahVirtue": "فضلها",
+  "surahOccasion": "سبب نزولها",
+  "surahNoBismillah": "السورة الوحيدة اللي مش بتبدأ بالبسملة.",
+  "reciteListening": "سمّع من حفظك. الكلمات هتظهر وانت بتقول، واللي فيها غلط هتبان بالأحمر.",
+  "reciteAllCorrect": "ما شاء الله. سمّعت الصفحة من غير غلط.",
+  "reciteSlipsTitle": "فيه كلمات محتاجة مراجعة",
+  "reciteSlipsSub": "اسمع الشيخ وهو بيقرأ الآية، وبعدين سمّعها تاني.",
+  "reciteHearAyah": "اسمع {surah}، الآية {ayah}",
+  "@reciteHearAyah": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "ayah": {
+        "type": "Object"
+      }
+    }
+  },
+  "charityHowTitle": "التبرع بيمشي إزاي؟",
+  "charityStep1": "اختار جهة من الجهات الرسمية اللي تحت.",
+  "charityStep2": "هتفتح لك صفحتها الرسمية، وتتبرع منها مباشرة بالطريقة اللي تريحك. التطبيق مش بيستلم ولا جنيه.",
+  "charityStep3": "لو حابب، ارجع وسجّل إنك تبرعت. التسجيل بيتحفظ عندك بس، ومحدش بيشوفه.",
+  "donationLogTitle": "تسجّل التبرع ده؟",
+  "donationLogSub": "ربنا يتقبل. التسجيل عشان تشوف خيرك بيكبر، ومش بيتبعت لحد.",
+  "donationFromPiggy": "اتبرعت باللي في الحصالة، صفّرها",
+  "donationDirect": "اتبرعت من غير الحصالة",
+  "donationsLogged": "سجلت {n} تبرع لحد دلوقتي. ربنا يتقبل.",
+  "@donationsLogged": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "cardCustom": "مناسبة تانية",
+  "cardCustomTitleHint": "اسم المناسبة",
+  "cardCustomLineHint": "اكتب تهنئتك بكلامك",
+  "zakatGold": "دهب",
+  "zakatMoney": "فلوس ومدخرات",
+  "zakatSavings": "المبلغ اللي معاك (جنيه)",
+  "gramPrice24": "سعر جرام الدهب عيار 24 النهارده (اكتبه بنفسك)",
+  "zakatNeedPrice": "اكتب سعر جرام عيار 24 عشان نعرف النصاب.",
+  "zakatNisabValue": "النصاب: قيمة 85 جرام عيار 24 = {v} جنيه",
+  "@zakatNisabValue": {
+    "placeholders": {
+      "v": {
+        "type": "Object"
+      }
+    }
+  },
+  "zakatCashBelow": "المبلغ ده أقل من النصاب، فمفيش عليه زكاة.",
+  "zakatCashDue": "زكاتك: {v} جنيه",
+  "@zakatCashDue": {
+    "placeholders": {
+      "v": {
+        "type": "Object"
+      }
+    }
+  },
+  "noticeMissedTitle": "مفتحتنيش النهارده، وحشتني دقيقتك",
+  "settingsMissedNudge": "فكرني لو ما فتحتش التطبيق",
+  "settingsMissedNudgeSub": "رسالة واحدة بليل بآية، في الأيام اللي ما تفتحش فيها بس.",
+  "homeTodayLine": "رسالة النهارده"
 }

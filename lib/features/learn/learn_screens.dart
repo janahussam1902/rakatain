@@ -89,12 +89,12 @@ class _TajweedLessonScreenState extends ConsumerState<TajweedLessonScreen> {
               selected: answered && i == quiz['answer'],
               onTap: answered ? null : () => setState(() => _picked = i),
               trailing:
-                  answered && i == _picked && !right ? Icon(Ic.x, size: 13.u, color: AppColors.clay) : null,
+                  answered && i == _picked && !right ? Icon(Ic.x, size: 13.u, color: context.tone.clay) : null,
             ),
           if (answered)
             Reveal(
               child: InfoCard(
-                color: right ? AppColors.sage : AppColors.amberLight,
+                color: right ? context.tone.sage : context.tone.amberLight,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -119,7 +119,7 @@ class _TajweedLessonScreenState extends ConsumerState<TajweedLessonScreen> {
           ),
         ),
         AyahCard(surah: lesson['s'] as int, ayah: lesson['a'] as int, size: 15),
-        InfoCard(color: AppColors.amberLight, child: Body(lesson['tip'] as String, size: 10)),
+        InfoCard(color: context.tone.amberLight, child: Body(lesson['tip'] as String, size: 10)),
       ],
     );
   }
@@ -145,7 +145,7 @@ class FiqhScreen extends ConsumerWidget {
                 child: Row(
                   children: [
                     Expanded(child: Heading(l['lesson'] as String? ?? topic, size: 11)),
-                    Icon(Ic.chevronLeft, size: 13.u, color: AppColors.muted),
+                    Icon(Ic.chevronLeft, size: 13.u, color: context.tone.muted),
                   ],
                 ),
               ),
@@ -196,7 +196,7 @@ class FiqhLessonScreen extends ConsumerWidget {
             ],
           ),
         ),
-        InfoCard(color: AppColors.amberLight, child: Body(l['note'] as String, size: 9.8)),
+        InfoCard(color: context.tone.amberLight, child: Body(l['note'] as String, size: 9.8)),
       ],
     );
   }
@@ -242,7 +242,7 @@ class NamesScreen extends ConsumerWidget {
                       fontFamily: AppFonts.naskh,
                       fontSize: 13.u,
                       fontWeight: i == today ? FontWeight.w700 : FontWeight.w400,
-                      color: i == today ? AppColors.amber : AppColors.pine,
+                      color: i == today ? context.tone.amber : context.tone.pine,
                     ),
                   ),
                 ),

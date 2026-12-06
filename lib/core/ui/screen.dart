@@ -4,11 +4,13 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/core/theme/app_colors.dart';
 import 'package:rakatain/core/theme/app_theme.dart';
+import 'package:rakatain/core/theme/tone.dart';
 import 'package:rakatain/core/theme/ui_scale.dart';
 import 'package:rakatain/core/ui/app_icons.dart';
 import 'package:rakatain/core/ui/cards.dart';
 import 'package:rakatain/core/ui/feature_art.dart';
 import 'package:rakatain/core/ui/motion.dart';
+import 'package:rakatain/core/ui/verse_loader.dart';
 
 class TopBar extends StatelessWidget {
   const TopBar({this.title, this.leading, this.trailing, this.onBack, this.back = true, this.titleColor, super.key});
@@ -22,7 +24,7 @@ class TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = titleColor ?? (isNight(context) ? AppColors.nightInk : AppColors.ink);
+    final color = titleColor ?? (isNight(context) ? AppColors.nightInk : context.tone.ink);
     final canPop = back && (onBack != null || context.canPop());
     return SizedBox(
       height: 28.u,
@@ -74,7 +76,7 @@ class BarIcon extends StatelessWidget {
     semanticLabel: label,
     child: Padding(
       padding: EdgeInsets.all(3.u),
-      child: Icon(icon, size: 15.u, color: color ?? (isNight(context) ? AppColors.nightInk : AppColors.ink)),
+      child: Icon(icon, size: 15.u, color: color ?? (isNight(context) ? AppColors.nightInk : context.tone.ink)),
     ),
   );
 }
@@ -151,7 +153,7 @@ class AppScreen extends StatelessWidget {
                       : body,
                 ),
                 if (footer != null)
-                  Padding(padding: EdgeInsets.fromLTRB(rafiq ? 34.u : 11.u, 2.u, 11.u, 8.u), child: footer),
+                  Padding(padding: EdgeInsets.fromLTRB(rafiq ? 48.u : 11.u, 2.u, 11.u, 8.u), child: footer),
               ],
             ),
             if (rafiq) const PositionedDirectional(end: 0, bottom: 0, child: RafiqButton()),
@@ -298,8 +300,8 @@ class _ArchCardState extends State<ArchCard> {
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: [
-          BoxShadow(color: AppColors.pine.withValues(alpha: 0.28), blurRadius: 18.u, offset: Offset(0, 8.u)),
-          BoxShadow(color: AppColors.pine.withValues(alpha: 0.18), blurRadius: 4.u, offset: Offset(0, 2.u)),
+          BoxShadow(color: context.tone.pine.withValues(alpha: 0.28), blurRadius: 18.u, offset: Offset(0, 8.u)),
+          BoxShadow(color: context.tone.pine.withValues(alpha: 0.18), blurRadius: 4.u, offset: Offset(0, 2.u)),
         ],
       ),
       child: ClipRRect(
@@ -312,7 +314,7 @@ class _ArchCardState extends State<ArchCard> {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [AppColors.pineLight, AppColors.pine, Color.lerp(AppColors.pine, Colors.black, 0.18)!],
+                    colors: [context.tone.pineLight, context.tone.pine, Color.lerp(context.tone.pine, Colors.black, 0.18)!],
                     stops: const [0, 0.55, 1],
                   ),
                 ),
@@ -339,7 +341,7 @@ Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: isNight(context) ? AppColors.nightSurface : AppColors.card,
+    backgroundColor: isNight(context) ? AppColors.nightSurface : context.tone.surface,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16.u))),
     builder: (context) => SafeArea(
       child: Padding(
@@ -375,11 +377,39 @@ void showNote(BuildContext context, String message) {
     ..showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.pine,
+        backgroundColor: context.tone.pine,
         content: Text(
           message,
           style: TextStyle(fontSize: 10.u, color: Colors.white),
         ),
       ),
     );
+}
+
+/// Shown while a page gathers what it needs. A page is never blank: a soft
+/// gold ring turns over a line of Quran or hadith until the content arrives.
+class LoadingScreen extends StatelessWidget {
+  const LoadingScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20.u),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox.square(
+                dimension: 26.u,
+                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.goldLight, strokeCap: StrokeCap.round),
+              ),
+              SizedBox(height: 14.u),
+              const VerseLoader(),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

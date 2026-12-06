@@ -62,8 +62,8 @@ class HabitTabScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final run = ref.watch(activeHabitProvider);
     return run.when(
-      loading: () => const Scaffold(),
-      error: (_, _) => const Scaffold(),
+      loading: () => const LoadingScreen(),
+      error: (_, _) => const LoadingScreen(),
       data: (habit) => habit == null ? const HabitOfferScreen() : const HabitTodayScreen(),
     );
   }
@@ -93,7 +93,7 @@ class HabitOfferScreen extends ConsumerWidget {
         Muted(context.l.habitPickIntro, size: 10),
         for (final h in catalog.where((h) => h.featured))
           InfoCard(
-            color: AppColors.sage,
+            color: context.tone.sage,
             child: Pressable(
               onTap: () => context.push('/habit/setup/${h.key}'),
               child: Column(
@@ -133,7 +133,7 @@ class HabitOfferScreen extends ConsumerWidget {
           onTap: () => context.push('/habit/setup/custom'),
           child: Row(
             children: [
-              Icon(Ic.plus, size: 13.u, color: AppColors.amber),
+              Icon(Ic.plus, size: 13.u, color: context.tone.amber),
               SizedBox(width: 6.u),
               Expanded(child: Body(context.l.habitCustomSub, size: 10.2)),
             ],
@@ -179,8 +179,10 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
     if (_initialised) return;
     _initialised = true;
     _target = option?.target;
-    final minutes = option?.reminder ?? 21 * 60;
-    _time = TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
+    // Habits tied to a prayer or a moment (Fajr, after wudu) have no fixed
+    // clock time; the prayer reminders already carry them.
+    final minutes = option == null ? 21 * 60 : option.reminder;
+    _time = minutes == null ? null : TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
   }
 
   Future<void> _start(HabitOption? option) async {
@@ -269,7 +271,7 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
                 onTap: () async {
                   final picked = await showTimePicker(
                     context: context,
-                    initialTime: time ?? const TimeOfDay(hour: 21, minute: 0),
+                    initialTime: time ?? TimeOfDay.now(),
                   );
                   if (picked != null) setState(() => _time = picked);
                 },
@@ -281,6 +283,14 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
             ],
           ],
         ),
+        if (option != null && option.reminder == null) Muted(context.l.habitReminderByPrayer, size: 9.4),
+        if (option?.key == 'fajr')
+          AppButton(
+            context.l.habitFajrAlarm,
+            icon: Ic.alarmClock,
+            tone: ButtonTone.outline,
+            onTap: () => context.push('/alarm/setup'),
+          ),
         SectionLabel(context.l.habitWhyOptional),
         TextField(
           controller: _reason,
@@ -308,7 +318,10 @@ class HabitTodayScreen extends ConsumerWidget {
     await ref.read(remindersProvider).planHabit(l);
     if (!context.mounted) return;
     showNote(context, switch (state) {
-      'done' => l.habitSavedDone,
+      'done' => () {
+        final lines = l.habitDoneLines.split('|');
+        return lines[now.difference(DateTime(2026)).inDays % lines.length];
+      }(),
       'excused' => l.habitSavedExcused,
       _ => l.habitSavedCleared,
     });
@@ -354,7 +367,7 @@ class HabitTodayScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final run = ref.watch(activeHabitProvider).value;
     final progress = ref.watch(_habitProgressProvider).value;
-    if (run == null) return const Scaffold();
+    if (run == null) return const LoadingScreen();
     final now = ref.read(storeProvider).now;
     final done = progress?.isDone(now) ?? false;
     final excused = progress?.isExcused(now) ?? false;
@@ -373,7 +386,7 @@ class HabitTodayScreen extends ConsumerWidget {
         ),
         if (finished)
           InfoCard(
-            color: AppColors.sage,
+            color: context.tone.sage,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -390,7 +403,7 @@ class HabitTodayScreen extends ConsumerWidget {
               children: [
                 Text(
                   '${toArabicDigits(count)} / ${toArabicDigits(run.target!)}',
-                  style: TextStyle(fontSize: 22.u, fontWeight: FontWeight.w700, color: AppColors.pine),
+                  style: TextStyle(fontSize: 22.u, fontWeight: FontWeight.w700, color: context.tone.pine),
                 ),
                 SizedBox(height: 4.u),
                 ProgressBar((count / run.target!).clamp(0.0, 1.0), height: 5),
@@ -427,7 +440,7 @@ class HabitTodayScreen extends ConsumerWidget {
                   icon: Ic.circleCheck,
                   label: context.l.habitDone,
                   selected: done,
-                  color: AppColors.pine,
+                  color: context.tone.pine,
                   onTap: () => _set(context, ref, run, done ? null : 'done'),
                 ),
               ),
@@ -437,7 +450,7 @@ class HabitTodayScreen extends ConsumerWidget {
                   icon: Ic.moon,
                   label: context.l.excuseDay,
                   selected: excused,
-                  color: AppColors.amber,
+                  color: context.tone.amber,
                   onTap: () => _set(context, ref, run, excused ? null : 'excused'),
                 ),
               ),
@@ -494,7 +507,7 @@ class _DayChoice extends StatelessWidget {
       decoration: BoxDecoration(
         color: selected ? color : surfaceOf(context),
         borderRadius: BorderRadius.circular(12.u),
-        border: Border.all(color: selected ? color : AppColors.line),
+        border: Border.all(color: selected ? color : context.tone.line),
       ),
       child: Column(
         children: [

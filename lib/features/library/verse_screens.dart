@@ -198,7 +198,7 @@ class _VerseShareScreenState extends ConsumerState<VerseShareScreen> {
             child: StoryCard(text: short, reference: context.ayahLabel(v.surah, v.ayah, v.to)),
           ),
           if (v.hasSlice) Muted(context.l.sliceNote, size: 9.4, center: true),
-          if (v.note != null) InfoCard(color: AppColors.sage, child: Body(v.note!, size: 10.4)),
+          if (v.note != null) InfoCard(color: context.tone.sage, child: Body(v.note!, size: 10.4)),
           if (meaning != null)
             AppCard(
               child: Column(
@@ -249,21 +249,21 @@ class StoryCard extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 16.u, vertical: 22.u),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14.u),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [AppColors.pine, AppColors.night],
+          colors: [context.tone.pine, AppColors.night],
         ),
       ),
       child: Column(
         children: [
-          Icon(Ic.moonStar, size: 16.u, color: AppColors.amberLight),
+          Icon(Ic.moonStar, size: 16.u, color: context.tone.amberLight),
           const Spacer(),
           QuranText(text, size: 17, color: AppColors.nightInk),
           SizedBox(height: 8.u),
           Text(
             '﴿$reference﴾',
-            style: TextStyle(fontSize: 10.u, color: AppColors.amberLight),
+            style: TextStyle(fontSize: 10.u, color: context.tone.amberLight),
           ),
           if (caption case final c? when c.trim().isNotEmpty) ...[
             SizedBox(height: 12.u),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:rakatain/core/theme/app_colors.dart';
 import 'package:rakatain/core/theme/app_theme.dart';
+import 'package:rakatain/core/theme/tone.dart';
 import 'package:rakatain/core/theme/ui_scale.dart';
 import 'package:rakatain/core/ui/motion.dart';
 
@@ -26,14 +27,14 @@ class AppButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final night = Theme.of(context).brightness == Brightness.dark;
     final (bg, fg, border) = switch (tone) {
-      ButtonTone.primary => (AppColors.pine, Colors.white, null),
-      ButtonTone.soft => (AppColors.sage, AppColors.pine, null),
+      ButtonTone.primary => (context.tone.pine, Colors.white, null),
+      ButtonTone.soft => (context.tone.sage, context.tone.pine, null),
       ButtonTone.outline => (
         Colors.transparent,
-        night ? AppColors.nightInk : AppColors.pine,
-        night ? AppColors.nightLine : AppColors.outline,
+        night ? AppColors.nightInk : context.tone.pine,
+        night ? AppColors.nightLine : context.tone.outline,
       ),
-      ButtonTone.text => (Colors.transparent, night ? AppColors.nightMuted : AppColors.muted, null),
+      ButtonTone.text => (Colors.transparent, night ? AppColors.nightMuted : context.tone.muted, null),
     };
     final isText = tone == ButtonTone.text;
     final enabled = onTap != null && !busy;

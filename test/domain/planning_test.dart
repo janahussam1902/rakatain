@@ -80,4 +80,14 @@ void main() {
   test('dateKey pads to a sortable key', () {
     expect(dateKey(DateTime(2026, 3, 7)), '2026-03-07');
   });
+
+  test('cash zakat follows the gold nisab', () {
+    final below = cashZakat(savings: 100000, pricePerGram24k: 4000);
+    expect(below.reachesNisab, isFalse);
+    expect(below.due, 0);
+    final above = cashZakat(savings: 400000, pricePerGram24k: 4000);
+    expect(above.reachesNisab, isTrue);
+    expect(above.due, 10000);
+    expect(cashZakat(savings: 1000, pricePerGram24k: 0).reachesNisab, isFalse);
+  });
 }

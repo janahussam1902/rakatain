@@ -54,7 +54,7 @@ class _BroadcastCard extends ConsumerWidget {
               fontFamily: AppFonts.naskh,
               fontSize: 13.u,
               height: 1.9,
-              color: night ? AppColors.nightInk : AppColors.ink,
+              color: night ? AppColors.nightInk : context.tone.ink,
             ),
           ),
           if (item.source != null) RefLine(item.source!),

@@ -1,6 +1,7 @@
 export 'package:flutter/material.dart';
 export 'package:rakatain/core/theme/app_colors.dart';
 export 'package:rakatain/core/theme/app_theme.dart';
+export 'package:rakatain/core/theme/tone.dart';
 export 'package:rakatain/core/theme/ui_scale.dart';
 export 'package:rakatain/core/ui/app_icons.dart';
 export 'package:rakatain/core/ui/buttons.dart';

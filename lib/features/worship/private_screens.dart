@@ -86,7 +86,7 @@ class _MyDuasScreenState extends ConsumerState<MyDuasScreen> {
                   Pressable(
                     onTap: () => ref.read(storeProvider).answerPrivateDua(d),
                     semanticLabel: context.l.duaAnsweredAction,
-                    child: Icon(Ic.heart, size: 15.u, color: AppColors.amber),
+                    child: Icon(Ic.heart, size: 15.u, color: context.tone.amber),
                   ),
               ],
             ),
@@ -129,7 +129,7 @@ class _KeepAskingState extends State<_KeepAsking> {
         children: [
           Row(
             children: [
-              Icon(Ic.heart, size: 13.u, color: AppColors.amber),
+              Icon(Ic.heart, size: 13.u, color: context.tone.amber),
               SizedBox(width: 5.u),
               Expanded(child: Heading(context.l.persistTitle, size: 11)),
               Pressable(
@@ -254,7 +254,7 @@ class _RepentanceScreenState extends ConsumerState<RepentanceScreen> {
                   fontFamily: AppFonts.naskh,
                   fontSize: 12.u,
                   height: 1.8,
-                  color: AppColors.pine,
+                  color: context.tone.pine,
                 ),
               ),
               RefLine(context.citation(hadith.sources)),
@@ -373,7 +373,7 @@ class WeeklyReportScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final logs = ref.watch(_weekProvider).value;
-    if (logs == null) return const Scaffold();
+    if (logs == null) return const LoadingScreen();
     final (steady, weak) = logs;
     return AppScreen(
       title: context.l.weekReportTitle,

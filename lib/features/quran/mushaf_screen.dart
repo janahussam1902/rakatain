@@ -7,6 +7,7 @@ import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/domain/arabic.dart';
+import 'package:rakatain/core/domain/recitation.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
@@ -38,6 +39,13 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
 
   /// Memorization check: verse text is covered until tapped, marks stay.
   bool _veiled = false;
+
+  /// Reciting from memory over the veiled page: what was heard so far, and the
+  /// page it belongs to, so turning the page never mixes two recitations.
+  bool _listening = false;
+  String _heard = '';
+  int? _recitedPage;
+  late final SpeechService _speech = ref.read(speechServiceProvider);
   DateTime _pageSince = DateTime.now();
   late final AppStore _store = ref.read(storeProvider);
 
@@ -49,9 +57,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
     final saved = ref.read(readPositionProvider).value;
     _page =
         widget.page ??
-        (widget.surah != null
-            ? quran.pageOf(widget.surah!, widget.ayah ?? 1)
-            : (saved?['page'] as int? ?? 1));
+        (widget.surah != null ? quran.pageOf(widget.surah!, widget.ayah ?? 1) : (saved?['page'] as int? ?? 1));
     _page = _page.clamp(1, QuranData.pageCount);
     _sessionStart = _page;
     _furthest = _page;
@@ -76,6 +82,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
 
   @override
   void dispose() {
+    if (_listening) unawaited(_speech.stop());
     final read = (_page - (_sessionStart ?? _page)).abs();
     if (read > 0) unawaited(_store.logPagesRead(read));
     if (widget.khatma) {
@@ -88,8 +95,96 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   }
 
   void _toggleVeil() {
-    setState(() => _veiled = !_veiled);
+    if (_listening) unawaited(_stopReciting());
+    setState(() {
+      _veiled = !_veiled;
+      _heard = '';
+      _recitedPage = null;
+    });
     if (_veiled) showNote(context, context.l.veilHint);
+  }
+
+  /// Words of the page in order, with the verse each belongs to.
+  List<(int key, String word)> _pageWords(int page) {
+    final quran = ref.read(contentProvider).quran;
+    return [
+      for (final p in quran.ayahsOnPage(page))
+        for (final w in quran.ayah(p.surah, p.ayah).split(' '))
+          if (w.trim().isNotEmpty) (p.surah * 1000 + p.ayah, w),
+    ];
+  }
+
+  Map<int, List<WordState>>? _recitation() {
+    final page = _recitedPage;
+    if (page == null || _heard.isEmpty) return null;
+    final words = _pageWords(page);
+    final states = alignRecitation([for (final (_, w) in words) w], _heard);
+    final byAyah = <int, List<WordState>>{};
+    for (final (i, (key, _)) in words.indexed) {
+      (byAyah[key] ??= []).add(states[i]);
+    }
+    return byAyah;
+  }
+
+  Future<void> _toggleReciting() async {
+    if (_listening) return _stopReciting();
+    if (!await _speech.available()) {
+      if (mounted) showNote(context, context.l.speechUnavailable);
+      return;
+    }
+    setState(() {
+      _listening = true;
+      _heard = '';
+      _recitedPage = _page;
+    });
+    if (mounted) showNote(context, context.l.reciteListening);
+    await _speech.listen(
+      maxDuration: const Duration(minutes: 3),
+      onResult: (words, done) {
+        if (!mounted) return;
+        setState(() => _heard = words);
+        if (done) unawaited(_stopReciting());
+      },
+    );
+  }
+
+  Future<void> _stopReciting() async {
+    await _speech.stop();
+    if (!mounted) return;
+    setState(() => _listening = false);
+    final recited = _recitation();
+    if (recited == null) return;
+    final slips = [
+      for (final MapEntry(:key, :value) in recited.entries)
+        if (value.contains(WordState.missed)) key,
+    ];
+    if (slips.isEmpty) {
+      showNote(context, context.l.reciteAllCorrect);
+      return;
+    }
+    final quran = ref.read(contentProvider).quran;
+    await showAppSheet<void>(
+      context,
+      (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Heading(sheet.l.reciteSlipsTitle, size: 13),
+          Muted(sheet.l.reciteSlipsSub),
+          SizedBox(height: 6.u),
+          for (final key in slips.take(5))
+            Padding(
+              padding: EdgeInsets.only(bottom: 5.u),
+              child: AppButton(
+                sheet.l.reciteHearAyah(quran.surah(key ~/ 1000).name, toArabicDigits(key % 1000)),
+                icon: Ic.volume2,
+                tone: ButtonTone.soft,
+                onTap: () => ref.read(quranAudioProvider).playAyah(sheet, key ~/ 1000, key % 1000),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -135,15 +230,14 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                     controller: _controller,
                     itemCount: QuranData.pageCount,
                     onPageChanged: _onPage,
-                    itemBuilder:
-                        (context, index) => _MushafPage(
-                          page: index + 1,
-                          veiled: _veiled,
-                          highlight:
-                              index + 1 == _page && widget.ayah != null
-                                  ? AyahPosition(widget.surah ?? 0, widget.ayah!)
-                                  : null,
-                        ),
+                    itemBuilder: (context, index) => _MushafPage(
+                      page: index + 1,
+                      veiled: _veiled,
+                      recited: index + 1 == _recitedPage ? _recitation() : null,
+                      highlight: index + 1 == _page && widget.ayah != null
+                          ? AyahPosition(widget.surah ?? 0, widget.ayah!)
+                          : null,
+                    ),
                   ),
                 ),
                 const _ListeningBar(),
@@ -156,10 +250,20 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                         child: BarIcon(
                           _veiled ? Ic.eye : Ic.eyeOff,
                           label: _veiled ? context.l.veilOff : context.l.veilOn,
-                          color: _veiled ? AppColors.amber : AppColors.muted,
+                          color: _veiled ? context.tone.amber : context.tone.muted,
                           onTap: _toggleVeil,
                         ),
                       ),
+                      if (_veiled)
+                        SizedBox(
+                          width: 28.u,
+                          child: BarIcon(
+                            _listening ? Ic.square : Ic.mic,
+                            label: _listening ? context.l.finishRecite : context.l.startRecite,
+                            color: _listening ? context.tone.clay : context.tone.pine,
+                            onTap: _toggleReciting,
+                          ),
+                        ),
                       Expanded(
                         child: Muted(
                           context.l.pageJuz(
@@ -169,7 +273,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                           center: true,
                         ),
                       ),
-                      SizedBox(width: 24.u),
+                      // Keeps the line clear of Rafiq's button.
+                      SizedBox(width: _veiled ? 76.u : 48.u),
                     ],
                   ),
                 ),
@@ -184,10 +289,13 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
 }
 
 class _MushafPage extends ConsumerStatefulWidget {
-  const _MushafPage({required this.page, required this.veiled, this.highlight});
+  const _MushafPage({required this.page, required this.veiled, this.highlight, this.recited});
 
   final int page;
   final bool veiled;
+
+  /// Per verse, how each word fared in the recitation from memory.
+  final Map<int, List<WordState>>? recited;
   final AyahPosition? highlight;
 
   @override
@@ -219,10 +327,10 @@ class _MushafPageState extends ConsumerState<_MushafPage> {
       r.dispose();
     }
     _recognizers.clear();
-    final ink = isNight(context) ? AppColors.nightInk : AppColors.ink;
+    final ink = isNight(context) ? AppColors.nightInk : context.tone.ink;
     final marked = ref.watch(playingAyahProvider).value ?? widget.highlight;
     final markColor = isNight(context) ? AppColors.recitingNight : AppColors.reciting;
-    final veil = isNight(context) ? AppColors.nightLine : AppColors.goldSoft;
+    final veil = isNight(context) ? AppColors.nightLine : context.tone.goldSoft;
     final groups = <Widget>[];
     var spans = <InlineSpan>[];
     void flush() {
@@ -245,30 +353,45 @@ class _MushafPageState extends ConsumerState<_MushafPage> {
       }
       final key = p.surah * 1000 + p.ayah;
       final covered = widget.veiled && !_revealed.contains(key);
-      final tap =
-          TapGestureRecognizer()
-            ..onTap =
-                covered
-                    ? () => setState(() => _revealed.add(key))
-                    : () => context.push('/ayah/${p.surah}/${p.ayah}');
+      final tap = TapGestureRecognizer()
+        ..onTap = covered ? () => setState(() => _revealed.add(key)) : () => context.push('/ayah/${p.surah}/${p.ayah}');
       _recognizers.add(tap);
       final highlighted = marked?.surah == p.surah && marked?.ayah == p.ayah;
-      spans.add(
-        TextSpan(
-          text: '${quran.ayah(p.surah, p.ayah)} ',
-          recognizer: tap,
-          style:
-              covered
-                  ? TextStyle(color: veil, backgroundColor: veil)
-                  : highlighted
-                  ? TextStyle(backgroundColor: markColor)
-                  : null,
-        ),
-      );
+      final states = covered ? (widget.recited?[key]) : null;
+      if (states != null) {
+        // Recited words surface as they are said; slips show in red.
+        final words = quran.ayah(p.surah, p.ayah).split(' ').where((w) => w.trim().isNotEmpty).toList();
+        for (final (i, w) in words.indexed) {
+          final state = i < states.length ? states[i] : WordState.pending;
+          spans.add(
+            TextSpan(
+              text: '$w ',
+              recognizer: tap,
+              style: switch (state) {
+                WordState.correct => null,
+                WordState.missed => TextStyle(color: context.tone.clay, backgroundColor: context.tone.clayLight),
+                WordState.pending => TextStyle(color: veil, backgroundColor: veil),
+              },
+            ),
+          );
+        }
+      } else {
+        spans.add(
+          TextSpan(
+            text: '${quran.ayah(p.surah, p.ayah)} ',
+            recognizer: tap,
+            style: covered
+                ? TextStyle(color: veil, backgroundColor: veil)
+                : highlighted
+                ? TextStyle(backgroundColor: markColor)
+                : null,
+          ),
+        );
+      }
       spans.add(
         TextSpan(
           text: '\u06DD${toArabicDigits(p.ayah)} ',
-          style: const TextStyle(color: AppColors.amber),
+          style: TextStyle(color: context.tone.amber),
           recognizer: tap,
         ),
       );
@@ -294,7 +417,7 @@ class _SurahBanner extends ConsumerWidget {
         Container(
           margin: EdgeInsets.only(top: 6.u, bottom: 3.u),
           padding: EdgeInsets.symmetric(vertical: 4.u),
-          decoration: BoxDecoration(color: AppColors.sage, borderRadius: BorderRadius.circular(9.u)),
+          decoration: BoxDecoration(color: context.tone.sage, borderRadius: BorderRadius.circular(9.u)),
           child: Heading(context.l.surahNamed(info.name), size: 12, center: true),
         ),
         if (surah != 1 && surah != 9) QuranText(ref.watch(contentProvider).quran.ayah(1, 1), size: 13),
@@ -337,9 +460,7 @@ class AyahMenuScreen extends ConsumerWidget {
       (
         Ic.share2,
         context.l.actShare,
-        () => ref
-            .read(externalServiceProvider)
-            .share('${quran.ayah(surah, ayah)}\n${context.ayahLabel(surah, ayah)}'),
+        () => ref.read(externalServiceProvider).share('${quran.ayah(surah, ayah)}\n${context.ayahLabel(surah, ayah)}'),
       ),
     ];
     return AppScreen(
@@ -362,7 +483,7 @@ class AyahMenuScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, size: 15.u, color: AppColors.pine),
+                    Icon(icon, size: 15.u, color: context.tone.pine),
                     SizedBox(height: 3.u),
                     Text(
                       label,
@@ -456,7 +577,10 @@ class _AyahExplainScreenState extends ConsumerState<AyahExplainScreen> {
               children: [
                 if (hit != null && hit.$2 != widget.ayah) Muted(context.l.wasitGrouped(hit.$2), size: 9),
                 Body(hit?.$1 ?? context.l.tafsirPending),
-                Padding(padding: EdgeInsets.only(top: 3.u), child: Muted(context.l.sourceWasit)),
+                Padding(
+                  padding: EdgeInsets.only(top: 3.u),
+                  child: Muted(context.l.sourceWasit),
+                ),
               ],
             );
           }(),
@@ -464,7 +588,11 @@ class _AyahExplainScreenState extends ConsumerState<AyahExplainScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Body(context.l.wasitOffline, size: 10),
-              AppButton(context.l.retry, tone: ButtonTone.soft, onTap: () => ref.invalidate(wasitProvider(widget.surah))),
+              AppButton(
+                context.l.retry,
+                tone: ButtonTone.soft,
+                onTap: () => ref.invalidate(wasitProvider(widget.surah)),
+              ),
             ],
           ),
           _ => Column(
@@ -484,7 +612,10 @@ class _AyahExplainScreenState extends ConsumerState<AyahExplainScreen> {
               textDirection: TextDirection.ltr,
               style: TextStyle(fontSize: 11.u, height: 1.6),
             ),
-            Padding(padding: EdgeInsets.only(top: 3.u), child: Muted(context.l.sourceEnglish)),
+            Padding(
+              padding: EdgeInsets.only(top: 3.u),
+              child: Muted(context.l.sourceEnglish),
+            ),
           ],
         );
       default:
@@ -493,7 +624,11 @@ class _AyahExplainScreenState extends ConsumerState<AyahExplainScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Body(text ?? context.l.tafsirPending),
-            if (text != null) Padding(padding: EdgeInsets.only(top: 3.u), child: Muted(context.l.sourceMuyassar)),
+            if (text != null)
+              Padding(
+                padding: EdgeInsets.only(top: 3.u),
+                child: Muted(context.l.sourceMuyassar),
+              ),
           ],
         );
     }
@@ -569,8 +704,7 @@ class _AyahRepeatScreenState extends ConsumerState<AyahRepeatScreen> {
 
   @override
   void dispose() {
-    if (_count > 0)
-      unawaited(_store.logEvent('ayah_repeat', ref: '${widget.surah}:${widget.ayah}', amount: _count));
+    if (_count > 0) unawaited(_store.logEvent('ayah_repeat', ref: '${widget.surah}:${widget.ayah}', amount: _count));
     super.dispose();
   }
 
@@ -620,7 +754,7 @@ class _AyahRepeatScreenState extends ConsumerState<AyahRepeatScreen> {
                           fontFamily: AppFonts.quran,
                           fontSize: 15.u,
                           height: 1.9,
-                          color: AppColors.pine,
+                          color: context.tone.pine,
                         ),
                       ),
                     ),
@@ -642,15 +776,15 @@ class _AyahRepeatScreenState extends ConsumerState<AyahRepeatScreen> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.sage,
-                border: Border.all(color: AppColors.pineLight, width: 2),
+                color: context.tone.sage,
+                border: Border.all(color: context.tone.pineLight, width: 2),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     '$_count',
-                    style: TextStyle(fontSize: 30.u, fontWeight: FontWeight.w700, color: AppColors.pine),
+                    style: TextStyle(fontSize: 30.u, fontWeight: FontWeight.w700, color: context.tone.pine),
                   ),
                   Muted(context.l.ofTotal(_target)),
                 ],
@@ -700,7 +834,7 @@ class _ListeningBarState extends ConsumerState<_ListeningBar> {
                   child: Container(
                     width: 26.u,
                     height: 26.u,
-                    decoration: const BoxDecoration(color: AppColors.pine, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: context.tone.pine, shape: BoxShape.circle),
                     child: Icon(status.playing ? Ic.pause : Ic.play, size: 12.u, color: Colors.white),
                   ),
                 ),
@@ -719,7 +853,7 @@ class _ListeningBarState extends ConsumerState<_ListeningBar> {
                   semanticLabel: context.l.stopListening,
                   child: Padding(
                     padding: EdgeInsets.all(4.u),
-                    child: Icon(Ic.x, size: 13.u, color: AppColors.muted),
+                    child: Icon(Ic.x, size: 13.u, color: context.tone.muted),
                   ),
                 ),
               ],

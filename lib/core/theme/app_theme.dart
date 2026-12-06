@@ -56,6 +56,9 @@ abstract final class AppTheme {
           TargetPlatform.android: _CalmPageTransitions(),
           TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
           TargetPlatform.linux: _CalmPageTransitions(),
+          TargetPlatform.windows: _CalmPageTransitions(),
+          TargetPlatform.macOS: _CalmPageTransitions(),
+          TargetPlatform.fuchsia: _CalmPageTransitions(),
         },
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -97,11 +100,19 @@ class _CalmPageTransitions extends PageTransitionsBuilder {
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
+    // The new page settles forward from just behind the glass while the old
+    // one dims back, so moving through the app feels like turning a page.
     return FadeTransition(
       opacity: curved,
-      child: SlideTransition(
-        position: Tween(begin: const Offset(0, 0.018), end: Offset.zero).animate(curved),
-        child: child,
+      child: ScaleTransition(
+        scale: Tween(begin: 0.985, end: 1.0).animate(curved),
+        child: SlideTransition(
+          position: Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(curved),
+          child: FadeTransition(
+            opacity: Tween(begin: 1.0, end: 0.92).animate(secondaryAnimation),
+            child: child,
+          ),
+        ),
       ),
     );
   }

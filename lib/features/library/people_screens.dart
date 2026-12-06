@@ -42,7 +42,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                         children: [Heading(p.name), Muted(p.tag)],
                       ),
                     ),
-                    Icon(Ic.chevronLeft, size: 13.u, color: AppColors.muted),
+                    Icon(Ic.chevronLeft, size: 13.u, color: context.tone.muted),
                   ],
                 ),
               ),
@@ -72,7 +72,7 @@ class PersonScreen extends ConsumerWidget {
           for (final v in p.quran) AyahCard(surah: v.surah, ayah: v.ayah, to: v.to, size: 12.5),
           for (final h in p.hadith) HadithCard(h, size: 11.5),
           InfoCard(
-            color: AppColors.amberLight,
+            color: context.tone.amberLight,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [Heading(context.l.lessonForYou), Body(p.lesson, size: 10.4)],
@@ -118,7 +118,7 @@ class StrengthsScreen extends ConsumerWidget {
         for (final id in library.weakHadith)
           if (hadith[id] case final h?)
             InfoCard(
-              color: AppColors.clayLight,
+              color: context.tone.clayLight,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

@@ -19,6 +19,7 @@ void main() {
         if (!weak(key)) key: value['text'] as String,
     },
     filler: (index['filler'] as List).cast<String>(),
+    commit: (index['commit'] as List).cast<String>(),
   );
 
   test('every curated verse exists in the mushaf', () {
@@ -49,6 +50,22 @@ void main() {
     for (final q in ['حديث عن الصلاة', 'حديث عن الصدقة', 'الصيام']) {
       for (final id in answerer.answer(q).hadith) {
         expect(weak(id), isFalse);
+      }
+    }
+  });
+
+  test('understands a wish to keep at something', () {
+    final answer = answerer.answer('عايز التزم في الصلا');
+    expect(answer.subject, 'الصلاة');
+    expect(answer.wantsHabit, isTrue);
+    expect(answer.go, isNotEmpty);
+  });
+
+  test('every action points at a real page', () {
+    final routes = readText('lib/app/routes.dart');
+    for (final s in subjects) {
+      for (final (route, _) in s.go) {
+        expect(routes, contains("AppRoute('$route'"), reason: s.title);
       }
     }
   });

@@ -133,7 +133,7 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen> {
   Widget build(BuildContext context) {
     final reciter = ref.watch(reciterProvider).value;
     final saved = ref.watch(_savedAudioProvider).value;
-    if (reciter == null || saved == null) return const Scaffold();
+    if (reciter == null || saved == null) return const LoadingScreen();
     final quran = ref.watch(contentProvider).quran;
     final mine = saved.surahs(reciter.id);
     return AppScreen(
@@ -204,7 +204,7 @@ class _OfflineScreenState extends ConsumerState<OfflineScreen> {
         children: [
           Row(
             children: [
-              Icon(saved ? Ic.circleCheck : Ic.wifiOff, size: 14.u, color: saved ? AppColors.pine : AppColors.muted),
+              Icon(saved ? Ic.circleCheck : Ic.wifiOff, size: 14.u, color: saved ? context.tone.pine : context.tone.muted),
               SizedBox(width: 8.u),
               Expanded(child: Heading(context.l.offlineAppLabel, size: 10.5)),
               if (saved) Muted(context.l.offlineAppSaved),
@@ -274,9 +274,9 @@ class _SurahRow extends StatelessWidget {
         else if (saved) ...[
           Muted(context.l.offlineSaved),
           SizedBox(width: 6.u),
-          Icon(Ic.trash, size: 13.u, color: AppColors.muted),
+          Icon(Ic.trash, size: 13.u, color: context.tone.muted),
         ] else
-          Icon(Ic.download, size: 14.u, color: onSave == null ? AppColors.line : AppColors.pine),
+          Icon(Ic.download, size: 14.u, color: onSave == null ? context.tone.line : context.tone.pine),
       ],
     ),
   );

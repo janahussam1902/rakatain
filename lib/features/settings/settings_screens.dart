@@ -73,10 +73,10 @@ class SettingsScreen extends ConsumerWidget {
             onTap: onTap,
             child: Row(
               children: [
-                Icon(icon, size: 14.u, color: AppColors.pine),
+                Icon(icon, size: 14.u, color: context.tone.pine),
                 SizedBox(width: 8.u),
                 Expanded(child: Heading(title, size: 10.5)),
-                Icon(Ic.chevronLeft, size: 13.u, color: AppColors.muted),
+                Icon(Ic.chevronLeft, size: 13.u, color: context.tone.muted),
               ],
             ),
           ),
@@ -98,6 +98,7 @@ final _notifPrefsProvider = storeQuery(
     adhan: await s.flag('adhan_enabled', fallback: true),
     name: await s.flag('daily_name', fallback: true),
     verse: await s.flag('daily_verse', fallback: true),
+    missed: await s.flag('missed_nudge', fallback: true),
     level: int.tryParse(await s.setting('followup_level') ?? '') ?? 3,
   ),
 );
@@ -108,14 +109,14 @@ class NotificationSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ref.watch(_notifPrefsProvider).value;
-    if (p == null) return const Scaffold();
+    if (p == null) return const LoadingScreen();
     final store = ref.read(storeProvider);
     final reminders = ref.read(remindersProvider);
     return AppScreen(
       title: context.l.notifQuiet,
       rafiq: false,
       children: [
-        if (ref.watch(isWebProvider)) InfoCard(color: AppColors.amberLight, child: Body(context.l.webNoNotifications, size: 10)),
+        if (ref.watch(isWebProvider)) InfoCard(color: context.tone.amberLight, child: Body(context.l.webNoNotifications, size: 10)),
         OptionTile(
           context.l.adhanNotice,
           multi: true,
@@ -144,6 +145,17 @@ class NotificationSettingsScreen extends ConsumerWidget {
             final l = context.l;
             await store.setFlag('daily_verse', !p.verse);
             await reminders.planDailyVerse(l);
+          },
+        ),
+        OptionTile(
+          context.l.settingsMissedNudge,
+          sub: context.l.settingsMissedNudgeSub,
+          multi: true,
+          selected: p.missed,
+          onTap: () async {
+            final l = context.l;
+            await store.setFlag('missed_nudge', !p.missed);
+            await reminders.planMissedDay(l);
           },
         ),
         AppButton(context.l.alarmTitle, tone: ButtonTone.soft, onTap: () => context.push('/alarm/setup')),
@@ -177,7 +189,7 @@ class DisplaySettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final d = ref.watch(_displayProvider).value;
     final store = ref.read(storeProvider);
-    if (d == null) return const Scaffold();
+    if (d == null) return const LoadingScreen();
     return AppScreen(
       title: context.l.fontColors,
       rafiq: false,

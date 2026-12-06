@@ -29,19 +29,19 @@ class TestHomeScreen extends ConsumerWidget {
         Muted(context.l.testPrivate, size: 10),
         AppCard(
           onTap: () => context.push('/test/quiz'),
-          child: _row(Ic.circleHelp, context.l.testInfo, context.l.testInfoSub),
+          child: _row(context, Ic.circleHelp, context.l.testInfo, context.l.testInfoSub),
         ),
         AppCard(
           onTap: () => context.push('/test/surah?surah=$surah'),
-          child: _row(Ic.bookOpen, quran.surah(surah).name, context.l.testSurahSub),
+          child: _row(context, Ic.bookOpen, quran.surah(surah).name, context.l.testSurahSub),
         ),
         AppCard(
           onTap: () => context.push('/test/meaning'),
-          child: _row(Ic.lightbulb, context.l.meaningQuizTitle, context.l.meaningQuizSub),
+          child: _row(context, Ic.lightbulb, context.l.meaningQuizTitle, context.l.meaningQuizSub),
         ),
         AppCard(
           onTap: () => context.push('/test/recite?surah=$surah&ayah=${items.firstOrNull?.ayah ?? 1}'),
-          child: _row(Ic.mic, context.l.reciteVoice, context.l.testReciteSub),
+          child: _row(context, Ic.mic, context.l.reciteVoice, context.l.testReciteSub),
         ),
         AppCard(
           child: Column(
@@ -64,14 +64,14 @@ class TestHomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _row(IconData icon, String title, String sub) => Row(
+  Widget _row(BuildContext context, IconData icon, String title, String sub) => Row(
     children: [
       FeatureArt(icon, size: 12),
       SizedBox(width: 7.u),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Heading(title), Muted(sub)]),
       ),
-      Icon(Ic.chevronLeft, size: 13.u, color: AppColors.muted),
+      Icon(Ic.chevronLeft, size: 13.u, color: context.tone.muted),
     ],
   );
 }
@@ -141,7 +141,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_ready) return const Scaffold();
+    if (!_ready) return const LoadingScreen();
     if (_queue.isEmpty)
       return AppScreen(
         title: context.l.testInfo,
@@ -170,13 +170,13 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               selected: answered && i == q['answer'],
               onTap: () => _answer(i),
               trailing:
-                  answered && i == _picked && !right ? Icon(Ic.x, size: 13.u, color: AppColors.clay) : null,
+                  answered && i == _picked && !right ? Icon(Ic.x, size: 13.u, color: context.tone.clay) : null,
             ),
           ),
         if (answered)
           Reveal(
             child: InfoCard(
-              color: right ? AppColors.sage : AppColors.amberLight,
+              color: right ? context.tone.sage : context.tone.amberLight,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -279,7 +279,7 @@ class _SurahTestScreenState extends ConsumerState<SurahTestScreen> {
                 .saveAttempt('surah', '${widget.surah}:$_ayah:$gap', options[i] == answer);
           },
           trailing:
-              _picked == i && options[i] != answer ? Icon(Ic.x, size: 13.u, color: AppColors.clay) : null,
+              _picked == i && options[i] != answer ? Icon(Ic.x, size: 13.u, color: context.tone.clay) : null,
         ),
       if (!_hint)
         AppButton(context.l.hint, tone: ButtonTone.text, onTap: () => setState(() => _hint = true))
@@ -309,7 +309,7 @@ class _SurahTestScreenState extends ConsumerState<SurahTestScreen> {
         ),
       if (done)
         InfoCard(
-          color: right ? AppColors.sage : AppColors.amberLight,
+          color: right ? context.tone.sage : context.tone.amberLight,
           child: Body(right ? context.l.correctWord : context.l.orderTryAgain, size: 10),
         ),
     ];
@@ -460,9 +460,9 @@ class _ReciteScreenState extends ConsumerState<ReciteScreen> {
                         fontSize: 16.u,
                         height: 1.9,
                         color: switch (states[i]) {
-                          WordState.correct => AppColors.pine,
-                          WordState.missed => AppColors.clay,
-                          WordState.pending => _hide ? Colors.transparent : AppColors.muted,
+                          WordState.correct => context.tone.pine,
+                          WordState.missed => context.tone.clay,
+                          WordState.pending => _hide ? Colors.transparent : context.tone.muted,
                         },
                       ),
                       child: Text(words[i]),
@@ -559,7 +559,7 @@ class ReciteResultScreen extends ConsumerWidget {
                           fontFamily: AppFonts.quran,
                           fontSize: 14.u,
                           height: 1.9,
-                          color: AppColors.clay,
+                          color: context.tone.clay,
                         ),
                       ),
                   ],

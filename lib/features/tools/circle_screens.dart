@@ -181,7 +181,7 @@ class CirclesScreen extends ConsumerWidget {
         if (circles.isLoading)
           const VerseLoader(),
         if (circles.hasValue && circles.value == null)
-          InfoCard(color: AppColors.amberLight, child: Body(context.l.circlesNeedAccount, size: 10)),
+          InfoCard(color: context.tone.amberLight, child: Body(context.l.circlesNeedAccount, size: 10)),
         if (memorial) section(context.l.memorialTitle, true) else section(context.l.circlesTitle, false),
         if (memorial) section(context.l.circlesTitle, false) else section(context.l.memorialTitle, true),
         AppButton(context.l.circleJoin, tone: ButtonTone.outline, onTap: () => _join(context, ref)),
@@ -250,10 +250,10 @@ class CircleScreen extends ConsumerWidget {
     }
     final colors = {
       JuzState.free: (surfaceOf(context), inkOf(context)),
-      JuzState.taken: (AppColors.sand, AppColors.sandText),
-      JuzState.done: (AppColors.sage, AppColors.pine),
-      JuzState.mine: (AppColors.amberLight, AppColors.amber),
-      JuzState.mineDone: (AppColors.pine, Colors.white),
+      JuzState.taken: (context.tone.sand, context.tone.sandText),
+      JuzState.done: (context.tone.sage, context.tone.pine),
+      JuzState.mine: (context.tone.amberLight, context.tone.amber),
+      JuzState.mineDone: (context.tone.pine, Colors.white),
     };
     return AppScreen(
       title: c.title,
@@ -309,7 +309,7 @@ class CircleScreen extends ConsumerWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8.u),
                     color: colors[c.juz[j - 1]]!.$1,
-                    border: Border.all(color: c.juz[j - 1] == JuzState.mine ? AppColors.amber : AppColors.line),
+                    border: Border.all(color: c.juz[j - 1] == JuzState.mine ? context.tone.amber : context.tone.line),
                   ),
                   child: Text(
                     toArabicDigits(j),
@@ -338,7 +338,7 @@ class CircleScreen extends ConsumerWidget {
                     height: 8.u,
                     decoration: BoxDecoration(
                       color: colors[state]!.$1,
-                      border: Border.all(color: AppColors.line),
+                      border: Border.all(color: context.tone.line),
                       borderRadius: BorderRadius.circular(2.u),
                     ),
                   ),
@@ -351,7 +351,7 @@ class CircleScreen extends ConsumerWidget {
         if (!c.memorial) ...[
           SectionLabel(context.l.weeklyChallenge),
           if (c.challenge case final ch?)
-            InfoCard(color: AppColors.sage, child: Heading(challengeLabel(context, ch), size: 11))
+            InfoCard(color: context.tone.sage, child: Heading(challengeLabel(context, ch), size: 11))
           else
             Muted(c.owner ? context.l.challengePick : context.l.challengeNone, size: 9.6),
           if (c.owner)

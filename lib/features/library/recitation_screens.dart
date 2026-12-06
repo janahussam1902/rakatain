@@ -201,18 +201,18 @@ class _ReciterScreenState extends ConsumerState<ReciterScreen> {
                 else if (_saved.contains(s))
                   IconButton(
                     tooltip: context.l.removeDownload,
-                    icon: Icon(Ic.circleCheck, size: 14.u, color: AppColors.pine),
+                    icon: Icon(Ic.circleCheck, size: 14.u, color: context.tone.pine),
                     onPressed: () => _remove(library, moshaf, s),
                   )
                 else
                   IconButton(
                     tooltip: context.l.downloadSurah,
-                    icon: Icon(Ic.chevronDown, size: 14.u, color: AppColors.muted),
+                    icon: Icon(Ic.chevronDown, size: 14.u, color: context.tone.muted),
                     onPressed: () => _download(library, moshaf, s),
                   ),
                 IconButton(
                   tooltip: context.l.play,
-                  icon: Icon(Ic.play, size: 14.u, color: AppColors.amber),
+                  icon: Icon(Ic.play, size: 14.u, color: context.tone.amber),
                   onPressed: () => _play(library, reciter, moshaf, s),
                 ),
               ],

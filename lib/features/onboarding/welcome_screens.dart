@@ -46,7 +46,7 @@ class WelcomeScreen extends ConsumerWidget {
                 child: Text(
                   context.l.tagline,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12.u, fontWeight: FontWeight.w600, color: AppColors.amber),
+                  style: TextStyle(fontSize: 12.u, fontWeight: FontWeight.w600, color: context.tone.amber),
                 ),
               ),
               SizedBox(height: 8.u),

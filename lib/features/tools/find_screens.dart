@@ -169,15 +169,15 @@ class _IdentifyScreenState extends ConsumerState<IdentifyScreen> {
               height: 74.u,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: _listening ? AppColors.amber : AppColors.pine,
-                boxShadow: [if (_listening) BoxShadow(color: AppColors.amber.withValues(alpha: .35), blurRadius: 18.u)],
+                color: _listening ? context.tone.amber : context.tone.pine,
+                boxShadow: [if (_listening) BoxShadow(color: context.tone.amber.withValues(alpha: .35), blurRadius: 18.u)],
               ),
               child: Icon(_listening ? Ic.square : Ic.mic, size: 26.u, color: Colors.white),
             ),
           ),
         ),
         Center(child: Muted(_listening ? context.l.identifyListening : context.l.identifyTap, size: 10)),
-        if (_unavailable) InfoCard(color: AppColors.amberLight, child: Body(context.l.identifyMicOff, size: 10)),
+        if (_unavailable) InfoCard(color: context.tone.amberLight, child: Body(context.l.identifyMicOff, size: 10)),
         if (_heard.isNotEmpty && _hits.isEmpty && !_listening) EmptyNote(context.l.identifyNone, icon: Ic.search),
         for (final (i, h) in _hits.indexed)
           Reveal(
@@ -247,14 +247,14 @@ class _Diff extends StatelessWidget {
   Widget build(BuildContext context) {
     final words = text.split(' ');
     if (words.length != shared.length) return QuranText(text, size: 11.5);
-    final base = TextStyle(fontFamily: AppFonts.quran, fontSize: 11.5.u, height: 2.05, color: AppColors.pine);
+    final base = TextStyle(fontFamily: AppFonts.quran, fontSize: 11.5.u, height: 2.05, color: context.tone.pine);
     return Text.rich(
       TextSpan(
         children: [
           for (var i = 0; i < words.length; i++)
             TextSpan(
               text: '${words[i]} ',
-              style: shared[i] ? base : base.copyWith(color: AppColors.clay, backgroundColor: AppColors.clayLight),
+              style: shared[i] ? base : base.copyWith(color: context.tone.clay, backgroundColor: context.tone.clayLight),
             ),
         ],
       ),

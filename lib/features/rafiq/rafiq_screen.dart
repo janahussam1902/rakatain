@@ -44,6 +44,7 @@ final _answererProvider = FutureProvider((ref) async {
         if (!(h.grade ?? '').contains('\u0636\u0639\u064A\u0641')) h.id: h.text,
     },
     filler: (index['filler'] as List).cast<String>(),
+    commit: (index['commit'] as List? ?? const []).cast<String>(),
   );
 });
 
@@ -315,7 +316,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 InfoCard(
-                  color: AppColors.amberLight,
+                  color: context.tone.amberLight,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [Heading(context.l.weakListing), Muted(context.l.weakSource)],
@@ -454,6 +455,8 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
           ],
         ),
         actions: [
+          if (local.wantsHabit) _Action(context.l.rafiqBuildHabit, () => context.push('/habit/pick')),
+          for (final (route, label) in local.go) _Action(label, () => context.push(route)),
           if (first != null)
             _Action(context.l.openInMushaf, () => context.push('/mushaf?surah=${first.$1}&ayah=${first.$2}&visit=1')),
           if (first != null) _Action(context.l.rafiqExplainVerse, () => context.push('/ayah/${first.$1}/${first.$2}')),
@@ -528,14 +531,13 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             ),
             SizedBox(
               height: 26.u,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
+              child: HorizontalRail(
                 padding: EdgeInsets.symmetric(horizontal: 11.u),
                 children: [
                   for (final s in suggestions)
                     Padding(
                       padding: EdgeInsetsDirectional.only(end: 4.u),
-                      child: Center(child: Pill(s, onTap: () => _send(s))),
+                      child: Pill(s, onTap: () => _send(s)),
                     ),
                 ],
               ),
@@ -557,7 +559,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                           height: 30.u,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: _listening ? AppColors.amber : AppColors.pine,
+                            color: _listening ? context.tone.amber : context.tone.pine,
                           ),
                           child: Icon(typed ? Ic.send : Ic.mic, size: 14.u, color: Colors.white),
                         ),
@@ -667,7 +669,7 @@ class RafiqPrivacyScreen extends ConsumerWidget {
         OptionTile(
           context.l.micOnTap,
           selected: true,
-          trailing: Icon(Ic.lock, size: 12.u, color: AppColors.muted),
+          trailing: Icon(Ic.lock, size: 12.u, color: context.tone.muted),
         ),
         OptionTile(
           context.l.aiAllowed,
@@ -711,7 +713,7 @@ class SupportScreen extends ConsumerWidget {
           onTap: () => external.call('16328'),
           child: Row(
             children: [
-              Icon(Ic.phone, size: 15.u, color: AppColors.pine),
+              Icon(Ic.phone, size: 15.u, color: context.tone.pine),
               SizedBox(width: 7.u),
               Expanded(
                 child: Column(

@@ -83,7 +83,7 @@ flutter test --coverage
 | `test/domain` | prayer schedule, hijri dates, khatma and memorization planning, Arabic normalization |
 | `test/db` | the SQL subset used by the web store |
 | `test/data` | AppStore behaviour: khatma progress, reading logs, settings, saved recitations |
-| `test/content` | integrity of bundled content: mushaf fingerprint, verse references, hadith grading, every dua and daily line resolves |
+| `test/content` | integrity of bundled content: mushaf fingerprint, verse references, hadith grading, every dua and daily line resolves, flow evidence slices, surah facts recomputed from the mushaf, Rafiq's subject index and its routes |
 
 CI runs analysis and tests first; the Android, iOS and web builds only start when they pass.
 

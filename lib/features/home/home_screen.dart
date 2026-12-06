@@ -76,7 +76,7 @@ class HomeScreen extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: surfaceOf(context),
                   shape: BoxShape.circle,
-                  border: Border.all(color: isNight(context) ? AppColors.nightLine : AppColors.line),
+                  border: Border.all(color: isNight(context) ? AppColors.nightLine : context.tone.line),
                 ),
                 child: AnimatedSwitcher(
                   duration: Motion.medium,
@@ -85,7 +85,7 @@ class HomeScreen extends ConsumerWidget {
                     isNight(context) ? Ic.sunMedium : Ic.moon,
                     key: ValueKey(isNight(context)),
                     size: 13.u,
-                    color: isNight(context) ? AppColors.kidSun : AppColors.pine,
+                    color: isNight(context) ? AppColors.kidSun : context.tone.pine,
                   ),
                 ),
               ),
@@ -119,6 +119,7 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
         const BroadcastHomeCard(),
+        const _TodayLine(),
         Pressable(
           onTap: () => context.push('/rafiq?ask=${Uri.encodeComponent(context.l.sugToday)}'),
           semanticLabel: context.l.sugToday,
@@ -127,7 +128,7 @@ class HomeScreen extends ConsumerWidget {
             decoration: BoxDecoration(
               color: surfaceOf(context),
               borderRadius: BorderRadius.circular(12.u),
-              border: Border.all(color: isNight(context) ? AppColors.nightLine : AppColors.line),
+              border: Border.all(color: isNight(context) ? AppColors.nightLine : context.tone.line),
             ),
             child: Row(
               children: [
@@ -244,7 +245,7 @@ class HomeScreen extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Ic.trendingUp, size: 12.u, color: AppColors.pine),
+                  Icon(Ic.trendingUp, size: 12.u, color: context.tone.pine),
                   SizedBox(width: 4.u),
                   Heading(context.l.myProgress, size: 10.5),
                 ],
@@ -293,7 +294,7 @@ class _IntakeCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Ic.listChecks, size: 13.u, color: AppColors.pine),
+              Icon(Ic.listChecks, size: 13.u, color: context.tone.pine),
               SizedBox(width: 4.u),
               Expanded(child: Heading(context.l.intakeReady, size: 12)),
             ],
@@ -329,7 +330,7 @@ class _Banner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Reveal(
     child: InfoCard(
-      color: AppColors.sage,
+      color: context.tone.sage,
       child: Pressable(
         onTap: onTap,
         child: Row(
@@ -342,7 +343,7 @@ class _Banner extends StatelessWidget {
                 children: [Heading(title, size: 10.5), Muted(sub, size: 9.2)],
               ),
             ),
-            Icon(Ic.chevronLeft, size: 12.u, color: AppColors.pine),
+            Icon(Ic.chevronLeft, size: 12.u, color: context.tone.pine),
           ],
         ),
       ),
@@ -420,4 +421,29 @@ class _Shortcut extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// One verse or sound hadith a day, walking the whole pool in order so a
+/// reader meets a new one every day for more than a year before any repeats.
+class _TodayLine extends ConsumerWidget {
+  const _TodayLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lines = ref.watch(dailyLinesProvider).value;
+    if (lines == null || lines.isEmpty) return const SizedBox.shrink();
+    final now = DateTime.now();
+    final line = lines[DateTime(now.year, now.month, now.day).difference(DateTime(2026)).inDays % lines.length];
+    final q = (line['q'] as List?)?.cast<int?>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(context.l.homeTodayLine),
+        if (q == null)
+          HadithCard(line['h']! as String, size: 11.5)
+        else
+          AyahCard(surah: q[0]!, ayah: q[1]!, from: q[2] ?? 0, until: q.length > 3 ? q[3] : null, size: 13),
+      ],
+    );
+  }
 }

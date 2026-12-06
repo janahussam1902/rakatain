@@ -23,21 +23,17 @@ class Reveal extends StatefulWidget {
 class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _fade;
+  late final double _delayed;
+  ScrollPosition? _position;
 
   @override
   void initState() {
     super.initState();
     final delay = widget.index.clamp(0, 8) * 36;
     final total = Motion.medium.inMilliseconds + delay;
-    _controller = AnimationController(
-      vsync: this,
-      duration: Duration(milliseconds: total),
-    );
-    final curve = CurvedAnimation(
-      parent: _controller,
-      curve: Interval(delay / total, 1, curve: Motion.enter),
-    );
-    _fade = curve;
+    _delayed = delay / total;
+    _controller = AnimationController(vsync: this, duration: Duration(milliseconds: total));
+    _fade = CurvedAnimation(parent: _controller, curve: Interval(_delayed, 1, curve: Motion.enter));
   }
 
   @override
@@ -47,12 +43,40 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     if (MediaQuery.disableAnimationsOf(context)) {
       _controller.value = 1;
     } else {
-      _controller.forward();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _start(initial: true));
     }
+  }
+
+  /// Items already on screen arrive in a short cascade; the rest wait below
+  /// the fold and rise into place as the reader scrolls to them.
+  void _start({bool initial = false}) {
+    if (!mounted || _controller.isAnimating || _controller.isCompleted) return;
+    if (_onScreen()) {
+      _detach();
+      _controller.forward(from: initial ? 0 : _delayed);
+    } else if (_position == null) {
+      _position = Scrollable.maybeOf(context)?.position;
+      _position?.addListener(_start);
+    }
+  }
+
+  bool _onScreen() {
+    final box = context.findRenderObject();
+    final scrollable = Scrollable.maybeOf(context);
+    final viewport = scrollable?.context.findRenderObject();
+    if (box is! RenderBox || viewport is! RenderBox || !box.attached || !viewport.attached) return true;
+    final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+    return top < viewport.size.height - 6;
+  }
+
+  void _detach() {
+    _position?.removeListener(_start);
+    _position = null;
   }
 
   @override
   void dispose() {
+    _detach();
     _controller.dispose();
     super.dispose();
   }
@@ -64,7 +88,10 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
       child: AnimatedBuilder(
         animation: _fade,
         child: widget.child,
-        builder: (context, child) => Transform.translate(offset: Offset(0, (1 - _fade.value) * 10), child: child),
+        builder: (context, child) => Transform.translate(
+          offset: Offset(0, (1 - _fade.value) * 14),
+          child: Transform.scale(scale: 0.985 + 0.015 * _fade.value, child: child),
+        ),
       ),
     );
   }

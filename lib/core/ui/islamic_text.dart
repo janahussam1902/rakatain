@@ -5,6 +5,7 @@ import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/theme/app_colors.dart';
 import 'package:rakatain/core/theme/app_theme.dart';
+import 'package:rakatain/core/theme/tone.dart';
 import 'package:rakatain/core/theme/ui_scale.dart';
 import 'package:rakatain/core/ui/cards.dart';
 import 'package:rakatain/l10n/l10n.dart';
@@ -56,7 +57,7 @@ class QuranText extends StatelessWidget {
       // last lines never crowd the edges or the reference under them.
       leadingDistribution: TextLeadingDistribution.even,
       fontSize: size.u,
-      color: color ?? (isNight(context) ? AppColors.nightInk : AppColors.ink),
+      color: color ?? (isNight(context) ? AppColors.nightInk : context.tone.ink),
     ),
   );
 }
@@ -127,7 +128,7 @@ class HadithCard extends ConsumerWidget {
             fontFamily: AppFonts.naskh,
             fontSize: size.u,
             height: 1.8,
-            color: isNight(context) ? AppColors.nightInk : AppColors.ink,
+            color: isNight(context) ? AppColors.nightInk : context.tone.ink,
           ),
         ),
         RefLine(context.citation(h.sources, grade: h.grade)),

@@ -44,7 +44,7 @@ class RakatainApp extends ConsumerWidget {
         );
         if (!wide) return app;
         return ColoredBox(
-          color: Theme.of(context).brightness == Brightness.dark ? AppColors.night : AppColors.sand,
+          color: Theme.of(context).brightness == Brightness.dark ? AppColors.night : context.tone.sand,
           child: Center(
             child: Container(
               width: _columnWidth,

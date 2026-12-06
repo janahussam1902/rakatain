@@ -137,7 +137,7 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen> {
             children: [
               Row(
                 children: [
-                  Icon(Ic.mapPin, size: 13.u, color: AppColors.pine),
+                  Icon(Ic.mapPin, size: 13.u, color: context.tone.pine),
                   SizedBox(width: 5.u),
                   Expanded(child: Heading(context.l.permLocation)),
                 ],
@@ -174,7 +174,7 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen> {
             children: [
               Row(
                 children: [
-                  Icon(Ic.bell, size: 13.u, color: AppColors.pine),
+                  Icon(Ic.bell, size: 13.u, color: context.tone.pine),
                   SizedBox(width: 5.u),
                   Expanded(child: Heading(context.l.permNotifications)),
                 ],

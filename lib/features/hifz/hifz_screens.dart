@@ -152,7 +152,7 @@ class HifzPlanScreen extends ConsumerWidget {
                   SizedBox(width: 6.u),
                   Text(
                     '${(ratio * 100).round()}%',
-                    style: TextStyle(fontSize: 11.u, fontWeight: FontWeight.w700, color: AppColors.pine),
+                    style: TextStyle(fontSize: 11.u, fontWeight: FontWeight.w700, color: context.tone.pine),
                   ),
                 ],
               ),
@@ -286,7 +286,7 @@ class _HifzAyahScreenState extends ConsumerState<HifzAyahScreen> {
               AnimatedCrossFade(
                 duration: Motion.medium,
                 crossFadeState: _revealed ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-                firstChild: Center(child: Container(height: 2, width: 80.u, color: AppColors.line)),
+                firstChild: Center(child: Container(height: 2, width: 80.u, color: context.tone.line)),
                 secondChild: Center(child: QuranText(tail.isEmpty ? head : tail, size: 15)),
               ),
             ],
@@ -496,7 +496,7 @@ class PrayerSurahWeekScreen extends ConsumerWidget {
                       Icon(
                         d < day ? Ic.circleCheck : (d == day ? Ic.circleDot : Ic.circle),
                         size: 11.u,
-                        color: d <= day ? AppColors.pine : AppColors.outline,
+                        color: d <= day ? context.tone.pine : context.tone.outline,
                       ),
                       SizedBox(width: 6.u),
                       SizedBox(

@@ -133,7 +133,7 @@ class _DhikrRunScreenState extends ConsumerState<DhikrRunScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_ready) return const Scaffold();
+    if (!_ready) return const LoadingScreen();
     final items = ref.watch(contentProvider).adhkar[widget.category]!;
     final z = items[_index];
     final left = z.count - (_counts[z.id] ?? 0);
@@ -168,7 +168,7 @@ class _DhikrRunScreenState extends ConsumerState<DhikrRunScreen> {
                           fontFamily: AppFonts.naskh,
                           fontSize: 14.u,
                           height: 1.9,
-                          color: AppColors.pine,
+                          color: context.tone.pine,
                         ),
                       ),
                       if (z.sources.isNotEmpty) RefLine(context.citation(z.sources)),
@@ -198,8 +198,8 @@ class _DhikrRunScreenState extends ConsumerState<DhikrRunScreen> {
                         CircularProgressIndicator(
                           value: v,
                           strokeWidth: 5,
-                          backgroundColor: AppColors.line,
-                          color: AppColors.pineLight,
+                          backgroundColor: context.tone.line,
+                          color: context.tone.pineLight,
                         ),
                         Center(
                           child: Column(
@@ -211,7 +211,7 @@ class _DhikrRunScreenState extends ConsumerState<DhikrRunScreen> {
                                 style: TextStyle(
                                   fontSize: 32.u,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.pine,
+                                  color: context.tone.pine,
                                 ),
                               ),
                               Muted(context.l.ofTotal(z.count)),
@@ -332,7 +332,7 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
                               builder:
                                   (context, _) => CustomPaint(
                                     size: Size.infinite,
-                                    painter: _BeadsPainter(color: color, count: _count, phase: _slide.value),
+                                    painter: _BeadsPainter(color: color, line: context.tone.line, count: _count, phase: _slide.value),
                                   ),
                             ),
                           )
@@ -344,7 +344,7 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
                   style: TextStyle(
                     fontSize: (beads ? 34 : 64).u,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.pine,
+                    color: context.tone.pine,
                   ),
                 ),
                 if (target > 0) Muted(context.l.ofTotal(target), size: 10.5),
@@ -363,9 +363,10 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
 }
 
 class _BeadsPainter extends CustomPainter {
-  _BeadsPainter({required this.color, required this.count, required this.phase});
+  _BeadsPainter({required this.color, required this.line, required this.count, required this.phase});
 
   final Color color;
+  final Color line;
   final int count;
   final double phase;
 
@@ -378,7 +379,7 @@ class _BeadsPainter extends CustomPainter {
       Offset(x, 0),
       Offset(x, size.height),
       Paint()
-        ..color = AppColors.line
+        ..color = line
         ..strokeWidth = 2,
     );
     final offset = phase * gap;
@@ -446,7 +447,7 @@ class TasbihStyleScreen extends ConsumerWidget {
                         shape: BoxShape.circle,
                         border: Border.all(
                           width: 2,
-                          color: (prefs['color'] ?? 'amber') == e.key ? AppColors.pine : AppColors.line,
+                          color: (prefs['color'] ?? 'amber') == e.key ? context.tone.pine : context.tone.line,
                         ),
                       ),
                     ),

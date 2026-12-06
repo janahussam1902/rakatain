@@ -404,7 +404,7 @@ class _KidShellState extends ConsumerState<KidShell> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(_kidProfileProvider).value;
-    if (profile == null) return const Scaffold();
+    if (profile == null) return const LoadingScreen();
     final girl = profile.isFemale;
     final accent = girl ? AppColors.kidPink : AppColors.kidSun;
     final border = girl ? AppColors.kidPinkBorder : AppColors.kidBorder;
