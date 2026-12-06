@@ -18,7 +18,6 @@ Future<PlatformSetup> openPlatform() async {
     location: DeviceLocationService(),
     recorder: DeviceRecorderService(),
     external: DeviceExternalService(),
-    offline: DeviceOfflineStore(),
     isWeb: false,
   );
 }

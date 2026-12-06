@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/app/router.dart';
@@ -22,7 +21,6 @@ class RakatainApp extends ConsumerWidget {
     return MaterialApp.router(
       onGenerateTitle: (context) => context.l.appName,
       debugShowCheckedModeBanner: false,
-      scrollBehavior: const _TouchLikeScroll(),
       locale: const Locale('ar'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -40,11 +38,11 @@ class RakatainApp extends ConsumerWidget {
         final system = media.textScaler.scale(1).clamp(1.0, 1.3);
         final app = MediaQuery(
           data: media.copyWith(size: size, textScaler: TextScaler.linear(system * prefs.fontScale)),
-          child: ColoredBox(color: context.tone.background, child: _WarmUp(child: child!)),
+          child: child!,
         );
         if (!wide) return app;
         return ColoredBox(
-          color: Theme.of(context).brightness == Brightness.dark ? AppColors.night : context.tone.sand,
+          color: Theme.of(context).brightness == Brightness.dark ? AppColors.night : AppColors.sand,
           child: Center(
             child: Container(
               width: _columnWidth,
@@ -78,40 +76,3 @@ final displayPrefsProvider = storeQuery<DisplayPrefs>((store, _) async {
     fontScale: scale ?? 1,
   );
 });
-
-/// The web build is shown as a phone, so a mouse or trackpad drag scrolls the
-/// same way a finger does, on top of the wheel.
-class _TouchLikeScroll extends MaterialScrollBehavior {
-  const _TouchLikeScroll();
-
-  @override
-  Set<PointerDeviceKind> get dragDevices => {...super.dragDevices, PointerDeviceKind.mouse, PointerDeviceKind.trackpad};
-}
-
-/// Decodes the bundled pictures once, right after the first frame, so screens
-/// that show them never wait on a blank tile.
-class _WarmUp extends StatefulWidget {
-  const _WarmUp({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_WarmUp> createState() => _WarmUpState();
-}
-
-class _WarmUpState extends State<_WarmUp> {
-  static bool _done = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_done) return;
-    _done = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) Sky.warmUp(context).ignore();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
-}

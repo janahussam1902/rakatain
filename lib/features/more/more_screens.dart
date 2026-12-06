@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
@@ -103,11 +102,11 @@ class MoreScreen extends ConsumerWidget {
             decoration: BoxDecoration(
               color: surfaceOf(context),
               borderRadius: BorderRadius.circular(12.u),
-              border: Border.all(color: context.tone.inputLine),
+              border: Border.all(color: AppColors.inputLine),
             ),
             child: Row(
               children: [
-                Icon(Ic.search, size: 13.u, color: context.tone.muted),
+                Icon(Ic.search, size: 13.u, color: AppColors.muted),
                 SizedBox(width: 6.u),
                 Expanded(child: Muted(context.l.searchAllHint, size: 10)),
                 FeatureArt(Ic.messageCircle, size: 12),
@@ -147,29 +146,33 @@ class _GroupCardState extends State<_GroupCard> {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [Heading(g.title), Muted(g.items.map((e) => e.$1).take(4).join('\u060C '), size: 8.8)],
+                  children: [
+                    Heading(g.title),
+                    Muted(g.items.map((e) => e.$1).take(4).join('\u060C '), size: 8.8),
+                  ],
                 ),
               ),
               AnimatedRotation(
                 turns: _open ? 0.25 : 0,
                 duration: Motion.fast,
-                child: Icon(Ic.chevronLeft, size: 13.u, color: context.tone.muted),
+                child: Icon(Ic.chevronLeft, size: 13.u, color: AppColors.muted),
               ),
             ],
           ),
           AnimatedSize(
             duration: Motion.medium,
             curve: Motion.enter,
-            child: _open
-                ? Padding(
-                    padding: EdgeInsets.only(top: 6.u),
-                    child: Wrap(
-                      spacing: 4.u,
-                      runSpacing: 6.u,
-                      children: [for (final (label, onTap) in g.items) Pill(label, size: 10, onTap: onTap)],
-                    ),
-                  )
-                : const SizedBox(width: double.infinity),
+            child:
+                _open
+                    ? Padding(
+                      padding: EdgeInsets.only(top: 6.u),
+                      child: Wrap(
+                        spacing: 4.u,
+                        runSpacing: 6.u,
+                        children: [for (final (label, onTap) in g.items) Pill(label, size: 10, onTap: onTap)],
+                      ),
+                    )
+                    : const SizedBox(width: double.infinity),
           ),
         ],
       ),
@@ -273,7 +276,9 @@ class StoryScreen extends ConsumerWidget {
   }
 }
 
-final _seerahProgressProvider = storeQuery((s, _) async => int.tryParse(await s.setting('seerah_at') ?? '') ?? 0);
+final _seerahProgressProvider = storeQuery(
+  (s, _) async => int.tryParse(await s.setting('seerah_at') ?? '') ?? 0,
+);
 
 class SeerahScreen extends ConsumerWidget {
   const SeerahScreen({super.key});
@@ -284,16 +289,17 @@ class SeerahScreen extends ConsumerWidget {
     final at = ref.watch(_seerahProgressProvider).value ?? 0;
     return AppScreen(
       title: context.l.seerahTitle,
-      footer: at < events.length
-          ? AppButton(
-              context.l.continueNamed(events[at]['title'] as String),
-              onTap: () async {
-                final e = events[at];
-                await ref.read(storeProvider).setSetting('seerah_at', '${at + 1}');
-                if (context.mounted) context.push('/mushaf?surah=${e['s']}&ayah=${e['a']}&visit=1');
-              },
-            )
-          : null,
+      footer:
+          at < events.length
+              ? AppButton(
+                context.l.continueNamed(events[at]['title'] as String),
+                onTap: () async {
+                  final e = events[at];
+                  await ref.read(storeProvider).setSetting('seerah_at', '${at + 1}');
+                  if (context.mounted) context.push('/mushaf?surah=${e['s']}&ayah=${e['a']}&visit=1');
+                },
+              )
+              : null,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -330,31 +336,33 @@ class _DailyFiqhScreenState extends ConsumerState<DailyFiqhScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final all = ref
-        .watch(contentProvider)
-        .quiz
-        .where((q) => q['topic'] == ref.read(contentProvider).quiz.first['topic'])
-        .toList();
+    final all =
+        ref
+            .watch(contentProvider)
+            .quiz
+            .where((q) => q['topic'] == ref.read(contentProvider).quiz.first['topic'])
+            .toList();
     final seed = DateTime.now().difference(DateTime(2026)).inDays;
     final q = all[(seed + _i) % all.length];
     final options = (q['options'] as List).cast<String>();
     return AppScreen(
       title: context.l.dailyFiqhTitle,
-      footer: _picked != null
-          ? AppButton(
-              _i < 2 ? context.l.nextQuestion : context.l.finish,
-              onTap: () {
-                if (_i < 2) {
-                  setState(() {
-                    _i++;
-                    _picked = null;
-                  });
-                } else {
-                  context.pop();
-                }
-              },
-            )
-          : null,
+      footer:
+          _picked != null
+              ? AppButton(
+                _i < 2 ? context.l.nextQuestion : context.l.finish,
+                onTap: () {
+                  if (_i < 2) {
+                    setState(() {
+                      _i++;
+                      _picked = null;
+                    });
+                  } else {
+                    context.pop();
+                  }
+                },
+              )
+              : null,
       children: [
         Muted(context.l.questionOf3(_i + 1), size: 10),
         Heading(q['q'] as String, size: 14),
@@ -367,7 +375,7 @@ class _DailyFiqhScreenState extends ConsumerState<DailyFiqhScreen> {
         if (_picked != null)
           Reveal(
             child: InfoCard(
-              color: _picked == q['answer'] ? context.tone.sage : context.tone.amberLight,
+              color: _picked == q['answer'] ? AppColors.sage : AppColors.amberLight,
               child: Body(q['explain'] as String, size: 10),
             ),
           ),
@@ -399,11 +407,7 @@ class NewMuslimScreen extends StatelessWidget {
           AppCard(
             onTap: route.isEmpty ? () => _shahada(context) : () => context.push(route),
             child: Row(
-              children: [
-                Avatar('${i + 1}', size: 20),
-                SizedBox(width: 7.u),
-                Expanded(child: Heading(title)),
-              ],
+              children: [Avatar('${i + 1}', size: 20), SizedBox(width: 7.u), Expanded(child: Heading(title))],
             ),
           ),
       ],
@@ -526,70 +530,14 @@ class ZakatScreen extends ConsumerStatefulWidget {
 class _ZakatScreenState extends ConsumerState<ZakatScreen> {
   final _grams = TextEditingController();
   final _price = TextEditingController();
-  final _savings = TextEditingController();
   int _karat = 21;
   bool _yearPassed = true;
-
-  /// 0: gold, 1: saved money.
-  int _kind = 0;
 
   @override
   void dispose() {
     _grams.dispose();
     _price.dispose();
-    _savings.dispose();
     super.dispose();
-  }
-
-  Widget _cash(BuildContext context) {
-    final savings = double.tryParse(_savings.text) ?? 0;
-    final price = double.tryParse(_price.text) ?? 0;
-    final result = cashZakat(savings: savings, pricePerGram24k: price);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          controller: _savings,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(hintText: context.l.zakatSavings),
-        ),
-        SizedBox(height: 6.u),
-        TextField(
-          controller: _price,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(hintText: context.l.gramPrice24),
-        ),
-        SizedBox(height: 6.u),
-        OptionTile(
-          context.l.yearPassed,
-          multi: true,
-          selected: _yearPassed,
-          onTap: () => setState(() => _yearPassed = !_yearPassed),
-        ),
-        SizedBox(height: 6.u),
-        AppCard(
-          child: Column(
-            children: [
-              Muted(context.l.zakatRate, center: true),
-              SizedBox(height: 3.u),
-              if (price <= 0)
-                Body(context.l.zakatNeedPrice, center: true)
-              else ...[
-                Muted(context.l.zakatNisabValue(result.nisabValue.toStringAsFixed(0)), center: true),
-                if (!_yearPassed)
-                  Body(context.l.zakatNoYear, center: true)
-                else if (savings > 0 && !result.reachesNisab)
-                  Body(context.l.zakatCashBelow, center: true)
-                else if (savings > 0)
-                  Heading(context.l.zakatCashDue(result.due.toStringAsFixed(0)), size: 15, center: true),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
   }
 
   @override
@@ -600,69 +548,58 @@ class _ZakatScreenState extends ConsumerState<ZakatScreen> {
     return AppScreen(
       title: context.l.zakatTitle,
       children: [
-        Segmented(
-          items: [context.l.zakatGold, context.l.zakatMoney],
-          selected: _kind,
-          onChanged: (v) => setState(() => _kind = v),
+        TextField(
+          controller: _grams,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(hintText: context.l.weightGrams),
         ),
-        if (_kind == 1) ...[
-          _cash(context),
-          InfoCard(color: context.tone.amberLight, child: Body(context.l.zakatNote, size: 9.6)),
-          const HadithCard('zakat', size: 10.5),
-          AppButton(context.l.askIfta, tone: ButtonTone.soft, onTap: () => context.push('/ask')),
-        ] else ...[
-          TextField(
-            controller: _grams,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(hintText: context.l.weightGrams),
-          ),
-          Wrap(
-            spacing: 4.u,
-            runSpacing: 6.u,
-            crossAxisAlignment: WrapCrossAlignment.center,
+        Wrap(
+          spacing: 4.u,
+          runSpacing: 6.u,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Padding(padding: EdgeInsetsDirectional.only(end: 2.u), child: Muted(context.l.karatLabel, size: 10)),
+            for (final k in const [18, 21, 24])
+              Pill('$k', size: 11, selected: _karat == k, onTap: () => setState(() => _karat = k)),
+          ],
+        ),
+        TextField(
+          controller: _price,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(hintText: context.l.gramPrice),
+        ),
+        OptionTile(
+          context.l.yearPassed,
+          multi: true,
+          selected: _yearPassed,
+          onTap: () => setState(() => _yearPassed = !_yearPassed),
+        ),
+        AppCard(
+          child: Column(
             children: [
-              Padding(
-                padding: EdgeInsetsDirectional.only(end: 2.u),
-                child: Muted(context.l.karatLabel, size: 10),
-              ),
-              for (final k in const [18, 21, 24])
-                Pill('$k', size: 11, selected: _karat == k, onTap: () => setState(() => _karat = k)),
+              Muted(context.l.zakatRate, center: true),
+              SizedBox(height: 3.u),
+              if (!_yearPassed)
+                Body(context.l.zakatNoYear, center: true)
+              else if (grams > 0 && !result.reachesNisab)
+                Body(context.l.zakatBelow, center: true)
+              else ...[
+                Heading(
+                  context.l.zakatGrams(result.dueGrams.toStringAsFixed(2), _karat),
+                  size: 15,
+                  center: true,
+                ),
+                if (result.dueValue != null)
+                  Muted(context.l.zakatValue(result.dueValue!.toStringAsFixed(0)), size: 10, center: true),
+              ],
             ],
           ),
-          TextField(
-            controller: _price,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(hintText: context.l.gramPrice),
-          ),
-          OptionTile(
-            context.l.yearPassed,
-            multi: true,
-            selected: _yearPassed,
-            onTap: () => setState(() => _yearPassed = !_yearPassed),
-          ),
-          AppCard(
-            child: Column(
-              children: [
-                Muted(context.l.zakatRate, center: true),
-                SizedBox(height: 3.u),
-                if (!_yearPassed)
-                  Body(context.l.zakatNoYear, center: true)
-                else if (grams > 0 && !result.reachesNisab)
-                  Body(context.l.zakatBelow, center: true)
-                else ...[
-                  Heading(context.l.zakatGrams(result.dueGrams.toStringAsFixed(2), _karat), size: 15, center: true),
-                  if (result.dueValue != null)
-                    Muted(context.l.zakatValue(result.dueValue!.toStringAsFixed(0)), size: 10, center: true),
-                ],
-              ],
-            ),
-          ),
-          InfoCard(color: context.tone.amberLight, child: Body(context.l.zakatNote, size: 9.6)),
-          const HadithCard('zakat', size: 10.5),
-          AppButton(context.l.askIfta, tone: ButtonTone.soft, onTap: () => context.push('/ask')),
-        ],
+        ),
+        InfoCard(color: AppColors.amberLight, child: Body(context.l.zakatNote, size: 9.6)),
+        const HadithCard('zakat', size: 10.5),
+        AppButton(context.l.askIfta, tone: ButtonTone.soft, onTap: () => context.push('/ask')),
       ],
     );
   }
@@ -674,10 +611,12 @@ final _piggyProvider = storeQuery((s, _) => s.jsonSetting('piggy'));
 class PiggyScreen extends ConsumerWidget {
   const PiggyScreen({super.key});
 
-  Future<void> _add(WidgetRef ref, Map<String, dynamic> piggy, int amount) => ref.read(storeProvider).setJsonSetting(
-    'piggy',
-    {...piggy, 'total': ((piggy['total'] as int?) ?? 0) + amount, 'days': ((piggy['days'] as int?) ?? 0) + 1},
-  );
+  Future<void> _add(WidgetRef ref, Map<String, dynamic> piggy, int amount) =>
+      ref.read(storeProvider).setJsonSetting('piggy', {
+        ...piggy,
+        'total': ((piggy['total'] as int?) ?? 0) + amount,
+        'days': ((piggy['days'] as int?) ?? 0) + 1,
+      });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -685,16 +624,21 @@ class PiggyScreen extends ConsumerWidget {
     final total = (piggy['total'] as int?) ?? 0;
     return AppScreen(
       title: context.l.piggyTitle,
-      footer: AppButton(context.l.sendToCharity, tone: ButtonTone.soft, onTap: () => context.push('/charities')),
+      footer: AppButton(
+        context.l.sendToCharity,
+        tone: ButtonTone.soft,
+        onTap: () => context.push('/charities'),
+      ),
       children: [
         Muted(context.l.piggyIntent, size: 10, center: true),
         AnimatedValue(
           value: total.toDouble(),
-          builder: (context, v) => Text(
-            context.l.nPounds(v.round()),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 28.u, fontWeight: FontWeight.w700, color: context.tone.pine),
-          ),
+          builder:
+              (context, v) => Text(
+                context.l.nPounds(v.round()),
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 28.u, fontWeight: FontWeight.w700, color: AppColors.pine),
+              ),
         ),
         AppButton(context.l.addPoundToday, onTap: () => _add(ref, piggy, 1)),
         Row(
@@ -704,7 +648,11 @@ class PiggyScreen extends ConsumerWidget {
             ),
             SizedBox(width: 5.u),
             Expanded(
-              child: AppButton(context.l.nPounds(10), tone: ButtonTone.soft, onTap: () => _add(ref, piggy, 10)),
+              child: AppButton(
+                context.l.nPounds(10),
+                tone: ButtonTone.soft,
+                onTap: () => _add(ref, piggy, 10),
+              ),
             ),
           ],
         ),
@@ -725,77 +673,43 @@ class PiggyScreen extends ConsumerWidget {
 }
 
 /// Payment always happens at the charity, outside the app.
-final _bundledCharitiesProvider = FutureProvider<List<Json>>((ref) async {
-  final raw = await ref.read(assetBundleProvider).loadString('assets/content/charities.json');
-  return ((jsonDecode(raw) as Json)['bodies'] as List).cast<Json>();
-});
-final _donationsProvider = storeQuery((s, _) => s.eventTotal('donation', DateTime(2000)));
-
-/// Giving happens on each body's own official site; the app never handles
-/// money. Three plain steps say so, and logging a gift afterwards is optional
-/// and stays on this device.
 class CharitiesScreen extends ConsumerWidget {
   const CharitiesScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bundled = ref.watch(_bundledCharitiesProvider).value ?? const <Json>[];
-    final logged = ref.watch(_donationsProvider).value ?? 0;
+    final piggy = ref.watch(_piggyProvider).value ?? const <String, dynamic>{};
     return AppScreen(
       title: context.l.charitiesTitle,
-      footer: AppButton(context.l.donatedLog, icon: Ic.check, onTap: () => _log(context, ref)),
       children: [
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Heading(context.l.charityHowTitle),
-              for (final (i, step) in [context.l.charityStep1, context.l.charityStep2, context.l.charityStep3].indexed)
-                Padding(
-                  padding: EdgeInsets.only(top: 5.u),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 18.u,
-                        height: 18.u,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: context.tone.sage, shape: BoxShape.circle),
-                        child: Text(
-                          toArabicDigits(i + 1),
-                          style: TextStyle(fontSize: 9.u, fontWeight: FontWeight.w700, color: context.tone.onSage),
-                        ),
-                      ),
-                      SizedBox(width: 6.u),
-                      Expanded(child: Body(step, size: 10)),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
         FutureBuilder(
           future: ref.read(accountServiceProvider).select('charities', where: {'status': 'approved'}),
           builder: (context, snap) {
-            final rows = (snap.data?.isNotEmpty ?? false) ? snap.data! : bundled;
+            final rows = snap.data ?? const [];
+            if (rows.isEmpty) return EmptyNote(context.l.charitiesEmpty, icon: Ic.handHeart);
             return Column(
               children: [
                 for (final r in rows)
                   Padding(
                     padding: EdgeInsets.only(bottom: 5.u),
                     child: AppCard(
-                      onTap: () => ref.read(externalServiceProvider).open(r['url'] as String),
                       child: Row(
                         children: [
-                          const FeatureArt(Ic.handHeart, size: 11),
-                          SizedBox(width: 7.u),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [Heading(r['name'] as String), Muted(r['category'] as String? ?? '')],
+                              children: [
+                                Heading(r['name'] as String),
+                                Muted(r['category'] as String? ?? ''),
+                                Muted(context.l.lastReview(r['reviewed_on'] as String? ?? '')),
+                              ],
                             ),
                           ),
-                          Pill(context.l.donate, selected: true),
+                          Pill(
+                            context.l.donate,
+                            selected: true,
+                            onTap: () => ref.read(externalServiceProvider).open(r['url'] as String),
+                          ),
                         ],
                       ),
                     ),
@@ -805,35 +719,18 @@ class CharitiesScreen extends ConsumerWidget {
           },
         ),
         InfoCard(child: Body(context.l.charityRules, size: 9.8)),
-        if (logged > 0) Muted(context.l.donationsLogged(toArabicDigits(logged)), center: true),
+        AppButton(
+          context.l.donatedLog,
+          tone: ButtonTone.soft,
+          onTap: () async {
+            final store = ref.read(storeProvider);
+            await store.logEvent('donation');
+            await store.setJsonSetting('piggy', {...piggy, 'total': 0, 'days': 0});
+            if (context.mounted) showNote(context, context.l.donationLogged);
+          },
+        ),
       ],
     );
-  }
-
-  Future<void> _log(BuildContext context, WidgetRef ref) async {
-    final fromPiggy = await showAppSheet<bool>(
-      context,
-      (sheet) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Heading(sheet.l.donationLogTitle, size: 13),
-          Muted(sheet.l.donationLogSub),
-          SizedBox(height: 8.u),
-          AppButton(sheet.l.donationFromPiggy, tone: ButtonTone.soft, onTap: () => Navigator.pop(sheet, true)),
-          SizedBox(height: 5.u),
-          AppButton(sheet.l.donationDirect, onTap: () => Navigator.pop(sheet, false)),
-        ],
-      ),
-    );
-    if (fromPiggy == null) return;
-    final store = ref.read(storeProvider);
-    await store.logEvent('donation');
-    if (fromPiggy) {
-      final piggy = await store.jsonSetting('piggy');
-      await store.setJsonSetting('piggy', {...piggy, 'total': 0, 'days': 0});
-    }
-    if (context.mounted) showNote(context, context.l.donationLogged);
   }
 }
 
@@ -869,30 +766,28 @@ class KinScreen extends ConsumerWidget {
     final ok = await showAppSheet<bool>(
       context,
       (context) => StatefulBuilder(
-        builder: (context, setState) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: name,
-              decoration: InputDecoration(hintText: context.l.kinName),
+        builder:
+            (context, setState) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(controller: name, decoration: InputDecoration(hintText: context.l.kinName)),
+                SizedBox(height: 5.u),
+                TextField(
+                  controller: phone,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(hintText: context.l.kinPhone),
+                ),
+                SizedBox(height: 5.u),
+                Segmented(
+                  items: [context.l.everyDay, context.l.everyWeek, context.l.everyTwoWeeks],
+                  selected: const {1: 0, 7: 1, 14: 2}[every]!,
+                  onChanged: (v) => setState(() => every = const [1, 7, 14][v]),
+                ),
+                SizedBox(height: 6.u),
+                AppButton(context.l.save, onTap: () => Navigator.pop(context, true)),
+              ],
             ),
-            SizedBox(height: 5.u),
-            TextField(
-              controller: phone,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(hintText: context.l.kinPhone),
-            ),
-            SizedBox(height: 5.u),
-            Segmented(
-              items: [context.l.everyDay, context.l.everyWeek, context.l.everyTwoWeeks],
-              selected: const {1: 0, 7: 1, 14: 2}[every]!,
-              onChanged: (v) => setState(() => every = const [1, 7, 14][v]),
-            ),
-            SizedBox(height: 6.u),
-            AppButton(context.l.save, onTap: () => Navigator.pop(context, true)),
-          ],
-        ),
       ),
     );
     if (ok == true && name.text.trim().isNotEmpty)
@@ -936,7 +831,7 @@ class KinScreen extends ConsumerWidget {
                     onTap: () => ref.read(externalServiceProvider).call(k['phone']! as String),
                     child: Padding(
                       padding: EdgeInsets.all(4.u),
-                      child: Icon(Ic.phone, size: 14.u, color: context.tone.pine),
+                      child: Icon(Ic.phone, size: 14.u, color: AppColors.pine),
                     ),
                   ),
                 Pressable(
@@ -944,7 +839,7 @@ class KinScreen extends ConsumerWidget {
                   semanticLabel: context.l.kinCalled,
                   child: Padding(
                     padding: EdgeInsets.all(4.u),
-                    child: Icon(Ic.check, size: 14.u, color: context.tone.amber),
+                    child: Icon(Ic.check, size: 14.u, color: AppColors.amber),
                   ),
                 ),
               ],
@@ -965,8 +860,9 @@ class SeasonsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final seasons = ref.watch(contentProvider).seasons;
     final now = DateTime.now();
-    final dated = [for (final s in seasons) (s, HijriDate.nextOccurrence(s['hm'] as int, s['hd'] as int, now))]
-      ..sort((a, b) => a.$2.compareTo(b.$2));
+    final dated = [
+      for (final s in seasons) (s, HijriDate.nextOccurrence(s['hm'] as int, s['hd'] as int, now)),
+    ]..sort((a, b) => a.$2.compareTo(b.$2));
     return AppScreen(
       title: context.l.seasonsTitle,
       children: [
@@ -1007,7 +903,11 @@ class SeasonScreen extends ConsumerWidget {
       footer: Row(
         children: [
           Expanded(
-            child: AppButton(context.l.cardForFamily, tone: ButtonTone.soft, onTap: () => context.push('/cards')),
+            child: AppButton(
+              context.l.cardForFamily,
+              tone: ButtonTone.soft,
+              onTap: () => context.push('/cards'),
+            ),
           ),
         ],
       ),
@@ -1056,7 +956,9 @@ class RamadanScreen extends ConsumerWidget {
             children: [
               Muted(context.l.iftarIn),
               Text(
-                iftarIn.isNegative ? '—' : '${iftarIn.inHours}:${(iftarIn.inMinutes % 60).toString().padLeft(2, '0')}',
+                iftarIn.isNegative
+                    ? '—'
+                    : '${iftarIn.inHours}:${(iftarIn.inMinutes % 60).toString().padLeft(2, '0')}',
                 style: TextStyle(fontSize: 32.u, fontWeight: FontWeight.w700, color: AppColors.nightInk),
               ),
               Muted(context.l.suhoorIftarShort(clock(day.fajr), clock(day.maghrib))),
@@ -1079,15 +981,24 @@ class RamadanScreen extends ConsumerWidget {
         Row(
           children: [
             Expanded(
-              child: AppCard(onTap: () => context.push('/qiyam'), child: Muted(context.l.qiyamShort, center: true)),
+              child: AppCard(
+                onTap: () => context.push('/qiyam'),
+                child: Muted(context.l.qiyamShort, center: true),
+              ),
             ),
             SizedBox(width: 5.u),
             Expanded(
-              child: AppCard(onTap: () => context.push('/duas'), child: Muted(context.l.duaShort, center: true)),
+              child: AppCard(
+                onTap: () => context.push('/duas'),
+                child: Muted(context.l.duaShort, center: true),
+              ),
             ),
             SizedBox(width: 5.u),
             Expanded(
-              child: AppCard(onTap: () => context.push('/piggy'), child: Muted(context.l.charityShort, center: true)),
+              child: AppCard(
+                onTap: () => context.push('/piggy'),
+                child: Muted(context.l.charityShort, center: true),
+              ),
             ),
           ],
         ),
@@ -1154,33 +1065,21 @@ class CardsScreen extends ConsumerStatefulWidget {
 class _CardsScreenState extends ConsumerState<CardsScreen> {
   int _i = 0;
   final _to = TextEditingController();
-  final _title = TextEditingController();
-  final _line = TextEditingController();
 
   @override
   void dispose() {
     _to.dispose();
-    _title.dispose();
-    _line.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final cards = (ref.watch(contentProvider).messages['cards'] as Json);
-    final keys = [...cards.keys, context.l.cardCustom];
-    // The last choice is the reader's own occasion, written by hand.
-    final custom = _i == keys.length - 1;
-    final card = custom
-        ? [
-            _title.text.trim().isEmpty ? context.l.cardCustomTitleHint : _title.text.trim(),
-            _line.text.trim().isEmpty ? context.l.cardCustomLineHint : _line.text.trim(),
-          ]
-        : (cards[keys[_i]] as List).cast<String>();
-    final source = !custom && card.length > 2 ? card[2] : null;
+    final keys = cards.keys.toList();
+    final card = (cards[keys[_i]] as List).cast<String>();
     final me = ref.watch(activeProfileProvider).value?.name;
     final name = _to.text.trim();
-    final text = [card[0], card[1] + (name.isEmpty ? '' : ' $name'), ?source, ?me].join('\n');
+    final text = [card[0], card[1] + (name.isEmpty ? '' : ' $name'), ?me].join('\n');
     return AppScreen(
       title: context.l.cardsTitle,
       footer: AppButton(
@@ -1192,12 +1091,11 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
         Segmented(items: keys, selected: _i, onChanged: (v) => setState(() => _i = v)),
         ArchCard(
           child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 18.u, horizontal: 12.u),
+            padding: EdgeInsets.symmetric(vertical: 18.u),
             child: Column(
               children: [
                 Text(
                   card[0],
-                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: AppFonts.naskh,
                     fontSize: 22.u,
@@ -1211,14 +1109,6 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 11.u, color: Colors.white),
                 ),
-                if (source != null)
-                  Padding(
-                    padding: EdgeInsets.only(top: 3.u),
-                    child: Text(
-                      source,
-                      style: TextStyle(fontSize: 8.5.u, color: const Color(0xB3FFFFFF)),
-                    ),
-                  ),
                 if (me != null)
                   Text(
                     context.l.fromName(me),
@@ -1228,22 +1118,6 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
             ),
           ),
         ),
-        if (custom) ...[
-          TextField(
-            controller: _title,
-            onChanged: (_) => setState(() {}),
-            maxLength: 30,
-            decoration: InputDecoration(hintText: context.l.cardCustomTitleHint, counterText: ''),
-          ),
-          TextField(
-            controller: _line,
-            onChanged: (_) => setState(() {}),
-            maxLength: 120,
-            maxLines: 3,
-            minLines: 1,
-            decoration: InputDecoration(hintText: context.l.cardCustomLineHint, counterText: ''),
-          ),
-        ],
         TextField(
           controller: _to,
           onChanged: (_) => setState(() {}),

@@ -1,12 +1,8 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
-import 'package:rakatain/core/content/answers.dart';
-import 'package:rakatain/core/content/quran_data.dart';
-import 'package:rakatain/core/content/search.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/planning.dart';
@@ -16,8 +12,6 @@ import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/library/library_common.dart';
-import 'package:rakatain/features/quran/quran_common.dart';
-import 'package:rakatain/features/worship/content_search.dart';
 
 class _Action {
   const _Action(this.label, this.run);
@@ -34,21 +28,6 @@ class _Message {
   final List<_Action> actions;
   final Widget? extra;
 }
-
-final _answererProvider = FutureProvider((ref) async {
-  final content = ref.watch(contentProvider);
-  final index = jsonDecode(await ref.read(assetBundleProvider).loadString('assets/content/topics.json')) as Json;
-  return LocalAnswerer(
-    subjects: [for (final j in (index['subjects'] as List).cast<Json>()) VerseSubject.fromJson(j)],
-    quran: content.quran,
-    soundHadith: {
-      for (final h in content.hadith.values)
-        if (!(h.grade ?? '').contains('\u0636\u0639\u064A\u0641')) h.id: h.text,
-    },
-    filler: (index['filler'] as List).cast<String>(),
-    commit: (index['commit'] as List? ?? const []).cast<String>(),
-  );
-});
 
 final rafiqMatcherProvider = Provider((ref) {
   final content = ref.watch(contentProvider);
@@ -203,7 +182,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         _open(context.l.surahNamed(s.name), '/mushaf?surah=${s.number}');
       case RafiqIntentType.openPage:
         final page = intent.page!.clamp(1, 604);
-        _open(context.l.rafiqPage(toArabicDigits(page)), '/mushaf?page=$page');
+        _open(context.l.rafiqPage(page), '/mushaf?page=$page');
       case RafiqIntentType.adhkar:
         _open(context.l.adhkarTitle, '/adhkar/${intent.adhkarKey}/run');
       case RafiqIntentType.prayerTimes when _asksToGo(text):
@@ -224,14 +203,13 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         if (profile != null) await store.logPrayer(profile.id, store.now, prayer.index, PrayerState.onTime);
         if (mounted) _add(_Message.reply(context.l.rafiqLogged(prayerName(context, prayer))));
       case RafiqIntentType.dua:
-        if (!_showSearch(text)) {
-          _add(
-            _Message.reply(
-              context.l.rafiqDuaPick,
-              actions: [_Action(context.l.anotherDua, () => context.push('/duas'))],
-            ),
-          );
-        }
+        _add(
+          _Message.reply(
+            context.l.rafiqYes,
+            extra: const AyahCard(surah: 20, ayah: 25, to: 26, size: 12),
+            actions: [_Action(context.l.anotherDua, () => context.push('/duas'))],
+          ),
+        );
       case RafiqIntentType.whatNow:
         await _whatNow();
       case RafiqIntentType.weekReport when _asksToGo(text):
@@ -319,7 +297,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 InfoCard(
-                  color: context.tone.amberLight,
+                  color: AppColors.amberLight,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [Heading(context.l.weakListing), Muted(context.l.weakSource)],
@@ -399,10 +377,6 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// Free questions go to the server gateway with identifiers removed, only if
   /// the user allowed it. The answer may reference content ids, never quote text.
   Future<void> _askGateway(String text) async {
-    // Curated subjects are verified against the mushaf, so they answer first.
-    final local = (await ref.read(_answererProvider.future)).answer(text);
-    if (!mounted) return;
-    if (local.subject != null) return _showLocal(local);
     final store = ref.read(storeProvider);
     final account = ref.read(accountServiceProvider);
     final allowed = await store.flag('rafiq_ai', fallback: true);
@@ -419,8 +393,6 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     }
     if (!mounted) return;
     final reply = answer?['reply'] is String ? answer!['reply'] as String : null;
-    if (reply == null && !local.isEmpty) return _showLocal(local);
-    if (reply == null && _showSearch(text)) return;
     final surah = answer?['surah'] is int ? answer!['surah'] as int : null;
     final ayah = answer?['ayah'] is int ? answer!['ayah'] as int : null;
     final valid = surah != null && ayah != null && ref.read(contentProvider).quran.isValid(surah, ayah);
@@ -431,72 +403,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
       _Message.reply(
         reply ?? context.l.rafiqNotFound,
         extra: valid ? AyahCard(surah: surah, ayah: ayah, size: 12) : null,
-        actions: [
-          if (target != null) _Action(target.title, () => context.push(target.route)),
-          // Outside sources are the reader's call: it opens their browser,
-          // and the reply says plainly the results were not reviewed here.
-          if (reply == null)
-            _Action(
-              context.l.rafiqSearchWeb,
-              () => ref
-                  .read(externalServiceProvider)
-                  .open('https://www.google.com/search?q=${Uri.encodeQueryComponent(text)}'),
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// Looks the words up across every dua, dhikr and sound hadith. Shows what
-  /// it found, or offers the corrected spelling, and reports whether it did.
-  bool _showSearch(String text) {
-    final result = ref.read(contentSearchProvider).search(text, limit: 3);
-    final suggestion = result.suggestion;
-    if (result.hits.isEmpty) return false;
-    _add(
-      _Message.reply(
-        suggestion != null ? context.l.searchDidYouMean(suggestion) : context.l.rafiqFoundThese,
-        extra: SearchResultsView(
-          result: SearchResult(result.hits),
-          query: text,
-          limit: 3,
-          onSituation: (_) => context.push('/duas'),
-        ),
-        actions: [_Action(context.l.anotherDua, () => context.push('/duas'))],
-      ),
-    );
-    return true;
-  }
-
-  void _showLocal(LocalAnswer local) {
-    final subject = local.subject;
-    final first = local.verses.firstOrNull;
-    _add(
-      _Message.reply(
-        subject != null
-            ? context.l.rafiqAboutSubject(subject)
-            : local.verses.isNotEmpty
-            ? context.l.rafiqVersesWith(local.terms.join(' '))
-            : context.l.rafiqHadithFound,
-        extra: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (surah, from, to) in local.verses)
-              Padding(
-                padding: EdgeInsets.only(bottom: 5.u),
-                child: AyahCard(surah: surah, ayah: from, to: to == from ? null : to, size: 12),
-              ),
-            for (final id in local.hadith)
-              Padding(padding: EdgeInsets.only(bottom: 5.u), child: HadithCard(id, size: 11)),
-          ],
-        ),
-        actions: [
-          if (local.wantsHabit) _Action(context.l.rafiqBuildHabit, () => context.push('/habit/pick')),
-          for (final (route, label) in local.go) _Action(label, () => context.push(route)),
-          if (first != null)
-            _Action(context.l.openInMushaf, () => context.push('/mushaf?surah=${first.$1}&ayah=${first.$2}&visit=1')),
-          if (first != null) _Action(context.l.rafiqExplainVerse, () => context.push('/ayah/${first.$1}/${first.$2}')),
-        ],
+        actions: [if (target != null) _Action(target.title, () => context.push(target.route))],
       ),
     );
   }
@@ -567,13 +474,14 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
             ),
             SizedBox(
               height: 26.u,
-              child: HorizontalRail(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
                 padding: EdgeInsets.symmetric(horizontal: 11.u),
                 children: [
                   for (final s in suggestions)
                     Padding(
                       padding: EdgeInsetsDirectional.only(end: 4.u),
-                      child: Pill(s, onTap: () => _send(s)),
+                      child: Center(child: Pill(s, onTap: () => _send(s))),
                     ),
                 ],
               ),
@@ -595,7 +503,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                           height: 30.u,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: _listening ? context.tone.amber : context.tone.pine,
+                            color: _listening ? AppColors.amber : AppColors.pine,
                           ),
                           child: Icon(typed ? Ic.send : Ic.mic, size: 14.u, color: Colors.white),
                         ),
@@ -705,7 +613,7 @@ class RafiqPrivacyScreen extends ConsumerWidget {
         OptionTile(
           context.l.micOnTap,
           selected: true,
-          trailing: Icon(Ic.lock, size: 12.u, color: context.tone.muted),
+          trailing: Icon(Ic.lock, size: 12.u, color: AppColors.muted),
         ),
         OptionTile(
           context.l.aiAllowed,
@@ -749,7 +657,7 @@ class SupportScreen extends ConsumerWidget {
           onTap: () => external.call('16328'),
           child: Row(
             children: [
-              Icon(Ic.phone, size: 15.u, color: context.tone.pine),
+              Icon(Ic.phone, size: 15.u, color: AppColors.pine),
               SizedBox(width: 7.u),
               Expanded(
                 child: Column(

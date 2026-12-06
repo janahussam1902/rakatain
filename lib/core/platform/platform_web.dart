@@ -9,6 +9,5 @@ Future<PlatformSetup> openPlatform() async => PlatformSetup(
   location: WebLocationService(),
   recorder: WebRecorderService(),
   external: WebExternalService(),
-  offline: WebOfflineStore(),
   isWeb: true,
 );

@@ -6,8 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/app/router.dart';
 import 'package:rakatain/core/data/app_store.dart';
-import 'package:rakatain/core/data/broadcasts.dart';
-import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/platform/reminders.dart';
 import 'package:rakatain/l10n/gen/app_localizations.dart';
 
@@ -82,29 +80,5 @@ class AppEvents {
     await _container.read(placeProvider.future);
     final l = lookupAppLocalizations(const Locale('ar'));
     await _container.read(remindersProvider).replanAll(_container.read(scheduleProvider), l);
-    await _announceBroadcast(store, l);
-  }
-
-  /// A dua sent to everyone shows once as a notification on the next launch;
-  /// the home card keeps it visible until it is dismissed.
-  Future<void> _announceBroadcast(AppStore store, AppLocalizations l) async {
-    try {
-      final newest = (await _container.read(broadcastsProvider.future)).firstOrNull;
-      if (newest == null || await store.setting('broadcast_notified') == newest.id) return;
-      final seen = await store.setting('broadcast_seen');
-      if (seen != null && !newest.createdAt.isAfter(DateTime.parse(seen))) return;
-      await store.setSetting('broadcast_notified', newest.id);
-      await _container.read(notificationServiceProvider).schedule(
-        LocalNotice(
-          id: NoticeIds.broadcast,
-          at: DateTime.now().add(const Duration(seconds: 3)),
-          title: newest.title ?? (newest.isDua ? l.broadcastDuaTitle : l.broadcastMessageTitle),
-          body: newest.body,
-          payload: '/messages',
-        ),
-      );
-    } on Exception {
-      // No connection or no backend: the inbox shows it next time.
-    }
   }
 }

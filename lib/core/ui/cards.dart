@@ -1,8 +1,6 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:rakatain/core/theme/app_colors.dart';
 import 'package:rakatain/core/theme/app_theme.dart';
-import 'package:rakatain/core/theme/tone.dart';
 import 'package:rakatain/core/theme/ui_scale.dart';
 import 'package:rakatain/core/ui/app_icons.dart';
 import 'package:rakatain/core/ui/feature_art.dart';
@@ -11,8 +9,8 @@ import 'package:rakatain/core/ui/motion.dart';
 bool isNight(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
 
 /// Card fill and body text that follow the light or dark theme.
-Color surfaceOf(BuildContext context) => isNight(context) ? AppColors.nightSurface : context.tone.surface;
-Color inkOf(BuildContext context) => isNight(context) ? AppColors.nightInk : context.tone.ink;
+Color surfaceOf(BuildContext context) => isNight(context) ? AppColors.nightSurface : AppColors.card;
+Color inkOf(BuildContext context) => isNight(context) ? AppColors.nightInk : AppColors.ink;
 
 class Muted extends StatelessWidget {
   const Muted(this.text, {this.size = 9.4, this.center = false, super.key});
@@ -28,7 +26,7 @@ class Muted extends StatelessWidget {
     style: TextStyle(
       fontSize: size.u,
       height: 1.45,
-      color: isNight(context) ? AppColors.nightMuted : context.tone.muted,
+      color: isNight(context) ? AppColors.nightMuted : AppColors.muted,
     ),
   );
 }
@@ -48,7 +46,7 @@ class Heading extends StatelessWidget {
       fontSize: size.u,
       height: 1.35,
       fontWeight: FontWeight.w600,
-      color: isNight(context) ? AppColors.nightInk : context.tone.ink,
+      color: isNight(context) ? AppColors.nightInk : AppColors.ink,
     ),
   );
 }
@@ -82,15 +80,9 @@ class AppCard extends StatelessWidget {
       width: double.infinity,
       padding: padding ?? EdgeInsets.symmetric(horizontal: 10.u, vertical: 9.u),
       decoration: BoxDecoration(
-        color: night ? AppColors.nightSurface : context.tone.surface,
+        color: night ? AppColors.nightSurface : AppColors.card,
         borderRadius: BorderRadius.circular(12.u),
-        // A hairline of warm gold and a soft lift, so cards sit on the page
-        // like gilded paper rather than flat boxes.
-        border: Border.all(color: night ? AppColors.nightLine : AppColors.goldLight.withValues(alpha: 0.55)),
-        boxShadow:
-            night
-                ? null
-                : [BoxShadow(color: context.tone.ink.withValues(alpha: 0.045), blurRadius: 10.u, offset: Offset(0, 3.u))],
+        border: Border.all(color: night ? AppColors.nightLine : AppColors.line),
       ),
       child: child,
     );
@@ -108,7 +100,7 @@ class InfoCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: EdgeInsets.symmetric(horizontal: 9.u, vertical: 7.u),
-    decoration: BoxDecoration(color: color ?? context.tone.sand, borderRadius: BorderRadius.circular(12.u)),
+    decoration: BoxDecoration(color: color ?? AppColors.sand, borderRadius: BorderRadius.circular(12.u)),
     child: child,
   );
 }
@@ -122,15 +114,11 @@ class OptionTile extends StatelessWidget {
     this.sub,
     this.trailing,
     this.multi = false,
-    this.quran = false,
     super.key,
   });
 
   final String label;
   final String? sub;
-
-  /// The label is mushaf text and must be set in the Quran face.
-  final bool quran;
   final bool selected;
   final bool multi;
   final VoidCallback? onTap;
@@ -145,10 +133,10 @@ class OptionTile extends StatelessWidget {
         duration: Motion.fast,
         padding: EdgeInsets.symmetric(horizontal: 9.u, vertical: 7.u),
         decoration: BoxDecoration(
-          color: selected ? context.tone.sage : (night ? AppColors.nightSurface : context.tone.surface),
+          color: selected ? AppColors.sage : (night ? AppColors.nightSurface : AppColors.card),
           borderRadius: BorderRadius.circular(10.u),
           border: Border.all(
-            color: selected ? context.tone.pineLight : (night ? AppColors.nightLine : context.tone.line),
+            color: selected ? AppColors.pineLight : (night ? AppColors.nightLine : AppColors.line),
           ),
         ),
         child: Row(
@@ -159,21 +147,12 @@ class OptionTile extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    textDirection: quran ? TextDirection.rtl : null,
-                    style:
-                        quran
-                            ? TextStyle(
-                              fontFamily: AppFonts.quran,
-                              fontSize: 13.u,
-                              height: 1.9,
-                              color: selected ? context.tone.onSage : null,
-                            )
-                            : TextStyle(
-                              fontSize: 10.5.u,
-                              height: 1.35,
-                              color: selected ? context.tone.onSage : null,
-                              fontWeight: selected ? FontWeight.w600 : null,
-                            ),
+                    style: TextStyle(
+                      fontSize: 10.5.u,
+                      height: 1.35,
+                      color: selected ? AppColors.pine : null,
+                      fontWeight: selected ? FontWeight.w600 : null,
+                    ),
                   ),
                   if (sub != null) Muted(sub!),
                 ],
@@ -184,7 +163,7 @@ class OptionTile extends StatelessWidget {
                 Icon(
                   selected ? Ic.circleCheck : (multi ? Ic.square : Ic.circle),
                   size: 13.u,
-                  color: selected ? context.tone.onSage : context.tone.muted,
+                  color: selected ? AppColors.pine : AppColors.muted,
                 ),
           ],
         ),
@@ -204,14 +183,14 @@ class Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? context.tone.onSage : context.tone.sandText;
+    final fg = selected ? AppColors.pine : AppColors.sandText;
     return Pressable(
       onTap: onTap,
       child: AnimatedContainer(
         duration: Motion.fast,
         padding: EdgeInsets.symmetric(horizontal: 8.u, vertical: 3.u),
         decoration: BoxDecoration(
-          color: selected ? context.tone.sage : context.tone.sand,
+          color: selected ? AppColors.sage : AppColors.sand,
           borderRadius: BorderRadius.circular(15.u),
         ),
         child: Text.rich(
@@ -246,14 +225,17 @@ class Segmented extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return HorizontalRail(
-      children: [
-        for (var i = 0; i < items.length; i++)
-          Padding(
-            padding: EdgeInsetsDirectional.only(end: 4.u),
-            child: Pill(items[i], selected: i == selected, onTap: () => onChanged(i)),
-          ),
-      ],
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < items.length; i++)
+            Padding(
+              padding: EdgeInsetsDirectional.only(end: 4.u),
+              child: Pill(items[i], selected: i == selected, onTap: () => onChanged(i)),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -274,8 +256,8 @@ class ProgressBar extends StatelessWidget {
             child: LinearProgressIndicator(
               value: v,
               minHeight: height.u,
-              backgroundColor: context.tone.line,
-              color: context.tone.pineLight,
+              backgroundColor: AppColors.line,
+              color: AppColors.pineLight,
             ),
           ),
     );
@@ -344,8 +326,8 @@ class DotGrid extends StatelessWidget {
               shape: BoxShape.circle,
               color:
                   pending.contains(i)
-                      ? context.tone.amberLight
-                      : (i < done ? context.tone.pineLight : context.tone.line),
+                      ? AppColors.amberLight
+                      : (i < done ? AppColors.pineLight : AppColors.line),
             ),
           ),
       ],
@@ -407,7 +389,7 @@ class SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(top: 2.u),
-    child: Text(text, style: TextStyle(fontSize: 9.6.u, fontWeight: FontWeight.w600, color: context.tone.amber)),
+    child: Text(text, style: TextStyle(fontSize: 9.6.u, fontWeight: FontWeight.w600, color: AppColors.amber)),
   );
 }
 
@@ -426,13 +408,13 @@ class Bubble extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 9.u, vertical: 6.u),
           decoration: BoxDecoration(
-            color: mine ? context.tone.pine : context.tone.surface,
-            border: mine ? null : Border.all(color: context.tone.line),
+            color: mine ? AppColors.pine : AppColors.card,
+            border: mine ? null : Border.all(color: AppColors.line),
             borderRadius: BorderRadius.circular(13.u),
           ),
           child: Text(
             text,
-            style: TextStyle(fontSize: 10.5.u, height: 1.45, color: mine ? Colors.white : context.tone.ink),
+            style: TextStyle(fontSize: 10.5.u, height: 1.45, color: mine ? Colors.white : AppColors.ink),
           ),
         ),
       ),
@@ -451,97 +433,15 @@ class Avatar extends StatelessWidget {
     width: size.u,
     height: size.u,
     alignment: Alignment.center,
-    decoration: BoxDecoration(color: context.tone.sage, shape: BoxShape.circle),
+    decoration: const BoxDecoration(color: AppColors.sage, shape: BoxShape.circle),
     child: Text(
       letter,
       style: TextStyle(
         fontSize: (size * 0.42).u,
-        color: context.tone.pine,
+        color: AppColors.pine,
         fontWeight: FontWeight.w700,
         fontFamily: AppFonts.sans,
       ),
     ),
   );
-}
-
-/// A sideways row that answers every input: a finger or mouse drag, and a
-/// plain mouse wheel, which turns into sideways travel here. The far edges
-/// fade while more is hidden, so the row never looks finished when it is not.
-class HorizontalRail extends StatefulWidget {
-  const HorizontalRail({required this.children, this.padding, super.key});
-
-  final List<Widget> children;
-  final EdgeInsetsGeometry? padding;
-
-  @override
-  State<HorizontalRail> createState() => _HorizontalRailState();
-}
-
-class _HorizontalRailState extends State<HorizontalRail> {
-  final _controller = ScrollController();
-  bool _start = false;
-  bool _end = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addListener(_measure);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-  }
-
-  void _measure() {
-    if (!mounted || !_controller.hasClients) return;
-    final p = _controller.position;
-    final start = p.pixels > p.minScrollExtent + 1;
-    final end = p.pixels < p.maxScrollExtent - 1;
-    if (start != _start || end != _end) {
-      setState(() {
-        _start = start;
-        _end = end;
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Listener(
-      onPointerSignal: (event) {
-        if (event is! PointerScrollEvent || !_controller.hasClients) return;
-        final p = _controller.position;
-        final delta = event.scrollDelta.dy.abs() > event.scrollDelta.dx.abs() ? event.scrollDelta.dy : event.scrollDelta.dx;
-        _controller.jumpTo((p.pixels + delta).clamp(p.minScrollExtent, p.maxScrollExtent));
-      },
-      child: ShaderMask(
-        blendMode: BlendMode.dstIn,
-        shaderCallback: (bounds) {
-          final edge = bounds.width <= 0 ? 0.0 : (16.u / bounds.width).clamp(0.0, 0.4);
-          // Scroll position counts from the reading start, which is the right in Arabic.
-          final rtl = Directionality.of(context) == TextDirection.rtl;
-          final left = rtl ? _end : _start;
-          final right = rtl ? _start : _end;
-          return LinearGradient(
-            colors: [
-              left ? Colors.transparent : Colors.black,
-              Colors.black,
-              Colors.black,
-              right ? Colors.transparent : Colors.black,
-            ],
-            stops: [0, edge, 1 - edge, 1],
-          ).createShader(bounds);
-        },
-        child: SingleChildScrollView(
-          controller: _controller,
-          scrollDirection: Axis.horizontal,
-          padding: widget.padding,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: widget.children),
-        ),
-      ),
-    );
-  }
 }

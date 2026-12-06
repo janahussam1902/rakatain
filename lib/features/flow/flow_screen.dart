@@ -31,22 +31,10 @@ class _FlowScreenState extends ConsumerState<FlowScreen> {
   bool _showingReply = false;
   final Set<String> _selected = {};
 
-  /// How many times these questions were opened before, so replies rotate.
-  int _turn = 0;
-
   @override
   void initState() {
     super.initState();
     _index = widget.only ?? 0;
-    _countVisit();
-  }
-
-  Future<void> _countVisit() async {
-    final store = ref.read(storeProvider);
-    final key = 'flow_turn_${widget.part}';
-    final turn = int.tryParse(await store.setting(key) ?? '') ?? 0;
-    await store.setSetting(key, '${turn + 1}');
-    if (mounted) setState(() => _turn = turn);
   }
 
   Future<void> _submit() async {
@@ -91,11 +79,7 @@ class _FlowScreenState extends ConsumerState<FlowScreen> {
               ),
       children: [
         ProgressBar((_index + (_showingReply ? 1 : 0)) / part.questions.length, height: 4),
-        AnimatedSwitcher(
-          duration: Motion.medium,
-          switchInCurve: Motion.swapIn,
-          switchOutCurve: Motion.swapOut,
-          child: _showingReply ? _reply(question) : _ask(question)),
+        AnimatedSwitcher(duration: Motion.medium, child: _showingReply ? _reply(question) : _ask(question)),
       ],
     );
   }
@@ -134,8 +118,8 @@ class _FlowScreenState extends ConsumerState<FlowScreen> {
 
   Widget _reply(FlowQuestion question) {
     final chosen = question.options.where(_selected.contains).toList();
-    final lines = <String>{for (final o in chosen) ?question.replyFor(o, _turn)}.toList();
-    final evidence = [for (final o in chosen) ?question.evidenceFor(o, _turn)].firstOrNull;
+    final lines = <String>{for (final o in chosen) ?question.replies[o]}.toList();
+    final evidence = [for (final o in chosen) ?question.evidence[o]].firstOrNull;
     return Column(
       key: ValueKey('r$_index'),
       crossAxisAlignment: CrossAxisAlignment.stretch,

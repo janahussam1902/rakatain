@@ -64,28 +64,6 @@ class NoticeAction {
   final String label;
 }
 
-/// What lets the Quran work without a connection: the app itself (only the
-/// web build needs saving; installs carry it) and verse recordings, keyed by
-/// their original address.
-abstract interface class OfflineStore {
-  bool get appNeedsSaving;
-
-  Future<bool> appSaved();
-
-  Future<void> saveApp({void Function(int done, int total)? onProgress});
-
-  Future<void> removeApp();
-
-  /// Saves the recordings that are missing, reporting how many are done.
-  Future<void> saveAudio(List<String> urls, {void Function(int done)? onProgress});
-
-  Future<void> removeAudio(List<String> urls);
-
-  /// A playable address for [url]: local when saved and the platform needs
-  /// one, otherwise [url] itself.
-  Future<String> resolve(String url);
-}
-
 abstract interface class NotificationService {
   Future<void> init(void Function(String? payload, String? action) onSelect);
   Future<PermissionResult> requestPermission();

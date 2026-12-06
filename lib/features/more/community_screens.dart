@@ -43,7 +43,7 @@ class AskScreen extends ConsumerWidget {
         AppButton(context.l.reviewedAnswers, tone: ButtonTone.soft, onTap: () => context.push('/ask/bank')),
         AppButton(context.l.sendToSheikh, tone: ButtonTone.soft, onTap: () => context.push('/ask/sheikh')),
         AppButton(context.l.myQuestions, tone: ButtonTone.text, onTap: () => context.push('/ask/mine')),
-        InfoCard(color: context.tone.amberLight, child: Body(context.l.notFatwaNote, size: 9.8)),
+        InfoCard(color: AppColors.amberLight, child: Body(context.l.notFatwaNote, size: 9.8)),
       ],
     );
   }
@@ -536,15 +536,15 @@ class _FamilyKhatmaScreenState extends ConsumerState<FamilyKhatmaScreen> {
                             borderRadius: BorderRadius.circular(8.u),
                             color:
                                 claims[j]?['done'] == true
-                                    ? context.tone.pineLight
-                                    : (claims[j] != null ? context.tone.amberLight : surfaceOf(context)),
-                            border: Border.all(color: context.tone.line),
+                                    ? AppColors.pineLight
+                                    : (claims[j] != null ? AppColors.amberLight : surfaceOf(context)),
+                            border: Border.all(color: AppColors.line),
                           ),
                           child: Text(
                             '$j',
                             style: TextStyle(
                               fontSize: 10.u,
-                              color: claims[j]?['done'] == true ? Colors.white : (claims[j] != null ? context.tone.ink : inkOf(context)),
+                              color: claims[j]?['done'] == true ? Colors.white : (claims[j] != null ? AppColors.ink : inkOf(context)),
                             ),
                           ),
                         ),
@@ -572,7 +572,7 @@ class YourTimeScreen extends ConsumerWidget {
       title: context.l.yourTimeTitle,
       children: [
         Body(context.l.timeBody),
-        InfoCard(color: context.tone.amberLight, child: Body(context.l.timePending, size: 10)),
+        InfoCard(color: AppColors.amberLight, child: Body(context.l.timePending, size: 10)),
         const AyahCard(surah: 94, ayah: 5, size: 13),
         AppButton(context.l.openQuranInstead, onTap: () => context.go('/quran')),
       ],

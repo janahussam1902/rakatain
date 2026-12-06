@@ -1,15 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<defs>
-<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3E1B4"/><stop offset=".45" stop-color="#B08A4E"/><stop offset=".7" stop-color="#E8CF98"/><stop offset="1" stop-color="#9C7640"/></linearGradient>
-<radialGradient id="disc" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#2E6C5E"/><stop offset=".6" stop-color="#1D4A40"/><stop offset="1" stop-color="#143730"/></radialGradient>
-<linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6E6BC"/><stop offset=".6" stop-color="#D2AE6C"/><stop offset="1" stop-color="#B48A4C"/></linearGradient>
-</defs>
-
-<path d="M11 50 L6.5 60.5 L18.5 55.5 Z" fill="url(#rim)"/>
-<circle cx="32" cy="30" r="26.5" fill="url(#rim)"/>
-<circle cx="32" cy="30" r="24" fill="url(#disc)"/>
-<circle cx="32" cy="30" r="21.6" fill="none" stroke="#E8CF98" stroke-opacity=".35" stroke-width=".6"/>
-<polygon points="32.00,14.50 36.29,19.65 42.96,19.04 42.35,25.71 47.50,30.00 42.35,34.29 42.96,40.96 36.29,40.35 32.00,45.50 27.71,40.35 21.04,40.96 21.65,34.29 16.50,30.00 21.65,25.71 21.04,19.04 27.71,19.65" fill="none" stroke="url(#leaf)" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M36.2 22.6 A8 8 0 1 0 36.2 37.4 A6.3 6.3 0 1 1 36.2 22.6 Z" fill="url(#leaf)"/>
-<circle cx="39.4" cy="27.2" r="1.25" fill="#F6E6BC"/>
-</svg>
+<svg viewBox="0 0 64 64"><defs><linearGradient id="rg74" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37806F"/><stop offset="1" stop-color="#1D4A41"/></linearGradient></defs>
+<path d="M32 4a25 25 0 0 1 0 50c-3 0-6-.5-8.700-1.500L12 59l2.600-11.600A25 25 0 0 1 32 4z" fill="url(#rg74)"/>
+<ellipse cx="23.500" cy="27" rx="4" ry="5" fill="#FFF6E4"/><ellipse cx="40.500" cy="27" rx="4" ry="5" fill="#FFF6E4"/><circle cx="24.500" cy="27.800" r="2.200" fill="#1D4A41"/><circle cx="41.500" cy="27.800" r="2.200" fill="#1D4A41"/>
+<path d="M24.500 38q7.500 6.500 15 0" stroke="#FFF6E4" stroke-width="2.800" fill="none" stroke-linecap="round"/>
+<path d="M46 3.500a5.500 5.500 0 1 0 5 8 4.400 4.400 0 1 1-5-8z" fill="#EDBE68"/></svg>

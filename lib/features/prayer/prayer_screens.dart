@@ -99,7 +99,7 @@ class WorshipScreen extends ConsumerWidget {
                       Icon(
                         prayer == next.prayer ? Ic.circleDot : Ic.circle,
                         size: 9.u,
-                        color: prayer == next.prayer ? context.tone.pine : context.tone.outline,
+                        color: prayer == next.prayer ? AppColors.pine : AppColors.outline,
                       ),
                       SizedBox(width: 7.u),
                       Expanded(
@@ -155,7 +155,7 @@ class WorshipScreen extends ConsumerWidget {
                           fontSize: 9.6.u,
                           height: 1.2,
                           fontWeight: FontWeight.w600,
-                          color: context.tone.pine,
+                          color: AppColors.pine,
                         ),
                       ),
                     ),
@@ -225,7 +225,6 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
                       builder:
                           (context, value, _) => CustomPaint(
                             painter: _CompassPainter(
-                              tone: context.tone,
                               rotation: -value,
                               bearing: bearing,
                               north: context.l.dirN,
@@ -239,7 +238,7 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
                 ),
                 Text(
                   '${toArabicDigits(bearing.round())}°',
-                  style: TextStyle(fontSize: 22.u, fontWeight: FontWeight.w700, color: context.tone.pine),
+                  style: TextStyle(fontSize: 22.u, fontWeight: FontWeight.w700, color: AppColors.pine),
                 ),
                 Muted(context.l.qiblaFromNorth, center: true),
                 SizedBox(height: 5.u),
@@ -268,7 +267,6 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
 
 class _CompassPainter extends CustomPainter {
   _CompassPainter({
-    required this.tone,
     required this.rotation,
     required this.bearing,
     required this.north,
@@ -277,7 +275,6 @@ class _CompassPainter extends CustomPainter {
     required this.west,
   });
 
-  final Tone tone;
   final double rotation;
   final double bearing;
   final String north, east, south, west;
@@ -288,14 +285,14 @@ class _CompassPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final r = size.shortestSide / 2;
-    canvas.drawCircle(c, r, Paint()..color = tone.surface);
+    canvas.drawCircle(c, r, Paint()..color = AppColors.card);
     canvas.drawCircle(
       c,
       r,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
-        ..color = tone.line,
+        ..color = AppColors.line,
     );
     canvas.save();
     canvas.translate(c.dx, c.dy);
@@ -304,7 +301,7 @@ class _CompassPainter extends CustomPainter {
     for (var d = 0; d < 360; d += 15) {
       final major = d % 90 == 0;
       tick
-        ..color = major ? tone.ink : tone.line
+        ..color = major ? AppColors.ink : AppColors.line
         ..strokeWidth = major ? 2.4 : 1.2;
       canvas.save();
       canvas.rotate(_rad(d.toDouble()));
@@ -317,7 +314,7 @@ class _CompassPainter extends CustomPainter {
       final painter = TextPainter(
         text: TextSpan(
           text: text,
-          style: TextStyle(fontFamily: AppFonts.sans, color: tone.muted, fontSize: r * 0.11),
+          style: TextStyle(fontFamily: AppFonts.sans, color: AppColors.muted, fontSize: r * 0.11),
         ),
         textDirection: TextDirection.rtl,
       )..layout();
@@ -334,27 +331,27 @@ class _CompassPainter extends CustomPainter {
           ..lineTo(r * 0.07, 0)
           ..lineTo(-r * 0.07, 0)
           ..close();
-    canvas.drawPath(needle, Paint()..color = tone.pine);
+    canvas.drawPath(needle, Paint()..color = AppColors.pine);
     final tail =
         Path()
           ..moveTo(0, r * 0.24)
           ..lineTo(r * 0.07, 0)
           ..lineTo(-r * 0.07, 0)
           ..close();
-    canvas.drawPath(tail, Paint()..color = tone.sand);
+    canvas.drawPath(tail, Paint()..color = AppColors.sand);
     final kaaba = Rect.fromCenter(center: Offset(0, -r * 0.74), width: r * 0.17, height: r * 0.17);
-    canvas.drawRect(kaaba, Paint()..color = tone.ink);
+    canvas.drawRect(kaaba, Paint()..color = AppColors.ink);
     canvas.drawRect(
       Rect.fromLTWH(kaaba.left, kaaba.top + kaaba.height * 0.26, kaaba.width, kaaba.height * 0.13),
-      Paint()..color = tone.amberLight,
+      Paint()..color = AppColors.amberLight,
     );
     canvas.restore();
     canvas.restore();
-    canvas.drawCircle(c, r * 0.05, Paint()..color = tone.amber);
+    canvas.drawCircle(c, r * 0.05, Paint()..color = AppColors.amber);
   }
 
   @override
-  bool shouldRepaint(_CompassPainter old) => old.rotation != rotation || old.bearing != bearing || old.tone != tone;
+  bool shouldRepaint(_CompassPainter old) => old.rotation != rotation || old.bearing != bearing;
 }
 
 class CalibrateScreen extends ConsumerStatefulWidget {
@@ -386,7 +383,7 @@ class _CalibrateScreenState extends ConsumerState<CalibrateScreen> with SingleTi
               final t = _spin.value * 2 * math.pi;
               return Transform.translate(
                 offset: Offset(math.sin(t) * 42.u, math.sin(2 * t) * 16.u),
-                child: Icon(Ic.smartphone, size: 30.u, color: context.tone.pine),
+                child: Icon(Ic.smartphone, size: 30.u, color: AppColors.pine),
               );
             },
           ),
@@ -566,7 +563,7 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.clip,
-                          style: TextStyle(fontSize: 7.2.u, color: context.tone.muted),
+                          style: TextStyle(fontSize: 7.2.u, color: AppColors.muted),
                         ),
                       ),
                   ],
@@ -602,9 +599,9 @@ class _PrayerLogScreenState extends ConsumerState<PrayerLogScreen> {
           spacing: 8.u,
           runSpacing: 8.u,
           children: [
-            _Legend(color: context.tone.pineLight, label: context.l.legendOnTime),
-            _Legend(color: context.tone.amberLight, label: context.l.legendLate),
-            _Legend(color: context.tone.line, label: context.l.legendNone),
+            _Legend(color: AppColors.pineLight, label: context.l.legendOnTime),
+            _Legend(color: AppColors.amberLight, label: context.l.legendLate),
+            _Legend(color: AppColors.line, label: context.l.legendNone),
           ],
         ),
         if (logs.length >= 5)
@@ -653,10 +650,10 @@ class _Cell extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: switch (state) {
-          PrayerState.onTime => context.tone.pineLight,
-          PrayerState.late => context.tone.amberLight,
-          PrayerState.excused => context.tone.sand,
-          null => context.tone.line,
+          PrayerState.onTime => AppColors.pineLight,
+          PrayerState.late => AppColors.amberLight,
+          PrayerState.excused => AppColors.sand,
+          null => AppColors.line,
         },
       ),
     ),
@@ -766,7 +763,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                             style: TextStyle(
                               fontSize: 16.u,
                               fontWeight: FontWeight.w700,
-                              color: context.tone.pine,
+                              color: AppColors.pine,
                             ),
                           ),
                     ),
@@ -961,7 +958,7 @@ class NawafilScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  Icon(Ic.chevronLeft, size: 13.u, color: context.tone.muted),
+                  Icon(Ic.chevronLeft, size: 13.u, color: AppColors.muted),
                 ],
               ),
             ),
@@ -1043,7 +1040,7 @@ class _Fact extends StatelessWidget {
         Text(
           value,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 9.8.u, fontWeight: FontWeight.w600, color: context.tone.pineText),
+          style: TextStyle(fontSize: 9.8.u, fontWeight: FontWeight.w600, color: AppColors.pine),
         ),
       ],
     ),
@@ -1174,8 +1171,6 @@ class _UnderstandPrayerScreenState extends ConsumerState<UnderstandPrayerScreen>
         Align(alignment: AlignmentDirectional.centerStart, child: Pill(context.l.fatihaStep(_ayah))),
         AnimatedSwitcher(
           duration: Motion.medium,
-          switchInCurve: Motion.swapIn,
-          switchOutCurve: Motion.swapOut,
           child: AyahCard(key: ValueKey(_ayah), surah: 1, ayah: _ayah, size: 15, mark: true),
         ),
         AppCard(
@@ -1342,7 +1337,7 @@ class _BarakahScreenState extends ConsumerState<BarakahScreen> {
               ),
               Text(
                 active ? '${remaining.inMinutes}' : '25',
-                style: TextStyle(fontSize: 40.u, fontWeight: FontWeight.w700, color: context.tone.pine),
+                style: TextStyle(fontSize: 40.u, fontWeight: FontWeight.w700, color: AppColors.pine),
               ),
               Muted(context.l.minuteWord),
             ],

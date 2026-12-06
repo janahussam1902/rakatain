@@ -9,12 +9,10 @@ import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/ui/ui.dart';
-import 'package:rakatain/features/worship/content_search.dart';
 
 String _categoryName(BuildContext context, String key) => switch (key) {
   'morning' => context.l.catMorning,
   'evening' => context.l.catEvening,
-  'prayer' => context.l.catAfterPrayer,
   _ => context.l.catSleep,
 };
 
@@ -61,7 +59,10 @@ class _AdhkarListScreenState extends ConsumerState<AdhkarListScreen> {
           OptionTile(
             z.title,
             selected: (counts[z.id] ?? 0) >= z.count,
-            sub: (counts[z.id] ?? 0) < z.count && z.count > 1 ? context.l.leftN(z.count - (counts[z.id] ?? 0)) : null,
+            sub:
+                (counts[z.id] ?? 0) < z.count && z.count > 1
+                    ? context.l.leftN(z.count - (counts[z.id] ?? 0))
+                    : null,
             onTap: () => context.push('/adhkar/$_category/run?start=${items.indexOf(z)}'),
           ),
       ],
@@ -132,7 +133,7 @@ class _DhikrRunScreenState extends ConsumerState<DhikrRunScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_ready) return const LoadingScreen();
+    if (!_ready) return const Scaffold();
     final items = ref.watch(contentProvider).adhkar[widget.category]!;
     final z = items[_index];
     final left = z.count - (_counts[z.id] ?? 0);
@@ -144,14 +145,18 @@ class _DhikrRunScreenState extends ConsumerState<DhikrRunScreen> {
         Center(child: Pill(context.l.xOfY(done, items.length))),
         AnimatedSwitcher(
           duration: Motion.medium,
-          switchInCurve: Motion.swapIn,
-          switchOutCurve: Motion.swapOut,
           child: Column(
             key: ValueKey(z.id),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (z.surah != null)
-                AyahCard(surah: z.surah!, ayah: z.from!, to: z.from == z.to ? null : z.to, size: 13.5, mark: true)
+                AyahCard(
+                  surah: z.surah!,
+                  ayah: z.from!,
+                  to: z.from == z.to ? null : z.to,
+                  size: 13.5,
+                  mark: true,
+                )
               else
                 AppCard(
                   child: Column(
@@ -163,7 +168,7 @@ class _DhikrRunScreenState extends ConsumerState<DhikrRunScreen> {
                           fontFamily: AppFonts.naskh,
                           fontSize: 14.u,
                           height: 1.9,
-                          color: context.tone.pine,
+                          color: AppColors.pine,
                         ),
                       ),
                       if (z.sources.isNotEmpty) RefLine(context.citation(z.sources)),
@@ -172,10 +177,7 @@ class _DhikrRunScreenState extends ConsumerState<DhikrRunScreen> {
                 ),
               if (z.surah != null && z.sources.isNotEmpty) RefLine(context.citation(z.sources)),
               if (z.virtue != null)
-                Padding(
-                  padding: EdgeInsets.only(top: 4.u),
-                  child: Muted(z.virtue!, center: true),
-                ),
+                Padding(padding: EdgeInsets.only(top: 4.u), child: Muted(z.virtue!, center: true)),
             ],
           ),
         ),
@@ -186,34 +188,39 @@ class _DhikrRunScreenState extends ConsumerState<DhikrRunScreen> {
           child: Center(
             child: AnimatedValue(
               value: 1 - left / z.count,
-              builder: (context, v) => SizedBox(
-                width: 112.u,
-                height: 112.u,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    CircularProgressIndicator(
-                      value: v,
-                      strokeWidth: 5,
-                      backgroundColor: context.tone.line,
-                      color: context.tone.pineLight,
-                    ),
-                    Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Muted(context.l.leftWord),
-                          Text(
-                            '$left',
-                            style: TextStyle(fontSize: 32.u, fontWeight: FontWeight.w700, color: context.tone.pine),
+              builder:
+                  (context, v) => SizedBox(
+                    width: 112.u,
+                    height: 112.u,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        CircularProgressIndicator(
+                          value: v,
+                          strokeWidth: 5,
+                          backgroundColor: AppColors.line,
+                          color: AppColors.pineLight,
+                        ),
+                        Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Muted(context.l.leftWord),
+                              Text(
+                                '$left',
+                                style: TextStyle(
+                                  fontSize: 32.u,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.pine,
+                                ),
+                              ),
+                              Muted(context.l.ofTotal(z.count)),
+                            ],
                           ),
-                          Muted(context.l.ofTotal(z.count)),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
+                  ),
             ),
           ),
         ),
@@ -308,30 +315,28 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
                   ),
                 ),
                 Pressable(
-                  onTap: () => setState(() {
-                    _phrase = (_phrase + 1) % phrases.length;
-                    _count = 0;
-                    _round = 1;
-                  }),
+                  onTap:
+                      () => setState(() {
+                        _phrase = (_phrase + 1) % phrases.length;
+                        _count = 0;
+                        _round = 1;
+                      }),
                   child: Pill(phrases[_phrase], icon: Ic.chevronDown, size: 11),
                 ),
                 Expanded(
-                  child: beads
-                      ? ClipRect(
-                          child: AnimatedBuilder(
-                            animation: _slide,
-                            builder: (context, _) => CustomPaint(
-                              size: Size.infinite,
-                              painter: _BeadsPainter(
-                                color: color,
-                                line: context.tone.line,
-                                count: _count,
-                                phase: _slide.value,
-                              ),
+                  child:
+                      beads
+                          ? ClipRect(
+                            child: AnimatedBuilder(
+                              animation: _slide,
+                              builder:
+                                  (context, _) => CustomPaint(
+                                    size: Size.infinite,
+                                    painter: _BeadsPainter(color: color, count: _count, phase: _slide.value),
+                                  ),
                             ),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
+                          )
+                          : const SizedBox.shrink(),
                 ),
                 if (!beads) Muted(context.l.roundOf(_round), size: 10.5),
                 Text(
@@ -339,7 +344,7 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
                   style: TextStyle(
                     fontSize: (beads ? 34 : 64).u,
                     fontWeight: FontWeight.w700,
-                    color: context.tone.pine,
+                    color: AppColors.pine,
                   ),
                 ),
                 if (target > 0) Muted(context.l.ofTotal(target), size: 10.5),
@@ -358,10 +363,9 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> with SingleTickerPr
 }
 
 class _BeadsPainter extends CustomPainter {
-  _BeadsPainter({required this.color, required this.line, required this.count, required this.phase});
+  _BeadsPainter({required this.color, required this.count, required this.phase});
 
   final Color color;
-  final Color line;
   final int count;
   final double phase;
 
@@ -374,7 +378,7 @@ class _BeadsPainter extends CustomPainter {
       Offset(x, 0),
       Offset(x, size.height),
       Paint()
-        ..color = line
+        ..color = AppColors.line
         ..strokeWidth = 2,
     );
     final offset = phase * gap;
@@ -404,7 +408,8 @@ class TasbihStyleScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(_tasbihPrefsProvider).value ?? const <String, dynamic>{};
-    Future<void> set(String k, Object? v) => ref.read(storeProvider).setJsonSetting('tasbih', {...prefs, k: v});
+    Future<void> set(String k, Object? v) =>
+        ref.read(storeProvider).setJsonSetting('tasbih', {...prefs, k: v});
     final labels = {
       'amber': context.l.beadAmber,
       'wood': context.l.beadWood,
@@ -441,7 +446,7 @@ class TasbihStyleScreen extends ConsumerWidget {
                         shape: BoxShape.circle,
                         border: Border.all(
                           width: 2,
-                          color: (prefs['color'] ?? 'amber') == e.key ? context.tone.pine : context.tone.line,
+                          color: (prefs['color'] ?? 'amber') == e.key ? AppColors.pine : AppColors.line,
                         ),
                       ),
                     ),
@@ -464,7 +469,12 @@ class TasbihStyleScreen extends ConsumerWidget {
           runSpacing: 5.u,
           children: [
             for (final (v, t) in [(33, '33'), (99, '99'), (100, '100'), (0, context.l.freeCount)])
-              Pill(t, size: 11, selected: ((prefs['target'] as int?) ?? 33) == v, onTap: () => set('target', v)),
+              Pill(
+                t,
+                size: 11,
+                selected: ((prefs['target'] as int?) ?? 33) == v,
+                onTap: () => set('target', v),
+              ),
           ],
         ),
       ],
@@ -482,19 +492,6 @@ class DuaScreen extends ConsumerStatefulWidget {
 
 class _DuaScreenState extends ConsumerState<DuaScreen> {
   int _selected = 0;
-  final _query = TextEditingController();
-
-  @override
-  void dispose() {
-    _query.dispose();
-    super.dispose();
-  }
-
-  void _openSituation(int index) {
-    _query.clear();
-    FocusScope.of(context).unfocus();
-    setState(() => _selected = index);
-  }
 
   Widget _item(Json item) {
     final quran = item['quran'] as Json?;
@@ -524,80 +521,50 @@ class _DuaScreenState extends ConsumerState<DuaScreen> {
     final duas = ref.watch(contentProvider).duas;
     final d = duas[_selected];
     final items = (d['items'] as List).cast<Json>();
-    final query = _query.text.trim();
     return AppScreen(
       title: context.l.duaTitle,
       children: [
-        TextField(
-          controller: _query,
-          onChanged: (_) => setState(() {}),
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: context.l.duaSearchHint,
-            prefixIcon: Icon(Ic.search, size: 13.u),
-            suffixIcon: query.isEmpty
-                ? null
-                : IconButton(
-                    icon: Icon(Ic.x, size: 13.u),
-                    onPressed: () => setState(_query.clear),
-                  ),
-          ),
+        Heading(context.l.duaAsk, size: 13),
+        Wrap(
+          spacing: 5.u,
+          runSpacing: 5.u,
+          children: [
+            for (final (i, e) in duas.indexed)
+              Pill(
+                e['key'] as String,
+                size: 10.5,
+                selected: i == _selected,
+                onTap: () {
+                  setState(() => _selected = i);
+                  ref.read(storeProvider).logEvent('dua_read', ref: e['key'] as String);
+                },
+              ),
+          ],
         ),
-        if (query.isNotEmpty)
-          SearchResultsView(
-            result: ref.watch(contentSearchProvider).search(query),
-            query: query,
-            onSituation: _openSituation,
-            onSuggestion: (corrected) => setState(() {
-              _query.text = corrected;
-              _query.selection = TextSelection.collapsed(offset: corrected.length);
-            }),
-          )
-        else ...[
-          Heading(context.l.duaAsk, size: 13),
-          Wrap(
-            spacing: 5.u,
-            runSpacing: 5.u,
+        AnimatedSwitcher(
+          duration: Motion.medium,
+          child: Column(
+            key: ValueKey(_selected),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final (i, e) in duas.indexed)
-                Pill(
-                  e['key'] as String,
-                  size: 10.5,
-                  selected: i == _selected,
-                  onTap: () {
-                    setState(() => _selected = i);
-                    ref.read(storeProvider).logEvent('dua_read', ref: e['key'] as String);
-                  },
-                ),
+              for (final (i, item) in items.indexed) ...[
+                if (i > 0) SizedBox(height: 8.u),
+                Reveal(index: i, child: _item(item)),
+              ],
             ],
           ),
-          AnimatedSwitcher(
-            duration: Motion.medium,
-            switchInCurve: Motion.swapIn,
-            switchOutCurve: Motion.swapOut,
-            child: Column(
-              key: ValueKey(_selected),
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, item) in items.indexed) ...[
-                  if (i > 0) SizedBox(height: 8.u),
-                  Reveal(index: i, child: _item(item)),
-                ],
-              ],
-            ),
-          ),
-          AppButton(
-            context.l.duaFollow,
-            tone: ButtonTone.soft,
-            icon: Ic.bellRing,
-            onTap: () async {
-              final l = context.l;
-              await ref.read(remindersProvider).planDuaFollowUp(d['key'] as String, _text(items.first), l);
-              if (context.mounted) showNote(context, context.l.duaFollowOn);
-            },
-          ),
-          Muted(context.l.duaFollowNote, center: true),
-        ],
+        ),
+        AppButton(
+          context.l.duaFollow,
+          tone: ButtonTone.soft,
+          icon: Ic.bellRing,
+          onTap: () async {
+            final l = context.l;
+            await ref.read(remindersProvider).planDuaFollowUp(d['key'] as String, _text(items.first), l);
+            if (context.mounted) showNote(context, context.l.duaFollowOn);
+          },
+        ),
+        Muted(context.l.duaFollowNote, center: true),
       ],
     );
   }

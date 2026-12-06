@@ -26,15 +26,6 @@ class QuranSearchHit {
   final String text;
 }
 
-/// The text keeps Tanzil's encoding of open dammatan (U+065E), which the
-/// mushaf font draws only under its Unicode code point (U+08F1). Without the
-/// swap the mark falls back to another font and shows as an empty box.
-String forQuranFont(String text) => text.replaceAll('\u065E', '\u08F1');
-
-/// Back to the published encoding for text that leaves the app (clipboard,
-/// shares, notifications, widgets), where the system font draws the marks.
-String forSystemFont(String text) => text.replaceAll('\u08F1', '\u065E');
-
 /// The mushaf, indexed by surah, page and juz. All verse text shown anywhere in
 /// the app is read from here.
 class QuranData {
@@ -47,7 +38,7 @@ class QuranData {
           s['n'] as int,
           s['name'] as String,
           s['type'] as String,
-          [for (final a in s['ayahs'] as List) forQuranFont(a as String)],
+          (s['ayahs'] as List).cast<String>(),
         ),
     ];
     final offsets = <int>[];
@@ -121,12 +112,16 @@ class QuranData {
     return low + 1;
   }
 
-  /// Slice of an ayah's words. No ellipsis is added: the mushaf font has no
-  /// glyph for it, and the reference line under the text already names the verse.
+  /// Slice of an ayah's words with ellipses where it was cut.
   String slice(int s, int a, int from, int? until, {bool mark = false}) {
     final words = ayah(s, a).split(' ');
-    final text = words.sublist(from, until ?? words.length).join(' ');
-    return mark ? '$text \u06DD${toArabicDigits(a)}' : text;
+    final end = until ?? words.length;
+    final buffer = StringBuffer();
+    if (from > 0) buffer.write('… ');
+    buffer.write(words.sublist(from, end).join(' '));
+    if (end < words.length) buffer.write(' …');
+    if (mark) buffer.write(' \u06DD${toArabicDigits(a)}');
+    return buffer.toString();
   }
 
   String range(int s, int from, int to) =>

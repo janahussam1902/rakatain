@@ -39,8 +39,7 @@ Future<void> savePlace(WidgetRef ref, GeoPoint point, String? city) async {
       .setSetting('place', jsonEncode({'lat': point.latitude, 'lng': point.longitude, 'city': city}));
 }
 
-/// Returns whether a city was chosen.
-Future<bool> pickCity(BuildContext context, WidgetRef ref) async {
+Future<void> pickCity(BuildContext context, WidgetRef ref) async {
   final list = cities(context);
   final chosen = await showAppSheet<City>(
     context,
@@ -50,16 +49,16 @@ Future<bool> pickCity(BuildContext context, WidgetRef ref) async {
         for (final c in list)
           Padding(
             padding: EdgeInsets.only(bottom: 4.u),
-            child: Reveal(
-              child: OptionTile(c.name, trailing: const SizedBox.shrink(), onTap: () => Navigator.pop(context, c)),
+            child: OptionTile(
+              c.name,
+              trailing: const SizedBox.shrink(),
+              onTap: () => Navigator.pop(context, c),
             ),
           ),
       ],
     ),
   );
-  if (chosen == null) return false;
-  await savePlace(ref, chosen.point, chosen.name);
-  return true;
+  if (chosen != null) await savePlace(ref, chosen.point, chosen.name);
 }
 
 /// Screen 9.
@@ -72,40 +71,23 @@ class PermissionsScreen extends ConsumerStatefulWidget {
 
 class _PermissionsScreenState extends ConsumerState<PermissionsScreen> {
   bool _location = false;
-  bool _locating = false;
   bool _notifications = false;
-  bool _asking = false;
   int _level = 3;
 
   Future<void> _askLocation() async {
-    setState(() => _locating = true);
-    // Done stays tappable (soft, not greyed out) so the place can be refreshed.
     final point = await ref.read(locationServiceProvider).current();
-    if (!mounted) return;
-    setState(() => _locating = false);
     if (point != null) {
       await savePlace(ref, point, null);
       if (mounted) setState(() => _location = true);
-      return;
+    } else if (mounted) {
+      await pickCity(context, ref);
+      if (mounted) setState(() => _location = true);
     }
-    showNote(context, context.l.permLocationDenied);
-    await _chooseCity();
-  }
-
-  Future<void> _chooseCity() async {
-    final chosen = await pickCity(context, ref);
-    if (chosen && mounted) setState(() => _location = true);
   }
 
   Future<void> _askNotifications() async {
-    setState(() => _asking = true);
     final result = await ref.read(notificationServiceProvider).requestPermission();
-    if (!mounted) return;
-    setState(() {
-      _asking = false;
-      _notifications = result == PermissionResult.granted;
-    });
-    if (!_notifications) showNote(context, context.l.permNotificationsDenied);
+    if (mounted) setState(() => _notifications = result == PermissionResult.granted);
   }
 
   Future<void> _finish() async {
@@ -139,7 +121,7 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen> {
             children: [
               Row(
                 children: [
-                  Icon(Ic.mapPin, size: 13.u, color: context.tone.pine),
+                  Icon(Ic.mapPin, size: 13.u, color: AppColors.pine),
                   SizedBox(width: 5.u),
                   Expanded(child: Heading(context.l.permLocation)),
                 ],
@@ -152,9 +134,7 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen> {
                     child: AppButton(
                       _location ? context.l.permDone : context.l.permAllow,
                       icon: _location ? Ic.check : null,
-                      busy: _locating,
-                      tone: _location ? ButtonTone.soft : ButtonTone.primary,
-                      onTap: _askLocation,
+                      onTap: _location ? null : _askLocation,
                     ),
                   ),
                   SizedBox(width: 5.u),
@@ -162,7 +142,10 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen> {
                     child: AppButton(
                       context.l.permPickCity,
                       tone: ButtonTone.outline,
-                      onTap: _locating ? null : _chooseCity,
+                      onTap: () async {
+                        await pickCity(context, ref);
+                        if (mounted) setState(() => _location = true);
+                      },
                     ),
                   ),
                 ],
@@ -176,23 +159,18 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen> {
             children: [
               Row(
                 children: [
-                  Icon(Ic.bell, size: 13.u, color: context.tone.pine),
+                  Icon(Ic.bell, size: 13.u, color: AppColors.pine),
                   SizedBox(width: 5.u),
                   Expanded(child: Heading(context.l.permNotifications)),
                 ],
               ),
               Muted(context.l.permNotificationsBody),
               SizedBox(height: 5.u),
-              if (ref.watch(isWebProvider))
-                InfoCard(child: Muted(context.l.permNotificationsWeb))
-              else
-                AppButton(
-                  _notifications ? context.l.permDone : context.l.permAllow,
-                  icon: _notifications ? Ic.check : null,
-                  busy: _asking,
-                  tone: _notifications ? ButtonTone.soft : ButtonTone.primary,
-                  onTap: _askNotifications,
-                ),
+              AppButton(
+                _notifications ? context.l.permDone : context.l.permAllow,
+                icon: _notifications ? Ic.check : null,
+                onTap: _notifications ? null : _askNotifications,
+              ),
             ],
           ),
         ),

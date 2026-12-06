@@ -20,11 +20,11 @@ abstract final class AppColors {
   static const sandText = Color(0xFF6E5A33);
   static const clay = Color(0xFFAD5C43);
   static const clayLight = Color(0xFFF6E1D8);
-  static const night = Color(0xFF111A18);
-  static const nightSurface = Color(0xFF19241F);
-  static const nightLine = Color(0xFF2B3A34);
-  static const nightMuted = Color(0xFFAEA994);
-  static const nightInk = Color(0xFFF0E9D8);
+  static const night = Color(0xFF172427);
+  static const nightSurface = Color(0xFF22343A);
+  static const nightLine = Color(0xFF35494F);
+  static const nightMuted = Color(0xFFAAB8B5);
+  static const nightInk = Color(0xFFF2EEE3);
   static const outline = Color(0xFFBFD1C5);
   static const inputLine = Color(0xFFD9CEB9);
   static const phoneShadow = Color(0x33000000);

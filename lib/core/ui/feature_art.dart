@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:rakatain/core/theme/app_colors.dart';
 import 'package:rakatain/core/theme/ui_scale.dart';
 
-/// The badge that introduces a feature: a gold line icon struck on a deep
-/// green medallion, rimmed in burnished gold the way illuminated mushafs frame
+/// The badge that introduces a feature: a thin line icon in warm gold inside
+/// a soft paper disc with a hairline gold ring, the way printed mushafs frame
 /// their ornaments. Controls keep plain icons; only feature entries use this.
 class FeatureArt extends StatelessWidget {
   const FeatureArt(this.icon, {this.size = 15, this.color, this.breathe = false, super.key});
@@ -11,61 +12,29 @@ class FeatureArt extends StatelessWidget {
 
   /// The line-icon size this replaces; the disc is twice that, the glyph a bit smaller.
   final double size;
-
-  /// Overrides the gold of the glyph.
   final Color? color;
   final bool breathe;
 
-  static const _rim = SweepGradient(
-    colors: [Color(0xFFF3E1B4), Color(0xFFB08A4E), Color(0xFFE8CF98), Color(0xFF9C7640), Color(0xFFF3E1B4)],
-  );
-  static const _leaf = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0xFFF6E6BC), Color(0xFFD2AE6C), Color(0xFFB48A4C)],
-  );
-
   @override
   Widget build(BuildContext context) {
+    final night = Theme.of(context).brightness == Brightness.dark;
     final disc = size.u * 2;
-    final rim = (size.u * 0.11).clamp(1.2, 3.0);
-    final glyph = Icon(icon, size: size.u * 0.9, color: color ?? Colors.white);
     final badge = Container(
       width: disc,
       height: disc,
-      padding: EdgeInsets.all(rim),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: _rim,
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF173D35).withValues(alpha: 0.22),
-            blurRadius: size.u * 0.6,
-            offset: Offset(0, size.u * 0.18),
-          ),
-        ],
-      ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: const RadialGradient(
-            center: Alignment(-0.35, -0.45),
-            radius: 1.0,
-            colors: [Color(0xFF2E6C5E), Color(0xFF1D4A40), Color(0xFF143730)],
-            stops: [0, 0.6, 1],
-          ),
-          border: Border.all(color: const Color(0x55E8CF98), width: 0.6),
+        gradient: RadialGradient(
+          center: const Alignment(-0.3, -0.4),
+          radius: 0.9,
+          colors:
+              night
+                  ? const [AppColors.nightSurface, AppColors.night]
+                  : const [AppColors.card, AppColors.goldSoft],
         ),
-        child: Center(
-          child: color != null
-              ? glyph
-              : ShaderMask(
-                  blendMode: BlendMode.srcIn,
-                  shaderCallback: (bounds) => _leaf.createShader(bounds),
-                  child: glyph,
-                ),
-        ),
+        border: Border.all(color: AppColors.gold.withValues(alpha: night ? 0.45 : 0.55), width: 0.8),
       ),
+      child: Icon(icon, size: size.u * 0.9, color: color ?? (night ? AppColors.goldLight : AppColors.gold)),
     );
     return breathe ? Breathing(depth: 0.025, child: badge) : badge;
   }
@@ -105,10 +74,7 @@ class _BreathingState extends State<Breathing> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     return ScaleTransition(
-      scale: Tween(
-        begin: 1.0,
-        end: 1 + widget.depth,
-      ).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut)),
+      scale: Tween(begin: 1.0, end: 1 + widget.depth).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut)),
       child: widget.child,
     );
   }
@@ -124,9 +90,7 @@ class StarLattice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-    child: RepaintBoundary(
-      child: CustomPaint(painter: _StarLatticePainter(color, cell.u), size: Size.infinite),
-    ),
+    child: RepaintBoundary(child: CustomPaint(painter: _StarLatticePainter(color, cell.u), size: Size.infinite)),
   );
 }
 
@@ -138,15 +102,17 @@ class _StarLatticePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8;
+    final paint =
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.8;
     final r = cell * 0.32;
     final square = Path()..addRect(Rect.fromCenter(center: Offset.zero, width: r * 2, height: r * 2));
-    final star = Path()
-      ..addPath(square, Offset.zero)
-      ..addPath(square.transform((Matrix4.identity()..rotateZ(0.7853981634)).storage), Offset.zero);
+    final star =
+        Path()
+          ..addPath(square, Offset.zero)
+          ..addPath(square.transform((Matrix4.identity()..rotateZ(0.7853981634)).storage), Offset.zero);
     for (var y = 0.0; y < size.height + cell; y += cell) {
       final shift = ((y / cell).round().isOdd) ? cell / 2 : 0.0;
       for (var x = -cell; x < size.width + cell; x += cell) {

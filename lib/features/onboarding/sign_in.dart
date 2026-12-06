@@ -133,8 +133,6 @@ class _EmailCodeFormState extends ConsumerState<EmailCodeForm> {
     final sentTo = _sentTo;
     return AnimatedSwitcher(
       duration: Motion.medium,
-      switchInCurve: Motion.swapIn,
-      switchOutCurve: Motion.swapOut,
       child:
           sentTo == null
               ? Column(
@@ -165,7 +163,7 @@ class _EmailCodeFormState extends ConsumerState<EmailCodeForm> {
                     sentTo,
                     textDirection: TextDirection.ltr,
                     textAlign: TextAlign.right,
-                    style: TextStyle(fontSize: 12.u, fontWeight: FontWeight.w600, color: context.tone.pineText),
+                    style: TextStyle(fontSize: 12.u, fontWeight: FontWeight.w600, color: AppColors.pine),
                   ),
                   Muted(context.l.codeSpamHint, size: 10),
                   SizedBox(height: 6.u),

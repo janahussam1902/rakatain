@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:rakatain/core/content/quran_data.dart';
 
 class WidgetPrayer {
   const WidgetPrayer(this.name, this.time, this.at);
@@ -31,7 +30,7 @@ class HomeWidgetBridge {
       'prayers': [
         for (final p in prayers) {'name': p.name, 'time': p.time, 'at': p.at.millisecondsSinceEpoch},
       ],
-      'verse': forSystemFont(verse),
+      'verse': verse,
       'ref': reference,
     });
     try {

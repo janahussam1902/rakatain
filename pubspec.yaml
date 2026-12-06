@@ -38,10 +38,7 @@ dependencies:
   web: ^1.1.0
 
 dev_dependencies:
-  crypto: any
   flutter_lints: ^5.0.0
-  flutter_test:
-    sdk: flutter
 
 flutter:
   uses-material-design: true
@@ -52,7 +49,6 @@ flutter:
     - assets/characters/
     - assets/content/
     - assets/content/tafsir/
-    - assets/sky/
   fonts:
     - family: IBMPlexSansArabic
       fonts:

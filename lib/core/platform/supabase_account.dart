@@ -162,11 +162,7 @@ class SupabaseAccountService implements AccountService {
     try {
       PostgrestFilterBuilder<PostgrestList> query = _client.from(table).select();
       where.forEach((k, v) => query = query.eq(k, v as Object));
-      if (order == null) return await query.limit(limit);
-      // "column.desc" sorts newest first; a bare column sorts ascending.
-      final descending = order.endsWith('.desc');
-      final column = descending ? order.substring(0, order.length - 5) : order;
-      final rows = await query.order(column, ascending: !descending).limit(limit);
+      final rows = order == null ? await query.limit(limit) : await query.order(order).limit(limit);
       return rows;
     } on PostgrestException {
       return const [];

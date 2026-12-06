@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/content/reciters.dart';
-import 'package:rakatain/core/data/saved_audio.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/platform/tafsir_source.dart';
 import 'package:rakatain/core/ui/ui.dart';
@@ -38,11 +37,10 @@ class QuranAudio {
     final quran = content.quran;
     if (!context.mounted) return;
     final name = reciterName(context, reciter.id);
-    final saved = await SavedAudio.read(store);
     final items = [
       for (var a = from; a <= to; a++)
         AudioQueueItem(
-          url: await _address(reciter, saved, surah, a),
+          url: reciter.urlFor(quran.absolute(surah, a)),
           title: '${quran.surah(surah).name} $a',
           subtitle: name,
           tag: '$surah:$a',
@@ -59,16 +57,14 @@ class QuranAudio {
   /// Several passages in one queue, such as the verses read before sleep.
   Future<void> playPassages(BuildContext context, List<(int, int, int)> passages) async {
     final quran = _ref.read(contentProvider).quran;
-    final store = _ref.read(storeProvider);
-    final reciter = reciterById(await store.setting('reciter'));
-    final saved = await SavedAudio.read(store);
+    final reciter = reciterById(await _ref.read(storeProvider).setting('reciter'));
     if (!context.mounted) return;
     final name = reciterName(context, reciter.id);
     final items = [
       for (final (surah, from, to) in passages)
         for (var a = from; a <= to; a++)
           AudioQueueItem(
-            url: await _address(reciter, saved, surah, a),
+            url: reciter.urlFor(quran.absolute(surah, a)),
             title: '${quran.surah(surah).name} $a',
             subtitle: name,
             tag: '$surah:$a',
@@ -79,13 +75,6 @@ class QuranAudio {
     unawaited(_ref.read(storeProvider).setSetting('last_audio', '$surah:$from:$from'));
     await audio.setQueue(items);
     await audio.play();
-  }
-
-  /// The local copy when the surah was saved; the store decides whether the
-  /// platform needs a different address for it.
-  Future<String> _address(Reciter reciter, SavedAudio saved, int surah, int ayah) {
-    final url = reciter.urlFor(_ref.read(contentProvider).quran.absolute(surah, ayah));
-    return saved.has(reciter.id, surah) ? _ref.read(offlineStoreProvider).resolve(url) : Future.value(url);
   }
 
   Future<void> playAyah(BuildContext context, int s, int a, {int repeat = 1}) =>

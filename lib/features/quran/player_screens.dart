@@ -142,8 +142,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             ),
             AnimatedSwitcher(
               duration: Motion.medium,
-              switchInCurve: Motion.swapIn,
-              switchOutCurve: Motion.swapOut,
               child:
                   whole
                       ? AyahCard(
@@ -156,7 +154,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       : AyahCard(key: ValueKey('$surah:$ayah'), surah: surah, ayah: ayah, size: 14, mark: true),
             ),
             if (status.error)
-              InfoCard(color: context.tone.clayLight, child: Body(context.l.audioError, size: 10)),
+              InfoCard(color: AppColors.clayLight, child: Body(context.l.audioError, size: 10)),
             ProgressBar(progress, height: 4),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -169,7 +167,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   child: Container(
                     width: 50.u,
                     height: 50.u,
-                    decoration: BoxDecoration(color: context.tone.pine, shape: BoxShape.circle),
+                    decoration: const BoxDecoration(color: AppColors.pine, shape: BoxShape.circle),
                     child:
                         status.loading
                             ? Padding(
@@ -272,8 +270,8 @@ class _RoundIcon extends StatelessWidget {
     child: Container(
       width: 34.u,
       height: 34.u,
-      decoration: BoxDecoration(color: context.tone.sage, shape: BoxShape.circle),
-      child: Icon(icon, size: 15.u, color: context.tone.onSage),
+      decoration: const BoxDecoration(color: AppColors.sage, shape: BoxShape.circle),
+      child: Icon(icon, size: 15.u, color: AppColors.pine),
     ),
   );
 }
@@ -289,7 +287,7 @@ class _Control extends StatelessWidget {
     onTap: onTap,
     child: Column(
       children: [
-        Icon(icon, size: 14.u, color: context.tone.pine),
+        Icon(icon, size: 14.u, color: AppColors.pine),
         SizedBox(height: 2.u),
         Muted(label, size: 8.6, center: true),
       ],

@@ -7,7 +7,6 @@ import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/db/local_db.dart';
-import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
@@ -90,21 +89,7 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
     return AppScreen(
       title: context.l.addChild,
       rafiq: false,
-      // Consent sits with the button so it is never hidden below the fold.
-      footer: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          OptionTile(
-            context.l.guardianConsent,
-            multi: true,
-            selected: _consent,
-            onTap: () => setState(() => _consent = !_consent),
-          ),
-          SizedBox(height: 5.u),
-          AppButton(context.l.allDone, onTap: ready ? _save : null),
-        ],
-      ),
+      footer: AppButton(context.l.allDone, onTap: ready ? _save : null),
       children: [
         TextField(
           controller: _name,
@@ -167,6 +152,12 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
                     () => setState(() => _memorized.contains(s) ? _memorized.remove(s) : _memorized.add(s)),
               ),
           ],
+        ),
+        OptionTile(
+          context.l.guardianConsent,
+          multi: true,
+          selected: _consent,
+          onTap: () => setState(() => _consent = !_consent),
         ),
       ],
     );
@@ -327,7 +318,7 @@ class WhoScreen extends ConsumerWidget {
             child: Row(
               children: [
                 p.isChild
-                    ? KidAvatar(p.avatar ?? defaultAvatar(p.gender ?? ''), size: 34)
+                    ? KidAvatar(p.avatar, size: 34)
                     : Avatar((p.name ?? '').isEmpty ? '·' : p.name!.characters.first, size: 30),
                 SizedBox(width: 8.u),
                 Expanded(
@@ -375,7 +366,6 @@ class KidShell extends ConsumerStatefulWidget {
 class _KidShellState extends ConsumerState<KidShell> {
   int _tab = 0;
   int _usedMinutes = 0;
-  (int, int)? _focus;
   Timer? _clock;
 
   @override
@@ -404,7 +394,7 @@ class _KidShellState extends ConsumerState<KidShell> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(_kidProfileProvider).value;
-    if (profile == null) return const LoadingScreen();
+    if (profile == null) return const Scaffold();
     final girl = profile.isFemale;
     final accent = girl ? AppColors.kidPink : AppColors.kidSun;
     final border = girl ? AppColors.kidPinkBorder : AppColors.kidBorder;
@@ -448,19 +438,11 @@ class _KidShellState extends ConsumerState<KidShell> {
       body: SafeArea(
         child: AnimatedSwitcher(
           duration: Motion.medium,
-          switchInCurve: Motion.swapIn,
-          switchOutCurve: Motion.swapOut,
           child: KeyedSubtree(
             key: ValueKey(_tab),
             child: switch (_tab) {
-              0 => _MissionTab(
-                profile: profile,
-                onQuran: (verse) => setState(() {
-                  _tab = 1;
-                  _focus = verse;
-                }),
-              ),
-              1 => _QuranTab(key: ValueKey(_focus), profile: profile, focus: _focus),
+              0 => _MissionTab(profile: profile, onQuran: () => setState(() => _tab = 1)),
+              1 => _QuranTab(profile: profile),
               2 => _TalesTab(profile: profile),
               _ => _StarsTab(profile: profile),
             },
@@ -571,17 +553,14 @@ class _KidList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
     padding: EdgeInsets.all(11.u),
-    children: [
-      for (final (i, c) in children.indexed)
-        Padding(padding: EdgeInsets.only(bottom: 7.u), child: Reveal(index: i, child: c)),
-    ],
+    children: [for (final c in children) Padding(padding: EdgeInsets.only(bottom: 7.u), child: c)],
   );
 }
 
 class _MissionTab extends ConsumerWidget {
   const _MissionTab({required this.profile, required this.onQuran});
   final Profile profile;
-  final void Function((int, int) verse) onQuran;
+  final VoidCallback onQuran;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -592,60 +571,17 @@ class _MissionTab extends ConsumerWidget {
     final log = ref.watch(_kidLogProvider(profile.id)).value ?? const <DbRow>[];
     final today = dateKey(DateTime.now());
     final pending = log.where((r) => r['kind'] == 'parent_task' && r['ref'] == today).firstOrNull;
-    final now = DateTime.now();
-    final part = daypartOf(now);
-    final sky = switch (part) {
-      Daypart.dawn => Sky.dawn,
-      Daypart.morning => Sky.morning,
-      Daypart.noon => Sky.noon,
-      Daypart.afternoon || Daypart.evening => Sky.evening,
-      Daypart.night => Sky.night,
-    };
-    final name = profile.name ?? '';
-    final greeting = now.hour < 12 ? context.l.kidGoodMorning(name) : context.l.kidGoodEvening(name);
-    final done = _doneAyahs(log);
-    final quran = ref.watch(contentProvider).quran;
-    (int, int)? resume;
-    for (final s in _kidSurahs) {
-      for (var a = 1; a <= quran.surah(s).count && resume == null; a++) {
-        if (!done.contains('$s:$a')) resume = (s, a);
-      }
-      if (resume != null) break;
-    }
     return _KidList(
       children: [
-        SkyBackdrop(
-          image: sky,
-          radius: 22,
-          drift: true,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(11.u, 26.u, 11.u, 10.u),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                KidAvatar(profile.avatar ?? defaultAvatar(profile.gender ?? ''), size: 48),
-                SizedBox(width: 7.u),
-                Expanded(
-                  child: Text(
-                    greeting,
-                    style: onSky(15, weight: FontWeight.w800).copyWith(fontFamily: AppFonts.kid),
-                  ),
-                ),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8.u, vertical: 4.u),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14.u)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Ic.star, size: 13.u, color: AppColors.kidSunShade),
-                      SizedBox(width: 3.u),
-                      _KidText(toArabicDigits(stars), bold: true),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+        Row(
+          children: [
+            KidAvatar(profile.avatar, size: 44),
+            SizedBox(width: 7.u),
+            Expanded(child: _KidText(context.l.kidHello(profile.name ?? ''), size: 15, bold: true)),
+            Icon(Ic.star, size: 15.u, color: AppColors.kidSunShade),
+            SizedBox(width: 2.u),
+            _KidText('$stars', bold: true),
+          ],
         ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -665,38 +601,8 @@ class _MissionTab extends ConsumerWidget {
               KidButton(
                 context.l.kidLetsGo,
                 tone: profile.isFemale ? KidTone.pink : KidTone.sun,
-                onTap: () => onQuran((m['s'] as int, m['a'] as int)),
+                onTap: onQuran,
               ),
-            ],
-          ),
-        ),
-        _KidCard(
-          onTap: resume == null ? null : () => onQuran(resume!),
-          child: Row(
-            children: [
-              Container(
-                width: 40.u,
-                height: 40.u,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(color: AppColors.kidSky, shape: BoxShape.circle),
-                child: Icon(Ic.bookHeart, size: 18.u, color: AppColors.kidPlum),
-              ),
-              SizedBox(width: 8.u),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _KidText(context.l.kidJourneyTitle, size: 10),
-                    _KidText(context.l.kidAyahsSaid(toArabicDigits(done.length)), size: 13, bold: true),
-                    if (resume != null)
-                      _KidText(
-                        context.l.kidContinueAt(quran.surah(resume.$1).name, toArabicDigits(resume.$2)),
-                        size: 9.5,
-                      ),
-                  ],
-                ),
-              ),
-              Icon(Ic.chevronLeft, size: 15.u, color: AppColors.kidMuted),
             ],
           ),
         ),
@@ -741,172 +647,55 @@ class _MissionTab extends ConsumerWidget {
   }
 }
 
-/// The short surahs a child usually learns first, in the order taught.
-const _kidSurahs = [1, 114, 113, 112, 111, 110, 109, 108, 107, 106, 105, 104, 103, 102];
-
-/// Verses the child has said three times, as "surah:ayah".
-Set<String> _doneAyahs(List<DbRow> log) => {
-  for (final r in log)
-    if (r['kind'] == 'mission' && r['state'] == 'done' && r['ref'] != null) r['ref']! as String,
-};
-
 class _QuranTab extends ConsumerStatefulWidget {
-  const _QuranTab({required this.profile, this.focus, super.key});
+  const _QuranTab({required this.profile});
   final Profile profile;
-
-  /// Opens straight on this verse, from the mission card.
-  final (int, int)? focus;
 
   @override
   ConsumerState<_QuranTab> createState() => _QuranTabState();
 }
 
 class _QuranTabState extends ConsumerState<_QuranTab> {
-  int? _surah;
-  int _ayah = 1;
   int _repeat = 0;
   int? _picked;
 
   @override
-  void initState() {
-    super.initState();
-    if (widget.focus case (final s, final a)) {
-      _surah = s;
-      _ayah = a;
-    }
-  }
-
-  void _open(int surah, int ayah) => setState(() {
-    _surah = surah;
-    _ayah = ayah;
-    _repeat = 0;
-    _picked = null;
-  });
-
-  @override
   Widget build(BuildContext context) {
-    final log = ref.watch(_kidLogProvider(widget.profile.id)).value ?? const <DbRow>[];
-    final done = _doneAyahs(log);
-    final surah = _surah;
-    return surah == null ? _journey(done) : _practice(surah, done);
-  }
-
-  Widget _journey(Set<String> done) {
-    final quran = ref.watch(contentProvider).quran;
-    final girl = widget.profile.isFemale;
-    return _KidList(
-      children: [
-        _KidTitle(context.l.kidJourneyTitle),
-        _KidText(context.l.kidJourneySub, size: 10.5, center: true),
-        for (final (i, number) in _kidSurahs.indexed)
-          Builder(
-            builder: (context) {
-              final info = quran.surah(number);
-              final said = [for (var a = 1; a <= info.count; a++) if (done.contains('$number:$a')) a];
-              final complete = said.length == info.count;
-              final next = complete ? 1 : [for (var a = 1; a <= info.count; a++) a].firstWhere((a) => !said.contains(a));
-              final color = complete ? AppColors.kidLeaf : (said.isEmpty ? Colors.white : (girl ? AppColors.kidPink : AppColors.kidSun));
-              return Padding(
-                // A gentle zigzag so the list reads as a path to walk.
-                padding: EdgeInsetsDirectional.only(start: i.isEven ? 0 : 26.u, end: i.isEven ? 26.u : 0),
-                child: _KidCard(
-                  onTap: () => _open(number, next),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34.u,
-                        height: 34.u,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.kidBorder, width: 2),
-                        ),
-                        child: complete
-                            ? Icon(Ic.check, size: 16.u, color: Colors.white)
-                            : _KidText(toArabicDigits(i + 1), size: 13, bold: true),
-                      ),
-                      SizedBox(width: 8.u),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _KidText(info.name, size: 14, bold: true),
-                            _KidText(
-                              complete
-                                  ? context.l.kidSurahDone
-                                  : context.l.kidAyahsOf(toArabicDigits(said.length), toArabicDigits(info.count)),
-                              size: 9.5,
-                            ),
-                          ],
-                        ),
-                      ),
-                      _StarRow(filled: info.count == 0 ? 0 : (3 * said.length / info.count).floor()),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-      ],
-    );
-  }
-
-  Widget _practice(int s, Set<String> done) {
     final content = ref.watch(contentProvider);
-    final quran = content.quran;
-    final info = quran.surah(s);
-    final a = _ayah.clamp(1, info.count);
-    final words = quran.ayah(s, a).split(' ');
-    final next = words.last;
-    // Two real mushaf words, never the same one twice.
-    final nas = quran.ayah(114, 2).split(' ').last;
-    final decoy = nas == next ? quran.ayah(113, 1).split(' ').last : nas;
-    final options = [next, decoy]..sort();
-    final saidBefore = done.contains('$s:$a');
-    final tone = widget.profile.isFemale ? KidTone.pink : KidTone.sun;
+    final missions = (content.kid['missions'] as List).cast<Json>();
+    final m = missions[DateTime.now().difference(DateTime(2026)).inDays % missions.length];
+    final s = m['s'] as int;
+    final a = m['a'] as int;
+    final words = content.quran.ayah(s, a).split(' ');
+    final next =
+        words.length > 1
+            ? words.last
+            : content.quran.ayah(s, a < content.quran.surah(s).count ? a + 1 : 1).split(' ').first;
+    final decoy = content.quran.ayah(114, 2).split(' ').last;
+    final options = next == decoy ? [next] : ([next, decoy]..sort());
     return _KidList(
       children: [
-        Row(
-          children: [
-            Pressable(
-              onTap: () => setState(() => _surah = null),
-              semanticLabel: context.l.kidAllSurahs,
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 9.u, vertical: 5.u),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14.u),
-                  border: Border.all(color: AppColors.kidBorder, width: 2),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Ic.chevronRight, size: 13.u, color: AppColors.kidPlum),
-                    _KidText(context.l.kidAllSurahs, size: 10, bold: true),
-                  ],
+        _KidTitle(context.l.kidRepeatTogether),
+        _KidCard(
+          child: Column(
+            children: [
+              Text(
+                content.quran.slice(s, a, 0, null, mark: true),
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.rtl,
+                style: TextStyle(
+                  fontFamily: AppFonts.quran,
+                  fontSize: 17.u,
+                  height: 2.1,
+                  color: AppColors.kidPlum,
                 ),
               ),
-            ),
-            Expanded(child: _KidTitle(info.name)),
-            SizedBox(width: 40.u),
-          ],
-        ),
-        ProgressBar(a / info.count, height: 7),
-        _KidText(context.l.kidAyahNumber(toArabicDigits(a), toArabicDigits(info.count)), size: 10, center: true),
-        _KidCard(
-          child: Text(
-            quran.slice(s, a, 0, null, mark: true),
-            textAlign: TextAlign.center,
-            textDirection: TextDirection.rtl,
-            style: TextStyle(fontFamily: AppFonts.quran, fontSize: 18.u, height: 2.1, color: AppColors.kidPlum),
+              RefLine(context.ayahLabel(s, a)),
+            ],
           ),
         ),
-        _KidText(saidBefore ? context.l.kidSaidBefore : context.l.kidHearThenSay, center: true),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [for (var i = 0; i < 3; i++) _Dot(on: i < _repeat || saidBefore)],
-        ),
+        _KidText(context.l.kidHearThenSay, center: true),
+        Center(child: _KidText(context.l.xOfY(_repeat, 3), bold: true)),
         Row(
           children: [
             Expanded(
@@ -924,11 +713,11 @@ class _QuranTabState extends ConsumerState<_QuranTab> {
                 icon: Ic.mic,
                 tone: KidTone.leaf,
                 onTap: () async {
-                  final count = (_repeat + 1).clamp(0, 3);
-                  setState(() => _repeat = count);
-                  if (count == 3 && !saidBefore) {
+                  final next = _repeat + 1;
+                  setState(() => _repeat = next.clamp(0, 3));
+                  if (next == 3) {
                     await ref.read(storeProvider).addKidStars(widget.profile.id, 'mission', '$s:$a');
-                    if (mounted) showNote(context, context.l.kidStarWon);
+                    if (context.mounted) showNote(context, context.l.kidStarWon);
                   }
                 },
               ),
@@ -944,80 +733,33 @@ class _QuranTabState extends ConsumerState<_QuranTab> {
                 Text(
                   words.sublist(0, words.length - 1).join(' '),
                   textAlign: TextAlign.center,
-                  textDirection: TextDirection.rtl,
-                  style: TextStyle(fontFamily: AppFonts.quran, fontSize: 15.u, height: 2, color: AppColors.kidPlum),
+                  style: TextStyle(
+                    fontFamily: AppFonts.quran,
+                    fontSize: 14.u,
+                    height: 2,
+                    color: AppColors.kidPlum,
+                  ),
                 ),
                 for (final (i, o) in options.indexed)
                   Padding(
                     padding: EdgeInsets.only(top: 5.u),
                     child: KidButton(
                       o,
-                      quran: true,
                       tone: _picked == i ? (o == next ? KidTone.leaf : KidTone.coral) : KidTone.sky,
                       onTap: () => setState(() => _picked = i),
                     ),
                   ),
-                if (_picked != null)
+                if (_picked != null && options[_picked!] != next)
                   Padding(
                     padding: EdgeInsets.only(top: 5.u),
-                    child: _KidText(
-                      options[_picked!] == next ? context.l.kidWellDone : context.l.kidTryAgain,
-                      bold: true,
-                      center: true,
-                    ),
+                    child: _KidText(context.l.kidTryAgain, center: true),
                   ),
               ],
             ),
           ),
-        Row(
-          children: [
-            if (a > 1)
-              Expanded(child: KidButton(context.l.kidPrevAyah, tone: KidTone.sky, onTap: () => _open(s, a - 1))),
-            if (a > 1 && a < info.count) SizedBox(width: 6.u),
-            if (a < info.count)
-              Expanded(child: KidButton(context.l.kidNextAyah, tone: tone, onTap: () => _open(s, a + 1))),
-            if (a == info.count)
-              Expanded(
-                child: KidButton(context.l.kidAllSurahs, tone: tone, onTap: () => setState(() => _surah = null)),
-              ),
-          ],
-        ),
       ],
     );
   }
-}
-
-class _Dot extends StatelessWidget {
-  const _Dot({required this.on});
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: Motion.medium,
-    curve: Curves.easeOutBack,
-    width: 16.u,
-    height: 16.u,
-    margin: EdgeInsets.symmetric(horizontal: 4.u),
-    decoration: BoxDecoration(
-      color: on ? AppColors.kidLeaf : Colors.white,
-      shape: BoxShape.circle,
-      border: Border.all(color: on ? AppColors.kidLeafShade : AppColors.kidBorder, width: 2),
-    ),
-  );
-}
-
-class _StarRow extends StatelessWidget {
-  const _StarRow({required this.filled});
-  final int filled;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      for (var i = 0; i < 3; i++)
-        Icon(Ic.star, size: 12.u, color: i < filled ? AppColors.kidSunShade : AppColors.kidBorder),
-    ],
-  );
 }
 
 class _TalesTab extends ConsumerStatefulWidget {
@@ -1089,35 +831,14 @@ class _TalesTabState extends ConsumerState<_TalesTab> {
           selected: _cat,
           onChanged: (v) => setState(() => _cat = v),
         ),
-        for (final (i, s) in stories.indexed)
+        for (final s in stories)
           _KidCard(
             onTap: () => setState(() => _open = s),
             child: Row(
               children: [
-                Container(
-                  width: 40.u,
-                  height: 40.u,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: const [AppColors.kidSky, AppColors.kidLeaf, AppColors.kidSun, AppColors.kidPink][i % 4],
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(Ic.moonStar, size: 18.u, color: AppColors.kidPlum),
-                ),
-                SizedBox(width: 8.u),
-                Expanded(child: _KidText(s['title'] as String, size: 13, bold: true)),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8.u, vertical: 3.u),
-                  decoration: BoxDecoration(color: AppColors.kidBackground, borderRadius: BorderRadius.circular(12.u)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Ic.play, size: 11.u, color: AppColors.kidPlum),
-                      SizedBox(width: 2.u),
-                      _KidText(context.l.listen, size: 9.5, bold: true),
-                    ],
-                  ),
-                ),
+                Icon(Ic.moonStar, size: 15.u, color: AppColors.kidPlum),
+                SizedBox(width: 7.u),
+                Expanded(child: _KidText(s['title'] as String, bold: true)),
               ],
             ),
           ),
@@ -1136,13 +857,6 @@ class _StarsTab extends ConsumerWidget {
     final stars = ref.watch(_kidStarsProvider(profile.id)).value ?? 0;
     final value = ref.watch(_kidValueProvider(profile.id)).value;
     final habit = ref.watch(_kidHabitProvider).value;
-    final log = ref.watch(_kidLogProvider(profile.id)).value ?? const <DbRow>[];
-    final today = DateTime.now();
-    final activeDays = {
-      for (final r in log)
-        if (r['state'] == 'done' && r['at'] is int) dateKey(DateTime.fromMillisecondsSinceEpoch(r['at']! as int)),
-    };
-    const milestones = [1, 5, 10, 25, 50, 100];
     return _KidList(
       children: [
         _KidTitle(context.l.kidTabStars),
@@ -1150,85 +864,9 @@ class _StarsTab extends ConsumerWidget {
           child: Column(
             children: [
               Icon(Ic.star, size: 34.u, color: AppColors.kidSun),
-              _KidText(toArabicDigits(stars), size: 28, bold: true),
+              _KidText('$stars', size: 28, bold: true),
               _KidText(context.l.kidSkyGlows, size: 11),
               _KidText(context.l.kidEarned, size: 9),
-            ],
-          ),
-        ),
-        _KidCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _KidText(context.l.kidBadges, bold: true, center: true),
-              SizedBox(height: 6.u),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 10.u,
-                runSpacing: 8.u,
-                children: [
-                  for (final m in milestones)
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AnimatedContainer(
-                          duration: Motion.medium,
-                          width: 46.u,
-                          height: 46.u,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: stars >= m ? AppColors.kidSun : AppColors.kidBackground,
-                            border: Border.all(
-                              color: stars >= m ? AppColors.kidSunShade : AppColors.kidBorder,
-                              width: 2,
-                            ),
-                          ),
-                          child: Icon(Ic.star, size: 20.u, color: stars >= m ? Colors.white : AppColors.kidBorder),
-                        ),
-                        SizedBox(height: 2.u),
-                        _KidText(toArabicDigits(m), size: 10, bold: stars >= m),
-                      ],
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        _KidCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _KidText(context.l.kidThisWeek, bold: true, center: true),
-              SizedBox(height: 6.u),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  for (var d = 6; d >= 0; d--)
-                    Builder(
-                      builder: (context) {
-                        final day = today.subtract(Duration(days: d));
-                        final on = activeDays.contains(dateKey(day));
-                        return Column(
-                          children: [
-                            Container(
-                              width: 26.u,
-                              height: 26.u,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: on ? AppColors.kidLeaf : Colors.white,
-                                border: Border.all(color: on ? AppColors.kidLeafShade : AppColors.kidBorder, width: 2),
-                              ),
-                              child: on ? Icon(Ic.check, size: 13.u, color: Colors.white) : null,
-                            ),
-                            SizedBox(height: 2.u),
-                            _KidText(toArabicDigits(day.day), size: 8.5),
-                          ],
-                        );
-                      },
-                    ),
-                ],
-              ),
             ],
           ),
         ),
@@ -1273,11 +911,6 @@ final _kidValueProvider = FutureProvider.family<String?, String>((ref, id) {
   return ref.read(storeProvider).setting('kid_value_$id');
 });
 final _kidHabitProvider = storeQuery((s, _) => s.activeHabit(kind: 'child'));
-final _kidMinutesProvider = FutureProvider.family<int, String>((ref, id) async {
-  ref.watch(revisionProvider);
-  final store = ref.read(storeProvider);
-  return int.tryParse(await store.setting('kid_minutes_${id}_${dateKey(store.now)}') ?? '') ?? 0;
-});
 
 /// Screen 47: an arithmetic check, then the parent's PIN.
 class ParentGateScreen extends ConsumerStatefulWidget {
@@ -1426,21 +1059,6 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
     final missions = week.where((r) => r['kind'] == 'mission').length;
     final pending = log.where((r) => r['kind'] == 'parent_task' && r['state'] == 'pending').toList();
     final store = ref.read(storeProvider);
-    final quran = ref.watch(contentProvider).quran;
-    final stars = ref.watch(_kidStarsProvider(child.id)).value ?? 0;
-    final said = _doneAyahs(log);
-    final ayahs = said.length;
-    final surahsDone = _kidSurahs.where((n) {
-      final count = quran.surah(n).count;
-      return [for (var a = 1; a <= count; a++) a].every((a) => said.contains('$n:$a'));
-    }).length;
-    final perDay = <String, int>{};
-    for (final r in week) {
-      if (r['state'] != 'done') continue;
-      final day = dateKey(DateTime.fromMillisecondsSinceEpoch(r['at']! as int));
-      perDay[day] = (perDay[day] ?? 0) + 1;
-    }
-    final minutesToday = ref.watch(_kidMinutesProvider(child.id)).value ?? 0;
     return AppScreen(
       title: context.l.parentDashboard,
       trailing: BarIcon(
@@ -1459,60 +1077,11 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
           onChanged: (v) => setState(() => _childId = children[v].id),
         ),
         AppCard(
-          child: Row(
-            children: [
-              KidAvatar(child.avatar ?? defaultAvatar(child.gender ?? ''), size: 46),
-              SizedBox(width: 8.u),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Heading(child.name ?? '', size: 13),
-                    Muted(context.l.parentKidSummary(toArabicDigits(stars), toArabicDigits(ayahs), toArabicDigits(surahsDone))),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        AppCard(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SectionLabel(context.l.thisWeek),
-              KeyValueRow(context.l.kidMissions, toArabicDigits(missions)),
+              KeyValueRow(context.l.kidMissions, '$missions'),
               KeyValueRow(context.l.kidHeard, context.l.nTales(tales)),
-              KeyValueRow(context.l.parentMinutesToday, context.l.parentMinutesOf(toArabicDigits(minutesToday), toArabicDigits(child.dailyLimit ?? 20))),
-              SizedBox(height: 6.u),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (var d = 6; d >= 0; d--)
-                    Builder(
-                      builder: (context) {
-                        final day = dateKey(DateTime.now().subtract(Duration(days: d)));
-                        final count = perDay[day] ?? 0;
-                        final peak = perDay.values.fold<int>(1, (a, b) => a > b ? a : b);
-                        return Column(
-                          children: [
-                            AnimatedContainer(
-                              duration: Motion.slow,
-                              width: 14.u,
-                              height: (6 + 40 * count / peak).u,
-                              decoration: BoxDecoration(
-                                color: count == 0 ? AppColors.line : AppColors.pineLight,
-                                borderRadius: BorderRadius.circular(5.u),
-                              ),
-                            ),
-                            SizedBox(height: 2.u),
-                            Muted(toArabicDigits(day.substring(8)), size: 8.5),
-                          ],
-                        );
-                      },
-                    ),
-                ],
-              ),
             ],
           ),
         ),
