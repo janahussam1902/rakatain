@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -119,6 +120,8 @@ class AppScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Only fixed pages lay their children out in a column; scrolling pages
+    // build them lazily below.
     final body = Padding(
       padding: padding ?? EdgeInsets.symmetric(horizontal: 11.u),
       child: Column(
@@ -149,8 +152,14 @@ class AppScreen extends StatelessWidget {
                 Expanded(
                   child: scroll
                       ? _ScrollBody(
-                          padding: EdgeInsets.only(top: 3.u, bottom: (rafiq && footer == null ? 40 : 10).u),
-                          child: body,
+                          padding: (padding ?? EdgeInsets.symmetric(horizontal: 11.u)).add(
+                            EdgeInsets.only(top: 3.u, bottom: (rafiq && footer == null ? 40 : 10).u),
+                          ),
+                          gap: gap.u,
+                          children: [
+                            for (final child in children)
+                              if (child is! Flexible && child is! Spacer) child,
+                          ],
                         )
                       : body,
                 ),
@@ -174,10 +183,11 @@ class AppScreen extends StatelessWidget {
 /// Scrolling page body with a visible thumb and a soft fade at whichever edge
 /// still has content, so nothing below the fold reads as missing.
 class _ScrollBody extends StatefulWidget {
-  const _ScrollBody({required this.padding, required this.child});
+  const _ScrollBody({required this.padding, required this.children, required this.gap});
 
   final EdgeInsetsGeometry padding;
-  final Widget child;
+  final List<Widget> children;
+  final double gap;
 
   @override
   State<_ScrollBody> createState() => _ScrollBodyState();
@@ -188,7 +198,9 @@ class _ScrollBodyState extends State<_ScrollBody> {
   bool _above = false;
   bool _below = false;
 
-  bool _track(ScrollMetrics metrics) {
+  bool _track(ScrollMetrics metrics, int depth) {
+    // Horizontal rails inside the page report their own scrolling too.
+    if (depth != 0 || metrics.axis != Axis.vertical) return false;
     final above = metrics.extentBefore > 1;
     final below = metrics.extentAfter > 1;
     if (above != _above || below != _below) {
@@ -224,9 +236,9 @@ class _ScrollBodyState extends State<_ScrollBody> {
       ),
     );
     return NotificationListener<ScrollMetricsNotification>(
-      onNotification: (n) => _track(n.metrics),
+      onNotification: (n) => _track(n.metrics, n.depth),
       child: NotificationListener<ScrollNotification>(
-        onNotification: (n) => _track(n.metrics),
+        onNotification: (n) => _track(n.metrics, n.depth),
         child: Stack(
           children: [
             Scrollbar(
@@ -234,7 +246,19 @@ class _ScrollBodyState extends State<_ScrollBody> {
               child: ScrollConfiguration(
                 // The thumb above replaces the one desktop browsers would add.
                 behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-                child: SingleChildScrollView(controller: _controller, padding: widget.padding, child: widget.child),
+                // Built lazily: long pages such as the surah index only lay out
+                // and paint the rows near the screen.
+                child: ListView.builder(
+                  controller: _controller,
+                  padding: widget.padding,
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+                  itemCount: widget.children.length,
+                  itemBuilder: (context, i) => Padding(
+                    padding: EdgeInsets.only(top: i == 0 ? 0 : widget.gap),
+                    // Rows built later while scrolling rise in without waiting.
+                    child: Reveal(index: i < 8 ? i : 0, child: widget.children[i]),
+                  ),
+                ),
               ),
             ),
             Positioned(top: 0, left: 0, right: 0, child: edge(_above, Alignment.topCenter)),

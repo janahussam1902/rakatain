@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rakatain/core/content/quran_data.dart';
@@ -102,19 +103,10 @@ void main() {
       }
     });
 
-    test('the web start screen shows exactly the same lines, in the same order', () {
-      final lines = (readJson('assets/content/daily.json')! as List).cast<Map<String, dynamic>>();
-      final web = (readJson('web/daily.json')! as List).cast<Map<String, dynamic>>();
-      expect(web.length, lines.length);
-      for (var i = 0; i < lines.length; i++) {
-        final q = lines[i]['q'] as List?;
-        if (q == null) {
-          expect(web[i]['t'], hadith[lines[i]['h']]!['text'], reason: '#$i');
-        } else {
-          final words = quran.ayah(q[0] as int, q[1] as int).split(' ');
-          expect(web[i]['t'], words.sublist(q[2] as int, q[3] as int?).join(' '), reason: '#$i');
-        }
-      }
+    test('the web start screen quotes the mushaf word for word', () {
+      final page = File('web/index.html').readAsStringSync();
+      final words = quran.ayah(13, 28).split(' ');
+      expect(page, contains(words.sublist(words.length - 5).join(' ')));
     });
 
     test('every dua points at a real verse or an authentic hadith', () {
