@@ -11,4 +11,6 @@ Future<PlatformSetup> openPlatform() async => PlatformSetup(
   external: WebExternalService(),
   offline: WebOfflineStore(),
   isWeb: true,
+  install: WebInstallService(),
+  clearLaunchQuery: clearLaunchQuery,
 );

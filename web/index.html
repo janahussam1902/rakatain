@@ -2,6 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
   <base href="$FLUTTER_BASE_HREF">
+  <script>
+    // The same build serves from a domain root (Vercel) or a sub-path (GitHub
+    // Pages). Routes live in the hash, so the page's own folder is the base.
+    (function () {
+      var path = location.pathname;
+      document.querySelector('base').setAttribute('href', path.slice(0, path.lastIndexOf('/') + 1));
+    })();
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="رفيقك اليومي مع القرآن والصلاة">
@@ -58,6 +66,49 @@
     <small id="ref">الرعد ٢٨</small>
     <div class="bar"><i></i></div>
   </div>
+  <script>
+    // Catches the browser's install offer, which can arrive before the app
+    // starts, so the app can show its own install button later.
+    window.rakatainInstall = (function () {
+      var offer = null;
+      var installed = false;
+      function standalone() {
+        return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+      }
+      function apple() {
+        var ua = navigator.userAgent;
+        return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      }
+      function changed() { window.dispatchEvent(new Event('rakatain-install')); }
+      window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        offer = event;
+        changed();
+      });
+      window.addEventListener('appinstalled', function () {
+        installed = true;
+        offer = null;
+        changed();
+      });
+      return {
+        mode: function () {
+          if (installed || standalone()) return 'installed';
+          if (offer) return 'prompt';
+          return apple() ? 'ios' : 'none';
+        },
+        prompt: function () {
+          if (!offer) return Promise.resolve(false);
+          var shown = offer;
+          offer = null;
+          shown.prompt();
+          return shown.userChoice.then(function (choice) {
+            changed();
+            return choice.outcome === 'accepted';
+          });
+        }
+      };
+    })();
+  </script>
   <script>
     (function () {
       // One fixed line, gone the moment the app draws its first frame.

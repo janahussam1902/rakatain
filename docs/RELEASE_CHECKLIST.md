@@ -20,7 +20,7 @@ The code cannot settle these. Each needs a person or an account.
 - [ ] Supabase: apply `20261202000000_circles.sql` and deploy the `circles` function; redeploy `rafiq` (it now returns an app route).
 - [ ] Supabase: create staging and production projects, run `supabase db push`, deploy functions, set secrets: `CEREBRAS_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_WEBHOOK_SECRET`.
 - [ ] Read each AI provider's current terms, confirm model names, then enable rows in `ai_providers`.
-- [ ] Google and Apple sign-in configured in Supabase, redirect `com.rakatain.app://login-callback`, and that redirect is the only entry in the allowed redirect URLs.
+- [ ] Google sign-in configured in Supabase. Allowed redirect URLs: `com.rakatain.app://login-callback` plus each web address the site is served from. Apple sign-in needs a paid Apple developer account; once configured, build with `--dart-define=APPLE_SIGN_IN=true` to show its button.
 - [ ] Supabase Auth email: OTP length 6, OTP expiry 10 minutes, and the "Magic Link" email template shows `{{ .Token }}` so users receive a code, not only a link.
 - [ ] Supabase Auth sessions: leave "Time-box user sessions" and "Inactivity timeout" off, so users stay signed in until they sign out; refresh token rotation on.
 - [ ] Supabase Auth rate limits left on, custom SMTP configured (the built-in sender is limited to a few emails per hour), and CAPTCHA enabled before public launch.
@@ -59,7 +59,10 @@ The code cannot settle these. Each needs a person or an account.
 ## Web build (installable from the browser)
 
 - [ ] The `web` job publishes the build to the `gh-pages` branch of the separate `rakatain-website` repository (deploy key secret `RAKATAIN_WEBSITE_DEPLOY_KEY`), served at `https://<user>.github.io/rakatain-website/`.
-- [ ] Supabase Auth > URL Configuration: add the Pages URL to Site URL and Redirect URLs, or sign-in links from the web build are rejected.
+- [ ] Vercel: import the `rakatain-website` repository, production branch `gh-pages`, framework preset "Other", no build command, output directory `.`. Headers come from `vercel.json` in the build.
+- [ ] The build works from a domain root or a sub-path: `index.html` sets its base from the page address, so one build serves both Vercel and Pages.
+- [ ] Repository secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY` set, or the web build ships without accounts.
+- [ ] Supabase Auth > URL Configuration: Site URL is the main web address (Vercel), and both the Vercel and Pages URLs are in Redirect URLs, or sign-in from the web build is rejected.
 - [ ] mp3quran catalogue loads in the browser (needs CORS on their API); if blocked, serve the catalogue from our own storage.
 - [ ] Known web limits, by design: no scheduled notifications or Fajr alarm, no offline surah downloads, no home screen widget, no compass. Data is stored in the browser's IndexedDB, not in an encrypted file; private spaces are not behind a device lock.
 - [ ] iPhone: open the link in Safari, Share > Add to Home Screen. Home-screen web apps keep their data; a site only opened in a Safari tab can have its storage cleared by iOS after a period without use.

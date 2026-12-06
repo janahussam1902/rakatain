@@ -138,6 +138,39 @@ abstract interface class AudioService {
   void sleepAfter(Duration? duration);
 }
 
+/// Whether the web app can be added to the home screen, and how.
+enum InstallMode {
+  /// Not offered here: the installed app, or a browser that cannot install.
+  unavailable,
+
+  /// The browser can show its own install dialog.
+  prompt,
+
+  /// iPhone and iPad install from Safari's share sheet by hand.
+  shareSheet,
+
+  /// Already running from the home screen.
+  installed,
+}
+
+abstract interface class InstallService {
+  InstallMode get mode;
+  Stream<InstallMode> get changes;
+
+  /// Shows the browser's install dialog; true when the user accepted.
+  Future<bool> install();
+}
+
+class NoInstallService implements InstallService {
+  const NoInstallService();
+  @override
+  InstallMode get mode => InstallMode.unavailable;
+  @override
+  Stream<InstallMode> get changes => const Stream.empty();
+  @override
+  Future<bool> install() async => false;
+}
+
 /// Why a listening session ended without hearing anything.
 enum SpeechMiss { none, silence, blocked }
 

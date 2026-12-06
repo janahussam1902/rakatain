@@ -64,8 +64,21 @@ class SupabaseAccountService implements AccountService {
         pkceAsyncStorage: _SecurePkceStorage(),
       ),
     );
-    return SupabaseAccountService._();
+    final service = SupabaseAccountService._();
+    // Back from Google or Apple in the browser: the page reloaded with a code
+    // in its address, which turns into a session shortly after start.
+    if (kIsWeb && Uri.base.queryParameters.containsKey('code') && service.status != AccountStatus.signedIn) {
+      try {
+        await service._client.auth.onAuthStateChange
+            .firstWhere((s) => s.session != null)
+            .timeout(const Duration(seconds: 8));
+      } on Object {
+        // An expired or reused code: the user simply stays signed out.
+      }
+    }
+    return service;
   }
+
 
   SupabaseClient get _client => Supabase.instance.client;
 

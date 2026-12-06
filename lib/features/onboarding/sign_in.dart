@@ -79,7 +79,9 @@ class _EmailCodeFormState extends ConsumerState<EmailCodeForm> {
         _countdown();
       case CodeResult.tooMany:
         showNote(context, l.codeTooMany);
-      case CodeResult.wrong || CodeResult.expired || CodeResult.failed:
+      case CodeResult.wrong:
+        showNote(context, l.emailInvalid);
+      case CodeResult.expired || CodeResult.failed:
         showNote(context, l.networkError);
     }
   }
@@ -221,6 +223,10 @@ Future<String> landingAfterSignIn(WidgetRef ref) async {
 class SocialSignIn extends ConsumerStatefulWidget {
   const SocialSignIn({super.key});
 
+  /// Apple sign-in needs a paid Apple developer account behind it, so the
+  /// button only shows in builds where it has been set up.
+  static const appleEnabled = bool.fromEnvironment('APPLE_SIGN_IN');
+
   @override
   ConsumerState<SocialSignIn> createState() => _SocialSignInState();
 }
@@ -282,12 +288,14 @@ class _SocialSignInState extends ConsumerState<SocialSignIn> {
           tone: ButtonTone.outline,
           onTap: _busy ? null : () => _start((a) => a.signInWithGoogle()),
         ),
-        SizedBox(height: 6.u),
-        AppButton(
-          context.l.continueApple,
-          tone: ButtonTone.outline,
-          onTap: _busy ? null : () => _start((a) => a.signInWithApple()),
-        ),
+        if (SocialSignIn.appleEnabled) ...[
+          SizedBox(height: 6.u),
+          AppButton(
+            context.l.continueApple,
+            tone: ButtonTone.outline,
+            onTap: _busy ? null : () => _start((a) => a.signInWithApple()),
+          ),
+        ],
       ],
     );
   }

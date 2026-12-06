@@ -25,6 +25,14 @@ final recorderServiceProvider = Provider<RecorderService>((ref) => throw Unimple
 final externalServiceProvider = Provider<ExternalService>((ref) => throw UnimplementedError());
 final offlineStoreProvider = Provider<OfflineStore>((ref) => throw UnimplementedError());
 final accountServiceProvider = Provider<AccountService>((ref) => throw UnimplementedError());
+final installServiceProvider = Provider<InstallService>((ref) => const NoInstallService());
+
+/// Current install state, updated when the browser offers or completes one.
+final installModeProvider = StreamProvider<InstallMode>((ref) async* {
+  final service = ref.watch(installServiceProvider);
+  yield service.mode;
+  yield* service.changes;
+});
 final syncServiceProvider = Provider<SyncService>((ref) => throw UnimplementedError());
 
 /// Bumped by the store after every write; data providers below depend on it.

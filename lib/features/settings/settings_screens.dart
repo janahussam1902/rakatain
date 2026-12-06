@@ -10,6 +10,7 @@ import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/onboarding/sign_in.dart';
 import 'package:rakatain/features/prayer/permissions_screen.dart';
 import 'package:rakatain/features/prayer/prayer_screens.dart';
+import 'package:rakatain/features/settings/install.dart';
 
 /// Screen 40.
 class SettingsScreen extends ConsumerWidget {
@@ -54,6 +55,8 @@ class SettingsScreen extends ConsumerWidget {
     final rows = [
       (Ic.users, context.l.profilesKids, () => context.push('/who')),
       (Ic.bell, context.l.notifQuiet, () => context.push('/settings/notifications')),
+      if (ref.watch(isWebProvider) && ref.watch(installModeProvider).value != InstallMode.installed)
+        (Ic.smartphone, context.l.installSettings, () => startInstall(context, ref)),
       (Ic.download, context.l.settingsOffline, () => context.push('/settings/offline')),
       (Ic.typeOutline, context.l.fontColors, () => context.push('/settings/display')),
       (Ic.clock, context.l.timesMethod, () => context.push('/settings/prayer')),

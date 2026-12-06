@@ -217,3 +217,49 @@ class WebOfflineStore implements OfflineStore {
   @override
   Future<String> resolve(String url) async => url;
 }
+
+/// Talks to the small install bridge in index.html, which catches the
+/// browser's install offer before the app has started.
+class WebInstallService implements InstallService {
+  WebInstallService() {
+    web.window.addEventListener('rakatain-install', ((web.Event _) => _changes.add(mode)).toJS);
+  }
+
+  final _changes = StreamController<InstallMode>.broadcast();
+
+  @override
+  Stream<InstallMode> get changes => _changes.stream;
+
+  @override
+  InstallMode get mode => switch (_installBridge?.mode().toDart) {
+    'installed' => InstallMode.installed,
+    'prompt' => InstallMode.prompt,
+    'ios' => InstallMode.shareSheet,
+    _ => InstallMode.unavailable,
+  };
+
+  @override
+  Future<bool> install() async {
+    final bridge = _installBridge;
+    if (bridge == null) return false;
+    try {
+      return (await bridge.prompt().toDart).toDart;
+    } on Object {
+      return false;
+    }
+  }
+}
+
+@JS('rakatainInstall')
+external _InstallBridge? get _installBridge;
+
+extension type _InstallBridge(JSObject _) implements JSObject {
+  external JSString mode();
+  external JSPromise<JSBoolean> prompt();
+}
+
+void clearLaunchQuery() {
+  final location = web.window.location;
+  if (location.search.isEmpty) return;
+  web.window.history.replaceState(null, '', '${location.pathname}${location.hash}');
+}

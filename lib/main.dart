@@ -26,6 +26,7 @@ Future<void> main() async {
   final content = await AppContent.load(rootBundle);
   final db = platform.db;
   final AccountService account = await _connectAccount();
+  platform.clearLaunchQuery();
   final notifications = platform.notifications;
   final alarms = platform.alarms;
 
@@ -49,12 +50,14 @@ Future<void> main() async {
       recorderServiceProvider.overrideWithValue(platform.recorder),
       externalServiceProvider.overrideWithValue(platform.external),
       offlineStoreProvider.overrideWithValue(platform.offline),
+      installServiceProvider.overrideWithValue(platform.install),
     ],
   );
 
   final events = AppEvents(container);
   await notifications.init(events.onNotification);
   await alarms.init(events.onAlarm);
+  await _adoptReturningSession(store, account, sync);
   sync.start();
   await store.logEvent('app_open');
   final start = await _startLocation(store, account);
@@ -78,6 +81,21 @@ Future<String> _startLocation(AppStore store, AccountService account) async {
   }
   if ((await store.profiles()).isNotEmpty) return '/permissions';
   return account.status == AccountStatus.signedIn ? '/audience' : '/welcome';
+}
+
+/// A Google or Apple sign-in in the browser comes back as a fresh page load,
+/// so the screen that started it is gone. The session is recorded here and the
+/// account's data pulled before choosing where to start.
+Future<void> _adoptReturningSession(AppStore store, AccountService account, SyncService sync) async {
+  if (account.status != AccountStatus.signedIn || await store.flag('email_verified')) return;
+  final email = account.email;
+  if (email != null) await store.setSetting('email', email);
+  await store.setFlag('email_verified', true);
+  try {
+    await sync.run().timeout(const Duration(seconds: 15));
+  } on Object {
+    // Slow or failed: setup continues and sync retries in the background.
+  }
 }
 
 Future<AccountService> _connectAccount() async {

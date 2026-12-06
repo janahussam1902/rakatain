@@ -12,6 +12,8 @@ class PlatformSetup {
     required this.external,
     required this.offline,
     required this.isWeb,
+    this.install = const NoInstallService(),
+    this.clearLaunchQuery = _keep,
   });
 
   final LocalDb db;
@@ -22,4 +24,11 @@ class PlatformSetup {
   final ExternalService external;
   final OfflineStore offline;
   final bool isWeb;
+  final InstallService install;
+
+  /// Drops a one-time sign-in code from the page address once it is used, so
+  /// a reload does not try to spend it again.
+  final void Function() clearLaunchQuery;
+
+  static void _keep() {}
 }

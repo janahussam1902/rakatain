@@ -1,0 +1,111 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/domain/arabic.dart';
+import 'package:rakatain/core/platform/services.dart';
+import 'package:rakatain/core/ui/ui.dart';
+
+const _hiddenKey = 'install_hidden_until';
+
+/// Offers the web app's own install where the browser allows it, and walks
+/// iPhone users through Safari's share sheet, where it has to be done by hand.
+Future<void> startInstall(BuildContext context, WidgetRef ref) async {
+  final service = ref.read(installServiceProvider);
+  switch (service.mode) {
+    case InstallMode.prompt:
+      final accepted = await service.install();
+      if (accepted && context.mounted) showNote(context, context.l.installDone);
+    case InstallMode.shareSheet:
+      await showAppSheet<void>(context, (context) => const _ShareSheetSteps());
+    case InstallMode.installed:
+      showNote(context, context.l.installAlready);
+    case InstallMode.unavailable:
+      showNote(context, context.l.installUnsupported);
+  }
+}
+
+final _installHiddenProvider = storeQuery((s, _) async {
+  final until = DateTime.tryParse(await s.setting(_hiddenKey) ?? '');
+  return until != null && s.now.isBefore(until);
+});
+
+/// Home card shown in a browser that can install, until installed or put off.
+class InstallCard extends ConsumerWidget {
+  const InstallCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(installModeProvider).value ?? InstallMode.unavailable;
+    final hidden = ref.watch(_installHiddenProvider).value ?? true;
+    if (hidden || (mode != InstallMode.prompt && mode != InstallMode.shareSheet)) return const SizedBox.shrink();
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              FeatureArt(Ic.smartphone, size: 12),
+              SizedBox(width: 8.u),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Heading(context.l.installTitle, size: 11), Muted(context.l.installBody, size: 9.5)],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 6.u),
+          AppButton(context.l.installAction, onTap: () => startInstall(context, ref)),
+          AppButton(
+            context.l.installLater,
+            tone: ButtonTone.text,
+            onTap: () {
+              final store = ref.read(storeProvider);
+              store.setSetting(_hiddenKey, store.now.add(const Duration(days: 7)).toIso8601String());
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ShareSheetSteps extends StatelessWidget {
+  const _ShareSheetSteps();
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = [
+      (Ic.share2, context.l.installIosStep1),
+      (Ic.plus, context.l.installIosStep2),
+      (Ic.check, context.l.installIosStep3),
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Heading(context.l.installIosTitle, size: 14),
+        SizedBox(height: 8.u),
+        for (final (i, (icon, text)) in steps.indexed)
+          Padding(
+            padding: EdgeInsets.only(bottom: 7.u),
+            child: Row(
+              children: [
+                Container(
+                  width: 26.u,
+                  height: 26.u,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: context.tone.sage, shape: BoxShape.circle),
+                  child: Icon(icon, size: 13.u, color: context.tone.onSage),
+                ),
+                SizedBox(width: 8.u),
+                Expanded(child: Body('${toArabicDigits(i + 1)}. $text', size: 11)),
+              ],
+            ),
+          ),
+        Muted(context.l.installIosNote, size: 9.5),
+        SizedBox(height: 6.u),
+        AppButton(context.l.installGotIt, onTap: () => Navigator.pop(context)),
+      ],
+    );
+  }
+}
