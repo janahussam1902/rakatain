@@ -427,14 +427,13 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
         ?.where((n) => n['surah'] == widget.surah && n['ayah'] == widget.ayah)
         .firstOrNull;
     final body = note?['body'] as String? ?? '';
-    final words = quran.ayah(widget.surah, widget.ayah).split(' ');
     return AppScreen(
       title: context.l.journalTitle,
       children: [
         RepaintBoundary(
           key: _card,
           child: StoryCard(
-            text: words.length > 24 ? '${words.take(24).join(' ')} …' : words.join(' '),
+            text: quran.ayah(widget.surah, widget.ayah),
             reference: context.ayahLabel(widget.surah, widget.ayah),
             caption: body,
           ),

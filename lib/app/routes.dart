@@ -1,10 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rakatain/features/broadcast/broadcast_screens.dart';
 import 'package:rakatain/features/alarm/alarm_screens.dart';
 import 'package:rakatain/features/alarm/qiyam_screens.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
 import 'package:rakatain/features/habit/habit_screens.dart';
 import 'package:rakatain/features/hifz/hifz_screens.dart';
+import 'package:rakatain/features/offline/offline_screen.dart';
 import 'package:rakatain/features/home/daypart_mode.dart';
 import 'package:rakatain/features/home/home_screen.dart';
 import 'package:rakatain/features/kid/kid_screens.dart';
@@ -207,6 +209,8 @@ final appRoutes = <AppRoute>[
   AppRoute('/add-info', (s) => const AddInfoScreen()),
   AppRoute('/family-khatma', (s) => const FamilyKhatmaScreen()),
   AppRoute('/your-time', (s) => const YourTimeScreen()),
+  AppRoute('/messages', (s) => const MessagesScreen()),
+  AppRoute('/admin/broadcast', (s) => const BroadcastComposeScreen()),
   AppRoute('/settings', (s) => const SettingsScreen()),
   AppRoute('/settings/notifications', (s) => const NotificationSettingsScreen()),
   AppRoute('/settings/display', (s) => const DisplaySettingsScreen()),
@@ -214,6 +218,7 @@ final appRoutes = <AppRoute>[
   AppRoute('/settings/accessibility', (s) => const AccessibilityScreen()),
   AppRoute('/settings/sources', (s) => const SourcesScreen()),
   AppRoute('/settings/account', (s) => const AccountScreen()),
+  AppRoute('/settings/offline', (s) => const OfflineScreen()),
   AppRoute('/child/add', (s) => AddChildScreen(after: s.q('after'))),
   AppRoute('/child/:id/avatar', (s) => AvatarScreen(childId: s.p('id'), after: s.q('after'))),
   AppRoute('/child-habit/summary', (s) => const ChildHabitSummaryScreen()),

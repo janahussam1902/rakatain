@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:local_auth/local_auth.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -236,5 +237,68 @@ class DeviceExternalService implements ExternalService {
   @override
   Future<void> writeBytes(String path, List<int> bytes) async {
     await File(path).writeAsBytes(bytes, flush: true);
+  }
+}
+
+/// The install already carries the app and the mushaf text; recordings are
+/// saved as files in the app's support folder.
+class DeviceOfflineStore implements OfflineStore {
+  Directory? _dir;
+
+  Future<Directory> _folder() async {
+    final dir = _dir ??= Directory(p.join((await getApplicationSupportDirectory()).path, 'verse_audio'));
+    if (!dir.existsSync()) await dir.create(recursive: true);
+    return dir;
+  }
+
+  Future<File> _file(String url) async =>
+      File(p.join((await _folder()).path, url.replaceAll(RegExp('[^A-Za-z0-9._-]'), '_')));
+
+  @override
+  bool get appNeedsSaving => false;
+
+  @override
+  Future<bool> appSaved() async => true;
+
+  @override
+  Future<void> saveApp({void Function(int done, int total)? onProgress}) async {}
+
+  @override
+  Future<void> removeApp() async {}
+
+  @override
+  Future<void> saveAudio(List<String> urls, {void Function(int done)? onProgress}) async {
+    final client = http.Client();
+    try {
+      var done = 0;
+      for (final url in urls) {
+        final file = await _file(url);
+        if (!file.existsSync()) {
+          final response = await client.get(Uri.parse(url));
+          if (response.statusCode != 200) throw HttpException('download failed: ${response.statusCode}');
+          // Written beside the target first so an interrupted download never looks saved.
+          final partial = File('${file.path}.part');
+          await partial.writeAsBytes(response.bodyBytes, flush: true);
+          await partial.rename(file.path);
+        }
+        onProgress?.call(++done);
+      }
+    } finally {
+      client.close();
+    }
+  }
+
+  @override
+  Future<void> removeAudio(List<String> urls) async {
+    for (final url in urls) {
+      final file = await _file(url);
+      if (file.existsSync()) await file.delete();
+    }
+  }
+
+  @override
+  Future<String> resolve(String url) async {
+    final file = await _file(url);
+    return file.existsSync() ? Uri.file(file.path).toString() : url;
   }
 }

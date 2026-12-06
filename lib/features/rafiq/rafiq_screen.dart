@@ -182,7 +182,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         _open(context.l.surahNamed(s.name), '/mushaf?surah=${s.number}');
       case RafiqIntentType.openPage:
         final page = intent.page!.clamp(1, 604);
-        _open(context.l.rafiqPage(page), '/mushaf?page=$page');
+        _open(context.l.rafiqPage(toArabicDigits(page)), '/mushaf?page=$page');
       case RafiqIntentType.adhkar:
         _open(context.l.adhkarTitle, '/adhkar/${intent.adhkarKey}/run');
       case RafiqIntentType.prayerTimes when _asksToGo(text):

@@ -35,6 +35,9 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
   int _page = 1;
   int? _sessionStart;
   int _furthest = 1;
+
+  /// Memorization check: verse text is covered until tapped, marks stay.
+  bool _veiled = false;
   DateTime _pageSince = DateTime.now();
   late final AppStore _store = ref.read(storeProvider);
 
@@ -84,6 +87,11 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
     super.dispose();
   }
 
+  void _toggleVeil() {
+    setState(() => _veiled = !_veiled);
+    if (_veiled) showNote(context, context.l.veilHint);
+  }
+
   @override
   Widget build(BuildContext context) {
     final quran = ref.watch(contentProvider).quran;
@@ -130,6 +138,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                     itemBuilder:
                         (context, index) => _MushafPage(
                           page: index + 1,
+                          veiled: _veiled,
                           highlight:
                               index + 1 == _page && widget.ayah != null
                                   ? AyahPosition(widget.surah ?? 0, widget.ayah!)
@@ -139,8 +148,30 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
                 ),
                 const _ListeningBar(),
                 Padding(
-                  padding: EdgeInsets.all(4.u),
-                  child: Muted(context.l.pageJuz(_page, quran.juzOf(first.surah, first.ayah)), center: true),
+                  padding: EdgeInsets.symmetric(horizontal: 11.u, vertical: 2.u),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 24.u,
+                        child: BarIcon(
+                          _veiled ? Ic.eye : Ic.eyeOff,
+                          label: _veiled ? context.l.veilOff : context.l.veilOn,
+                          color: _veiled ? AppColors.amber : AppColors.muted,
+                          onTap: _toggleVeil,
+                        ),
+                      ),
+                      Expanded(
+                        child: Muted(
+                          context.l.pageJuz(
+                            toArabicDigits(_page),
+                            toArabicDigits(quran.juzOf(first.surah, first.ayah)),
+                          ),
+                          center: true,
+                        ),
+                      ),
+                      SizedBox(width: 24.u),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -153,9 +184,10 @@ class _MushafScreenState extends ConsumerState<MushafScreen> {
 }
 
 class _MushafPage extends ConsumerStatefulWidget {
-  const _MushafPage({required this.page, this.highlight});
+  const _MushafPage({required this.page, required this.veiled, this.highlight});
 
   final int page;
+  final bool veiled;
   final AyahPosition? highlight;
 
   @override
@@ -164,6 +196,13 @@ class _MushafPage extends ConsumerStatefulWidget {
 
 class _MushafPageState extends ConsumerState<_MushafPage> {
   final List<TapGestureRecognizer> _recognizers = [];
+  final Set<int> _revealed = {};
+
+  @override
+  void didUpdateWidget(_MushafPage old) {
+    super.didUpdateWidget(old);
+    if (old.veiled != widget.veiled) _revealed.clear();
+  }
 
   @override
   void dispose() {
@@ -183,6 +222,7 @@ class _MushafPageState extends ConsumerState<_MushafPage> {
     final ink = isNight(context) ? AppColors.nightInk : AppColors.ink;
     final marked = ref.watch(playingAyahProvider).value ?? widget.highlight;
     final markColor = isNight(context) ? AppColors.recitingNight : AppColors.reciting;
+    final veil = isNight(context) ? AppColors.nightLine : AppColors.goldSoft;
     final groups = <Widget>[];
     var spans = <InlineSpan>[];
     void flush() {
@@ -203,14 +243,26 @@ class _MushafPageState extends ConsumerState<_MushafPage> {
         flush();
         groups.add(_SurahBanner(surah: p.surah));
       }
-      final tap = TapGestureRecognizer()..onTap = () => context.push('/ayah/${p.surah}/${p.ayah}');
+      final key = p.surah * 1000 + p.ayah;
+      final covered = widget.veiled && !_revealed.contains(key);
+      final tap =
+          TapGestureRecognizer()
+            ..onTap =
+                covered
+                    ? () => setState(() => _revealed.add(key))
+                    : () => context.push('/ayah/${p.surah}/${p.ayah}');
       _recognizers.add(tap);
       final highlighted = marked?.surah == p.surah && marked?.ayah == p.ayah;
       spans.add(
         TextSpan(
           text: '${quran.ayah(p.surah, p.ayah)} ',
           recognizer: tap,
-          style: highlighted ? TextStyle(backgroundColor: markColor) : null,
+          style:
+              covered
+                  ? TextStyle(color: veil, backgroundColor: veil)
+                  : highlighted
+                  ? TextStyle(backgroundColor: markColor)
+                  : null,
         ),
       );
       spans.add(

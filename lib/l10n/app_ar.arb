@@ -2662,5 +2662,111 @@
     }
   },
   "openAgain": "افتحها تاني",
-  "@@locale": "ar"
+  "@@locale": "ar",
+  "broadcastDuaTitle": "دعوة لكل الناس",
+  "broadcastMessageTitle": "رسالة من ركعتين",
+  "broadcastAmeen": "آمين",
+  "broadcastGotIt": "تمام",
+  "broadcastAll": "كل الرسايل",
+  "today": "النهارده",
+  "yesterday": "امبارح",
+  "daysAgo": "من {n} أيام",
+  "@daysAgo": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "messagesTitle": "الرسايل",
+  "messagesOffline": "الرسايل بتوصل لما الحسابات تشتغل في النسخة دي.",
+  "messagesEmpty": "لسه مفيش رسايل. أول دعوة تتبعت هتلاقيها هنا.",
+  "messagesError": "مقدرناش نجيب الرسايل دلوقتي. جرب تاني بعد شوية.",
+  "broadcastTitle": "ابعت لكل الناس",
+  "broadcastIntro": "اللي هتكتبه هيوصل لكل اللي عندهم التطبيق، في الرئيسية وفي الرسايل. راجع النص والمصدر كويس قبل ما تبعت.",
+  "broadcastKindDua": "دعاء",
+  "broadcastKindMessage": "رسالة",
+  "broadcastTitleHint": "عنوان قصير (اختياري)",
+  "broadcastBodyHint": "اكتب الدعاء أو الرسالة",
+  "broadcastSourceHint": "المصدر، لو آية أو حديث (مثلًا: رواه مسلم 2733)",
+  "broadcastByEmail": "ابعتها بالإيميل كمان",
+  "broadcastByEmailSub": "لكل الحسابات اللي فعّلت الإيميل، ومش هتوصل للي قفلوا الرسايل.",
+  "broadcastPreview": "هتظهر كده",
+  "broadcastPreviewEmpty": "النص هيظهر هنا",
+  "broadcastSend": "ابعت",
+  "broadcastConfirmTitle": "تبعتها لكل الناس؟",
+  "broadcastConfirmApp": "هتظهر لكل المستخدمين في التطبيق، ومش هتقدر تسحبها من عندهم.",
+  "broadcastConfirmEmail": "هتظهر لكل المستخدمين في التطبيق، وهتتبعت بالإيميل كمان. الإيميل اللي اتبعت مش بيرجع.",
+  "broadcastFailed": "ماتبعتتش. اتأكد إن النت شغال وإن حسابك أدمن.",
+  "broadcastSent": "اتبعتت لكل الناس.",
+  "broadcastSentEmail": "اتبعتت لكل الناس، ووصلت بالإيميل لـ {n} حساب.",
+  "@broadcastSentEmail": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "broadcastSentNoEmail": "اتبعتت في التطبيق. الإيميل لسه مش متفعّل على السيرفر.",
+  "broadcastNotAdmin": "الشاشة دي للأدمن بس.",
+  "settingsMessages": "الرسايل",
+  "settingsBroadcast": "ابعت لكل الناس",
+  "emailPrefTitle": "رسايل الإيميل",
+  "emailPrefSub": "الدعوات اللي بتتبعت لكل الناس توصلك على الإيميل كمان",
+  "settingsOffline": "القرآن من غير نت",
+  "offlineTitle": "القرآن من غير نت",
+  "offlineIntro": "نص المصحف كله جوه التطبيق. احفظ التلاوة اللي بتسمعها كتير، وهتشتغل معاك في أي مكان من غير شبكة.",
+  "offlineAppLabel": "نسخة التطبيق",
+  "offlineAppSub": "احفظ نسخة من الموقع على الجهاز ده عشان يفتح ويقرا المصحف من غير نت.",
+  "offlineAppSaved": "محفوظة على الجهاز ده",
+  "offlineAppSave": "احفظ نسخة",
+  "offlineAppRefresh": "حدّث النسخة",
+  "offlineAppRemove": "امسح النسخة",
+  "offlineBundled": "نص المصحف محفوظ جوه التطبيق وبيشتغل من غير نت دايمًا.",
+  "offlineAudioLabel": "التلاوة بصوت {reciter}",
+  "@offlineAudioLabel": {
+    "placeholders": {
+      "reciter": {
+        "type": "Object"
+      }
+    }
+  },
+  "offlineAudioCount": "محفوظ {saved} من ١١٤ سورة",
+  "@offlineAudioCount": {
+    "placeholders": {
+      "saved": {
+        "type": "Object"
+      }
+    }
+  },
+  "offlineJuzAmma": "جزء عمّ",
+  "offlineFavourites": "الكهف ويس والسجدة والواقعة والملك",
+  "offlineAllSurahs": "كل السور",
+  "offlineSaving": "بيتحفظ {done} من {total}",
+  "@offlineSaving": {
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "offlineStop": "وقّف",
+  "offlineSaved": "محفوظة",
+  "offlineFailed": "التحميل وقف. اتأكد من النت وجرب تاني.",
+  "offlineRemoveAsk": "تمسح تلاوة {surah} من الجهاز؟",
+  "@offlineRemoveAsk": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      }
+    }
+  },
+  "offlineRemove": "امسحها",
+  "offlineChangeReciter": "غيّر القارئ",
+  "veilOn": "خبّي الآيات للتسميع",
+  "veilOff": "اظهر الآيات",
+  "veilHint": "الآيات مستخبية. سمّع من حفظك، ودوس على أي آية عشان تكشفها."
 }

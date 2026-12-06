@@ -135,16 +135,21 @@ class FiqhScreen extends ConsumerWidget {
       title: context.l.fiqhTitle,
       children: [
         Muted(context.l.fiqhIntro, size: 10),
-        for (final (i, l) in lessons.indexed)
-          AppCard(
-            onTap: () => context.push('/fiqh/$i'),
-            child: Row(
-              children: [
-                Expanded(child: Heading(l['title'] as String)),
-                Icon(Ic.chevronLeft, size: 13.u, color: AppColors.muted),
-              ],
-            ),
-          ),
+        // Grouped by topic; each card names its own lesson.
+        for (final topic in {for (final l in lessons) l['title'] as String}) ...[
+          SectionLabel(topic),
+          for (final (i, l) in lessons.indexed)
+            if (l['title'] == topic)
+              AppCard(
+                onTap: () => context.push('/fiqh/$i'),
+                child: Row(
+                  children: [
+                    Expanded(child: Heading(l['lesson'] as String? ?? topic, size: 11)),
+                    Icon(Ic.chevronLeft, size: 13.u, color: AppColors.muted),
+                  ],
+                ),
+              ),
+        ],
         AppCard(
           onTap: () => context.push('/ask'),
           child: Row(

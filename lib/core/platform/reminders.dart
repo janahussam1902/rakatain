@@ -21,6 +21,7 @@ abstract final class NoticeIds {
   static const followUp = 3500;
   static const dua = 3600;
   static const verse = 3700;
+  static const broadcast = 3950;
   static const qada = 3800;
 }
 

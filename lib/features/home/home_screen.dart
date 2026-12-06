@@ -9,6 +9,7 @@ import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/broadcast/broadcast_screens.dart';
 import 'package:rakatain/features/home/daypart_mode.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
@@ -117,6 +118,7 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ),
+        const BroadcastHomeCard(),
         Pressable(
           onTap: () => context.push('/rafiq?ask=${Uri.encodeComponent(context.l.sugToday)}'),
           semanticLabel: context.l.sugToday,
@@ -185,7 +187,7 @@ class HomeScreen extends ConsumerWidget {
               child: _Shortcut(
                 icon: Ic.bookOpen,
                 title: context.l.homeContinueQuran,
-                sub: position == null ? context.l.homeStartQuran : context.l.pageN(position['page']!),
+                sub: position == null ? context.l.homeStartQuran : context.l.pageN(toArabicDigits(position['page']!)),
                 onTap: () => context.push('/mushaf'),
               ),
             ),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
+import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
@@ -76,7 +77,7 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen> {
                       children: [
                         Heading(context.l.continueReading),
                         Muted(
-                          context.l.surahPage(quran.surah(position['surah']! as int).name, position['page']!),
+                          context.l.surahPage(quran.surah(position['surah']! as int).name, toArabicDigits(position['page']!)),
                         ),
                       ],
                     ),

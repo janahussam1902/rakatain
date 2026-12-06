@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/data/broadcasts.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/ui.dart';
@@ -53,12 +54,16 @@ class SettingsScreen extends ConsumerWidget {
     final rows = [
       (Ic.users, context.l.profilesKids, () => context.push('/who')),
       (Ic.bell, context.l.notifQuiet, () => context.push('/settings/notifications')),
+      (Ic.download, context.l.settingsOffline, () => context.push('/settings/offline')),
       (Ic.typeOutline, context.l.fontColors, () => context.push('/settings/display')),
       (Ic.clock, context.l.timesMethod, () => context.push('/settings/prayer')),
       (Ic.accessibility, context.l.a11yTitle, () => context.push('/settings/accessibility')),
       (Ic.shieldCheck, context.l.rafiqPrivacy, () => context.push('/rafiq/privacy')),
       (Ic.library, context.l.ourSources, () => context.push('/settings/sources')),
       (Ic.userRound, context.l.accountLabel, () => context.push('/settings/account')),
+      (Ic.messageCircle, context.l.settingsMessages, () => context.push('/messages')),
+      if (ref.watch(isAdminProvider).value ?? false)
+        (Ic.send, context.l.settingsBroadcast, () => context.push('/admin/broadcast')),
     ];
     return AppScreen(
       title: context.l.settingsTitle,
@@ -344,6 +349,7 @@ class AccountScreen extends ConsumerWidget {
               if (context.mounted) showNote(context, context.l.verified);
             },
           ),
+        if (account.status == AccountStatus.signedIn) const _EmailPreference(),
         if (account.status == AccountStatus.signedIn)
           AppButton(
             context.l.signOut,
@@ -359,3 +365,53 @@ class AccountScreen extends ConsumerWidget {
 }
 
 final _emailProvider = storeQuery((s, _) => s.setting('email'));
+
+/// Whether broadcast emails reach this account. Stored on the server so the
+/// sender respects it; the switch reflects the server's answer, not a guess.
+class _EmailPreference extends ConsumerStatefulWidget {
+  const _EmailPreference();
+
+  @override
+  ConsumerState<_EmailPreference> createState() => _EmailPreferenceState();
+}
+
+class _EmailPreferenceState extends ConsumerState<_EmailPreference> {
+  bool? _receive;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _call(null);
+  }
+
+  Future<void> _call(bool? receive) async {
+    setState(() => _busy = true);
+    Map<String, dynamic>? res;
+    try {
+      res = await ref.read(accountServiceProvider).callFunction('broadcast', {
+        'action': 'email_pref',
+        'receive': ?receive,
+      });
+    } on Exception {
+      res = null;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (res?['receive'] is bool) _receive = res!['receive'] as bool;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final receive = _receive;
+    return OptionTile(
+      context.l.emailPrefTitle,
+      sub: context.l.emailPrefSub,
+      multi: true,
+      selected: receive ?? false,
+      onTap: receive == null || _busy ? null : () => _call(!receive),
+    );
+  }
+}

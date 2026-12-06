@@ -18,6 +18,7 @@
   <link rel="manifest" href="manifest.json">
 
   <title>ركعتين</title>
+  <link rel="preload" href="daily.json" as="fetch" crossorigin="anonymous">
   <link rel="preload" href="main.dart.js" as="script">
   <link rel="preload" href="assets/assets/content/quran.json" as="fetch" crossorigin="anonymous">
   <style>
@@ -28,11 +29,18 @@
       transition: opacity .35s ease;
     }
     #splash.done { opacity: 0; pointer-events: none; }
+    @font-face {
+      font-family: "Rakatain Quran";
+      src: url("assets/assets/fonts/AmiriQuran-Regular.ttf") format("truetype");
+      font-display: swap;
+    }
     #splash img { width: 84px; height: 84px; border-radius: 22px; }
     #splash p {
-      margin: 0; padding: 0 32px; text-align: center; color: #2E2720; transition: opacity .3s ease;
-      font: 22px/1.9 "Amiri", "Geeza Pro", "Noto Naskh Arabic", "Traditional Arabic", serif;
+      margin: 0; padding: 0 32px; text-align: center; color: #2E2720; opacity: 0; transition: opacity .5s ease;
+      font: 22px/2 "Geeza Pro", "Noto Naskh Arabic", "Traditional Arabic", serif;
     }
+    #splash p.quran { font-family: "Rakatain Quran", "Geeza Pro", "Noto Naskh Arabic", serif; font-size: 24px; }
+    #splash p.shown { opacity: 1; }
     #splash small { color: #766F60; font: 13px system-ui, sans-serif; }
     #splash .bar { width: 120px; height: 3px; border-radius: 3px; background: #E9DFCD; overflow: hidden; }
     #splash .bar i {
@@ -46,33 +54,28 @@
 <body>
   <div id="splash" role="status" aria-label="جاري التحميل">
     <img src="icons/Icon-192.png" alt="">
-    <p id="verse">أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ</p>
-    <small id="ref">الرعد ٢٨</small>
+    <p id="verse"></p>
+    <small id="ref"></small>
     <div class="bar"><i></i></div>
   </div>
   <script>
     (function () {
-      var verses = [
-        ['أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ', 'الرعد ٢٨'],
-        ['فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا', 'الشرح ٥'],
-        ['وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ', 'الضحى ٥'],
-        ['فَٱذْكُرُونِي أَذْكُرْكُمْ', 'البقرة ١٥٢'],
-        ['وَقُل رَّبِّ زِدْنِي عِلْمًا', 'طه ١١٤']
-      ];
+      // One line per visit, kept for the whole wait. A saved counter walks the
+      // list in order, so hundreds of visits pass before any line comes back.
       var verse = document.getElementById('verse');
       var ref = document.getElementById('ref');
-      var i = Math.floor(Math.random() * verses.length);
-      function show() {
-        verse.textContent = verses[i][0];
-        ref.textContent = verses[i][1];
-      }
-      show();
-      var timer = setInterval(function () {
-        i = (i + 1) % verses.length;
-        verse.style.opacity = 0;
-        setTimeout(function () { show(); verse.style.opacity = 1; }, 300);
-      }, 4000);
-      window.addEventListener('flutter-first-frame', function () { clearInterval(timer); });
+      var key = 'rakatain.dailyLine';
+      fetch('daily.json').then(function (r) { return r.json(); }).then(function (lines) {
+        var i = 0;
+        try { i = parseInt(localStorage.getItem(key) || '', 10); } catch (e) {}
+        if (isNaN(i)) i = Math.floor(Math.random() * lines.length);
+        var line = lines[i % lines.length];
+        try { localStorage.setItem(key, String((i + 1) % lines.length)); } catch (e) {}
+        verse.textContent = line.t;
+        verse.className = line.k === 'q' ? 'quran' : '';
+        ref.textContent = line.r;
+        requestAnimationFrame(function () { verse.classList.add('shown'); });
+      }).catch(function () {});
     })();
     window.addEventListener('flutter-first-frame', function () {
       var splash = document.getElementById('splash');
