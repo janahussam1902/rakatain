@@ -11,15 +11,7 @@ import 'package:rakatain/core/ui/feature_art.dart';
 import 'package:rakatain/core/ui/motion.dart';
 
 class TopBar extends StatelessWidget {
-  const TopBar({
-    this.title,
-    this.leading,
-    this.trailing,
-    this.onBack,
-    this.back = true,
-    this.titleColor,
-    super.key,
-  });
+  const TopBar({this.title, this.leading, this.trailing, this.onBack, this.back = true, this.titleColor, super.key});
 
   final String? title;
   final Widget? leading;
@@ -42,11 +34,11 @@ class TopBar extends StatelessWidget {
                 leading ??
                 (canPop
                     ? BarIcon(
-                      Ic.chevronRight,
-                      color: color,
-                      label: MaterialLocalizations.of(context).backButtonTooltip,
-                      onTap: onBack ?? () => context.pop(),
-                    )
+                        Ic.chevronRight,
+                        color: color,
+                        label: MaterialLocalizations.of(context).backButtonTooltip,
+                        onTap: onBack ?? () => context.pop(),
+                      )
                     : null),
           ),
           Expanded(
@@ -58,7 +50,10 @@ class TopBar extends StatelessWidget {
               style: TextStyle(fontSize: 13.5.u, fontWeight: FontWeight.w700, color: color),
             ),
           ),
-          SizedBox(width: 24.u, child: Align(alignment: AlignmentDirectional.centerEnd, child: trailing)),
+          SizedBox(
+            width: 24.u,
+            child: Align(alignment: AlignmentDirectional.centerEnd, child: trailing),
+          ),
         ],
       ),
     );
@@ -145,22 +140,15 @@ class AppScreen extends StatelessWidget {
                 if (showBar)
                   Padding(
                     padding: EdgeInsets.fromLTRB(11.u, 3.u, 11.u, 3.u),
-                    child: TopBar(
-                      title: title,
-                      trailing: trailing,
-                      leading: leading,
-                      onBack: onBack,
-                      back: back,
-                    ),
+                    child: TopBar(title: title, trailing: trailing, leading: leading, onBack: onBack, back: back),
                   ),
                 Expanded(
-                  child:
-                      scroll
-                          ? SingleChildScrollView(
-                            padding: EdgeInsets.only(top: 3.u, bottom: (rafiq && footer == null ? 40 : 10).u),
-                            child: body,
-                          )
-                          : body,
+                  child: scroll
+                      ? _ScrollBody(
+                          padding: EdgeInsets.only(top: 3.u, bottom: (rafiq && footer == null ? 40 : 10).u),
+                          child: body,
+                        )
+                      : body,
                 ),
                 if (footer != null)
                   Padding(padding: EdgeInsets.fromLTRB(rafiq ? 34.u : 11.u, 2.u, 11.u, 8.u), child: footer),
@@ -175,6 +163,78 @@ class AppScreen extends StatelessWidget {
     return Theme(
       data: AppTheme.dark(),
       child: AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.light, child: content),
+    );
+  }
+}
+
+/// Scrolling page body with a visible thumb and a soft fade at whichever edge
+/// still has content, so nothing below the fold reads as missing.
+class _ScrollBody extends StatefulWidget {
+  const _ScrollBody({required this.padding, required this.child});
+
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+
+  @override
+  State<_ScrollBody> createState() => _ScrollBodyState();
+}
+
+class _ScrollBodyState extends State<_ScrollBody> {
+  final _controller = ScrollController();
+  bool _above = false;
+  bool _below = false;
+
+  bool _track(ScrollMetrics metrics) {
+    final above = metrics.extentBefore > 1;
+    final below = metrics.extentAfter > 1;
+    if (above != _above || below != _below) {
+      setState(() {
+        _above = above;
+        _below = below;
+      });
+    }
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fade = 18.u;
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => _track(n.metrics),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) => _track(n.metrics),
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (bounds) {
+            final edge = bounds.height <= 0 ? 0.0 : (fade / bounds.height).clamp(0.0, 0.5);
+            return LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                _above ? Colors.transparent : Colors.black,
+                Colors.black,
+                Colors.black,
+                _below ? Colors.transparent : Colors.black,
+              ],
+              stops: [0, edge, 1 - edge, 1],
+            ).createShader(bounds);
+          },
+          child: Scrollbar(
+            controller: _controller,
+            child: ScrollConfiguration(
+              // The thumb above replaces the one desktop browsers would add.
+              behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+              child: SingleChildScrollView(controller: _controller, padding: widget.padding, child: widget.child),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -281,35 +341,31 @@ Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) {
     isScrollControlled: true,
     backgroundColor: isNight(context) ? AppColors.nightSurface : AppColors.card,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16.u))),
-    builder:
-        (context) => SafeArea(
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: 12.u,
-              right: 12.u,
-              top: 9.u,
-              bottom: 13.u + MediaQuery.viewInsetsOf(context).bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 30.u,
-                    height: 3,
-                    margin: EdgeInsets.only(bottom: 6.u),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFCBC2B0),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ),
-                Flexible(child: builder(context)),
-              ],
-            ),
-          ),
+    builder: (context) => SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 12.u,
+          right: 12.u,
+          top: 9.u,
+          bottom: 13.u + MediaQuery.viewInsetsOf(context).bottom,
         ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 30.u,
+                height: 3,
+                margin: EdgeInsets.only(bottom: 6.u),
+                decoration: BoxDecoration(color: const Color(0xFFCBC2B0), borderRadius: BorderRadius.circular(3)),
+              ),
+            ),
+            Flexible(child: builder(context)),
+          ],
+        ),
+      ),
+    ),
   );
 }
 
@@ -320,7 +376,10 @@ void showNote(BuildContext context, String message) {
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.pine,
-        content: Text(message, style: TextStyle(fontSize: 10.u, color: Colors.white)),
+        content: Text(
+          message,
+          style: TextStyle(fontSize: 10.u, color: Colors.white),
+        ),
       ),
     );
 }

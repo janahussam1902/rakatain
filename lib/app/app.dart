@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/app/router.dart';
@@ -21,6 +22,7 @@ class RakatainApp extends ConsumerWidget {
     return MaterialApp.router(
       onGenerateTitle: (context) => context.l.appName,
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const _TouchLikeScroll(),
       locale: const Locale('ar'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -76,3 +78,12 @@ final displayPrefsProvider = storeQuery<DisplayPrefs>((store, _) async {
     fontScale: scale ?? 1,
   );
 });
+
+/// The web build is shown as a phone, so a mouse or trackpad drag scrolls the
+/// same way a finger does, on top of the wheel.
+class _TouchLikeScroll extends MaterialScrollBehavior {
+  const _TouchLikeScroll();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {...super.dragDevices, PointerDeviceKind.mouse, PointerDeviceKind.trackpad};
+}

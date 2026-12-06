@@ -89,7 +89,21 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
     return AppScreen(
       title: context.l.addChild,
       rafiq: false,
-      footer: AppButton(context.l.allDone, onTap: ready ? _save : null),
+      // Consent sits with the button so it is never hidden below the fold.
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OptionTile(
+            context.l.guardianConsent,
+            multi: true,
+            selected: _consent,
+            onTap: () => setState(() => _consent = !_consent),
+          ),
+          SizedBox(height: 5.u),
+          AppButton(context.l.allDone, onTap: ready ? _save : null),
+        ],
+      ),
       children: [
         TextField(
           controller: _name,
@@ -152,12 +166,6 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
                     () => setState(() => _memorized.contains(s) ? _memorized.remove(s) : _memorized.add(s)),
               ),
           ],
-        ),
-        OptionTile(
-          context.l.guardianConsent,
-          multi: true,
-          selected: _consent,
-          onTap: () => setState(() => _consent = !_consent),
         ),
       ],
     );

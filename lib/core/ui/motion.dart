@@ -29,8 +29,14 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     super.initState();
     final delay = widget.index.clamp(0, 8) * 36;
     final total = Motion.medium.inMilliseconds + delay;
-    _controller = AnimationController(vsync: this, duration: Duration(milliseconds: total));
-    final curve = CurvedAnimation(parent: _controller, curve: Interval(delay / total, 1, curve: Motion.enter));
+    _controller = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: total),
+    );
+    final curve = CurvedAnimation(
+      parent: _controller,
+      curve: Interval(delay / total, 1, curve: Motion.enter),
+    );
     _fade = curve;
   }
 
@@ -78,11 +84,31 @@ class Pressable extends StatefulWidget {
 }
 
 class _PressableState extends State<Pressable> {
+  /// A mouse click is over in a few milliseconds; the pressed look is held at
+  /// least this long so every press is seen.
+  static const _minimumPress = Duration(milliseconds: 130);
+
   bool _down = false;
+  bool _hover = false;
   Offset _tilt = Offset.zero;
+  final _held = Stopwatch();
+
+  void _release() {
+    _held.stop();
+    final left = _minimumPress - _held.elapsed;
+    if (left <= Duration.zero) return _press(null);
+    Future.delayed(left, () {
+      if (mounted && !_held.isRunning) _press(null);
+    });
+  }
 
   void _press(Offset? local) {
     if (widget.onTap == null) return;
+    if (local != null) {
+      _held
+        ..reset()
+        ..start();
+    }
     final size = context.size;
     var tilt = Offset.zero;
     if (local != null && size != null && size.width > 0 && size.height > 0) {
@@ -105,34 +131,43 @@ class _PressableState extends State<Pressable> {
       button: widget.onTap != null,
       enabled: widget.onTap != null,
       label: widget.semanticLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        onTapDown: (d) => _press(d.localPosition),
-        onTapUp: (_) => _press(null),
-        onTapCancel: () => _press(null),
-        child: TweenAnimationBuilder<Offset>(
-          tween: Tween(end: _down && !still ? _tilt : Offset.zero),
-          duration: _down ? Motion.fast : Motion.medium,
-          curve: _down ? Curves.easeOut : Curves.easeOutBack,
-          child: widget.child,
-          builder: (context, tilt, child) {
-            final depth = _down ? 0.975 : 1.0;
-            return AnimatedScale(
-              scale: depth,
-              duration: Motion.fast,
-              curve: Curves.easeOut,
-              child: Transform(
-                alignment: Alignment.center,
-                transform:
-                    Matrix4.identity()
+      child: MouseRegion(
+        cursor: widget.onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          onTapDown: (d) => _press(d.localPosition),
+          onTapUp: (_) => _release(),
+          onTapCancel: _release,
+          child: TweenAnimationBuilder<Offset>(
+            tween: Tween(end: _down && !still ? _tilt : Offset.zero),
+            duration: _down ? Motion.fast : Motion.medium,
+            curve: _down ? Curves.easeOut : Curves.easeOutBack,
+            child: widget.child,
+            builder: (context, tilt, child) {
+              final active = widget.onTap != null;
+              final depth = _down ? 0.96 : 1.0;
+              return AnimatedScale(
+                scale: depth,
+                duration: Motion.fast,
+                curve: Curves.easeOut,
+                child: AnimatedOpacity(
+                  duration: Motion.fast,
+                  opacity: !active ? 1 : (_down ? 0.78 : (_hover ? 0.92 : 1)),
+                  child: Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.identity()
                       ..setEntry(3, 2, 0.0015)
                       ..rotateX(tilt.dy * 0.07)
                       ..rotateY(-tilt.dx * 0.07),
-                child: child,
-              ),
-            );
-          },
+                    child: child,
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
