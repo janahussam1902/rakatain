@@ -292,7 +292,15 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
       title: context.l.sleepTitle,
       night: true,
       children: [
-        Muted(context.l.sleepIntro, size: 10),
+        SkyBackdrop(
+          image: Sky.night,
+          radius: 18,
+          drift: true,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(14.u, 64.u, 14.u, 12.u),
+            child: Text(context.l.sleepIntro, style: onSky(10.5, alpha: 0.95)),
+          ),
+        ),
         for (final (s, a, b) in _passages)
           AppCard(
             child: Row(

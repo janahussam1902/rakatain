@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/content/answers.dart';
+import 'package:rakatain/core/content/quran_data.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/planning.dart';
@@ -12,6 +15,7 @@ import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/library/library_common.dart';
+import 'package:rakatain/features/quran/quran_common.dart';
 
 class _Action {
   const _Action(this.label, this.run);
@@ -28,6 +32,20 @@ class _Message {
   final List<_Action> actions;
   final Widget? extra;
 }
+
+final _answererProvider = FutureProvider((ref) async {
+  final content = ref.watch(contentProvider);
+  final index = jsonDecode(await ref.read(assetBundleProvider).loadString('assets/content/topics.json')) as Json;
+  return LocalAnswerer(
+    subjects: [for (final j in (index['subjects'] as List).cast<Json>()) VerseSubject.fromJson(j)],
+    quran: content.quran,
+    soundHadith: {
+      for (final h in content.hadith.values)
+        if (!(h.grade ?? '').contains('\u0636\u0639\u064A\u0641')) h.id: h.text,
+    },
+    filler: (index['filler'] as List).cast<String>(),
+  );
+});
 
 final rafiqMatcherProvider = Provider((ref) {
   final content = ref.watch(contentProvider);
@@ -377,6 +395,10 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// Free questions go to the server gateway with identifiers removed, only if
   /// the user allowed it. The answer may reference content ids, never quote text.
   Future<void> _askGateway(String text) async {
+    // Curated subjects are verified against the mushaf, so they answer first.
+    final local = (await ref.read(_answererProvider.future)).answer(text);
+    if (!mounted) return;
+    if (local.subject != null) return _showLocal(local);
     final store = ref.read(storeProvider);
     final account = ref.read(accountServiceProvider);
     final allowed = await store.flag('rafiq_ai', fallback: true);
@@ -393,6 +415,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     }
     if (!mounted) return;
     final reply = answer?['reply'] is String ? answer!['reply'] as String : null;
+    if (reply == null && !local.isEmpty) return _showLocal(local);
     final surah = answer?['surah'] is int ? answer!['surah'] as int : null;
     final ayah = answer?['ayah'] is int ? answer!['ayah'] as int : null;
     final valid = surah != null && ayah != null && ref.read(contentProvider).quran.isValid(surah, ayah);
@@ -404,6 +427,37 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         reply ?? context.l.rafiqNotFound,
         extra: valid ? AyahCard(surah: surah, ayah: ayah, size: 12) : null,
         actions: [if (target != null) _Action(target.title, () => context.push(target.route))],
+      ),
+    );
+  }
+
+  void _showLocal(LocalAnswer local) {
+    final subject = local.subject;
+    final first = local.verses.firstOrNull;
+    _add(
+      _Message.reply(
+        subject != null
+            ? context.l.rafiqAboutSubject(subject)
+            : local.verses.isNotEmpty
+            ? context.l.rafiqVersesWith(local.terms.join(' '))
+            : context.l.rafiqHadithFound,
+        extra: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (surah, from, to) in local.verses)
+              Padding(
+                padding: EdgeInsets.only(bottom: 5.u),
+                child: AyahCard(surah: surah, ayah: from, to: to == from ? null : to, size: 12),
+              ),
+            for (final id in local.hadith)
+              Padding(padding: EdgeInsets.only(bottom: 5.u), child: HadithCard(id, size: 11)),
+          ],
+        ),
+        actions: [
+          if (first != null)
+            _Action(context.l.openInMushaf, () => context.push('/mushaf?surah=${first.$1}&ayah=${first.$2}&visit=1')),
+          if (first != null) _Action(context.l.rafiqExplainVerse, () => context.push('/ayah/${first.$1}/${first.$2}')),
+        ],
       ),
     );
   }

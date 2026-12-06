@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:local_auth/local_auth.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:rakatain/core/content/quran_data.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:record/record.dart';
@@ -138,8 +139,8 @@ class DeviceNotificationService implements NotificationService {
     final channel = _channels[notice.channel] ?? _channels['reminders']!;
     await _plugin.zonedSchedule(
       id: notice.id,
-      title: notice.title,
-      body: notice.body,
+      title: forSystemFont(notice.title),
+      body: forSystemFont(notice.body),
       payload: notice.payload,
       scheduledDate: tz.TZDateTime.from(notice.at.toUtc(), tz.UTC),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
@@ -211,7 +212,7 @@ class DeviceExternalService implements ExternalService {
 
   @override
   Future<void> share(String text) async {
-    await SharePlus.instance.share(ShareParams(text: text));
+    await SharePlus.instance.share(ShareParams(text: forSystemFont(text)));
   }
 
   @override

@@ -134,7 +134,6 @@
   "bankRule": "كل سؤال بيتنشر بعد موافقة السائل والشيخ، ومن غير أي تفاصيل تكشف صاحبه.",
   "barakahNote": "لما الأذان يقرب، الجلسة بتقف عشان تلحق الصلاة.",
   "barakahTitle": "يومي بالبركة",
-  "basmala": "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
   "beadAmber": "كهرمان",
   "beadBlack": "أسود",
   "beadJade": "يشم",
@@ -1460,7 +1459,7 @@
     }
   },
   "rafiqNoFatwa": "ده سؤال محتاج متخصص، ومقدرش أفتي فيه. لقيتلك الجهات دي:",
-  "rafiqNotFound": "مش لاقي إجابة موثقة دلوقتي. جرب: افتح سورة يس، أو أذكار الصباح، أو عملت إيه الأسبوع ده.",
+  "rafiqNotFound": "ملقتش حاجة موثقة عن ده في المصادر اللي معايا. جرّب تكتب الموضوع بكلمة واحدة، زي: الصبر أو الرزق أو بر الوالدين.",
   "rafiqNowDue": "{prayer} لسه ما اتسجلش. تحب نبدأ بإيه؟",
   "@rafiqNowDue": {
     "placeholders": {
@@ -2771,5 +2770,116 @@
   "veilHint": "الآيات مستخبية. سمّع من حفظك، ودوس على أي آية عشان تكشفها.",
   "permLocationDenied": "المتصفح مش سامح بالموقع. اختار مدينتك، أو فعّله من إعدادات المتصفح.",
   "permNotificationsDenied": "الإشعارات مقفولة. تقدر تفعّلها من إعدادات الموبايل.",
-  "permNotificationsWeb": "الأذان والتذكيرات بتوصل كإشعارات في تطبيق الموبايل. على الموقع المواعيد بتبان جوه الصفحة."
+  "permNotificationsWeb": "الأذان والتذكيرات بتوصل كإشعارات في تطبيق الموبايل. على الموقع المواعيد بتبان جوه الصفحة.",
+  "rafiqAboutSubject": "دي آيات عن {subject}:",
+  "@rafiqAboutSubject": {
+    "placeholders": {
+      "subject": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqVersesWith": "دي آيات فيها «{words}»:",
+  "@rafiqVersesWith": {
+    "placeholders": {
+      "words": {
+        "type": "Object"
+      }
+    }
+  },
+  "rafiqHadithFound": "ده حديث صحيح في الموضوع:",
+  "rafiqExplainVerse": "تفسير الآية",
+  "kidJourneyTitle": "رحلتي مع القرآن",
+  "kidJourneySub": "اختار سورة ونحفظها آية آية. كل آية تقولها ٣ مرات تاخد نجمة.",
+  "kidSurahDone": "حفظتها كلها، برافو!",
+  "kidAyahsOf": "قلت {said} من {total} آيات",
+  "@kidAyahsOf": {
+    "placeholders": {
+      "said": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidAllSurahs": "السور",
+  "kidAyahNumber": "الآية {n} من {total}",
+  "@kidAyahNumber": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidSaidBefore": "قلت الآية دي قبل كده. تقدر تراجعها تاني.",
+  "kidPrevAyah": "اللي قبلها",
+  "kidNextAyah": "الآية الجاية",
+  "kidWellDone": "برافو عليك!",
+  "kidGoodMorning": "صباح الخير يا {name}",
+  "@kidGoodMorning": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidGoodEvening": "مساء الخير يا {name}",
+  "@kidGoodEvening": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidAyahsSaid": "قلت {n} آية لحد دلوقتي",
+  "@kidAyahsSaid": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidContinueAt": "نكمّل من {surah}، الآية {ayah}",
+  "@kidContinueAt": {
+    "placeholders": {
+      "surah": {
+        "type": "Object"
+      },
+      "ayah": {
+        "type": "Object"
+      }
+    }
+  },
+  "kidBadges": "أوسمتي",
+  "kidThisWeek": "أيامي الحلوة الأسبوع ده",
+  "parentKidSummary": "{stars} نجمة · {ayahs} آية · {surahs} سورة كاملة",
+  "@parentKidSummary": {
+    "placeholders": {
+      "stars": {
+        "type": "Object"
+      },
+      "ayahs": {
+        "type": "Object"
+      },
+      "surahs": {
+        "type": "Object"
+      }
+    }
+  },
+  "parentMinutesToday": "وقت النهارده",
+  "parentMinutesOf": "{used} من {limit} دقيقة",
+  "@parentMinutesOf": {
+    "placeholders": {
+      "used": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  }
 }

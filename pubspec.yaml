@@ -52,6 +52,7 @@ flutter:
     - assets/characters/
     - assets/content/
     - assets/content/tafsir/
+    - assets/sky/
   fonts:
     - family: IBMPlexSansArabic
       fonts:

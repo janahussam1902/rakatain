@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/data/app_store.dart';
+import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/recitation.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/ui.dart';
@@ -269,6 +270,7 @@ class _SurahTestScreenState extends ConsumerState<SurahTestScreen> {
       for (var i = 0; i < options.length; i++)
         OptionTile(
           options[i],
+          quran: true,
           selected: _picked != null && options[i] == answer,
           onTap: () async {
             setState(() => _picked = i);
@@ -282,7 +284,7 @@ class _SurahTestScreenState extends ConsumerState<SurahTestScreen> {
       if (!_hint)
         AppButton(context.l.hint, tone: ButtonTone.text, onTap: () => setState(() => _hint = true))
       else
-        Muted(context.l.hintFirstLetter(answer.substring(0, 1)), center: true),
+        Muted(context.l.hintFirstLetter(normalizeArabic(answer).characters.first), center: true),
     ];
   }
 
@@ -297,6 +299,7 @@ class _SurahTestScreenState extends ConsumerState<SurahTestScreen> {
       for (final a in shuffled)
         OptionTile(
           quran.slice(widget.surah, a, 0, quran.ayah(widget.surah, a).split(' ').length.clamp(0, 5)),
+          quran: true,
           selected: _orderPicked.contains(a),
           trailing: _orderPicked.contains(a) ? Text('${_orderPicked.indexOf(a) + 1}') : null,
           onTap:

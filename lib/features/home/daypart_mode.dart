@@ -7,25 +7,15 @@ import 'package:rakatain/features/quran/quran_common.dart';
 /// What the home screen offers for each part of the day. Night has its own
 /// sleep mode; the rest open [DaypartModeScreen].
 class DaypartMode {
-  const DaypartMode(this.part, this.icon, this.colors, this.light);
+  const DaypartMode(this.part);
 
   final String part;
-  final IconData icon;
-  final List<Color> colors;
-
-  /// True when the hero is pale enough to need dark text.
-  final bool light;
 
   static DaypartMode? of(Daypart part) => switch (part) {
-    Daypart.dawn => const DaypartMode('dawn', Ic.sunrise, [Color(0xFF2F4F4A), Color(0xFFC29B70)], false),
-    Daypart.morning => const DaypartMode('morning', Ic.sun, [Color(0xFFF1E2C3), Color(0xFFFAF6EE)], true),
-    Daypart.noon => const DaypartMode('noon', Ic.coffee, [Color(0xFFDCE8DF), Color(0xFFFAF6EE)], true),
-    Daypart.afternoon || Daypart.evening => const DaypartMode(
-      'evening',
-      Ic.sunset,
-      [Color(0xFF5E4630), Color(0xFFB58A5C)],
-      false,
-    ),
+    Daypart.dawn => const DaypartMode('dawn'),
+    Daypart.morning => const DaypartMode('morning'),
+    Daypart.noon => const DaypartMode('noon'),
+    Daypart.afternoon || Daypart.evening => const DaypartMode('evening'),
     Daypart.night => null,
   };
 
@@ -35,6 +25,13 @@ class DaypartMode {
     'noon' => of(Daypart.noon),
     'evening' => of(Daypart.evening),
     _ => null,
+  };
+
+  String get image => switch (part) {
+    'dawn' => Sky.dawn,
+    'morning' => Sky.morning,
+    'noon' => Sky.noon,
+    _ => Sky.evening,
   };
 
   String title(BuildContext context) => switch (part) {
@@ -105,12 +102,11 @@ class DaypartModeScreen extends ConsumerWidget {
         ],
       ),
     };
-    final ink = mode.light ? AppColors.ink : Colors.white;
     return AppScreen(
       title: mode.title(context),
       gap: 9,
       children: [
-        _Hero(mode: mode, ink: ink, body: body),
+        _Hero(mode: mode, body: body),
         HadithCard(hadith, size: 11.5),
         for (final (icon, label, onTap) in actions)
           AppCard(
@@ -129,75 +125,28 @@ class DaypartModeScreen extends ConsumerWidget {
   }
 }
 
-class _Hero extends StatefulWidget {
-  const _Hero({required this.mode, required this.ink, required this.body});
+class _Hero extends StatelessWidget {
+  const _Hero({required this.mode, required this.body});
 
   final DaypartMode mode;
-  final Color ink;
   final String body;
 
   @override
-  State<_Hero> createState() => _HeroState();
-}
-
-class _HeroState extends State<_Hero> with SingleTickerProviderStateMixin {
-  late final AnimationController _float = AnimationController(vsync: this, duration: const Duration(seconds: 4));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _float.stop();
-    } else if (!_float.isAnimating) {
-      _float.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _float.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final mode = widget.mode;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      padding: EdgeInsets.fromLTRB(12.u, 16.u, 12.u, 14.u),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18.u),
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: mode.colors),
-        boxShadow: [BoxShadow(color: AppColors.ink.withValues(alpha: 0.08), blurRadius: 16.u, offset: Offset(0, 6.u))],
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(child: StarLattice(color: widget.ink.withValues(alpha: 0.07))),
-          Column(
-        children: [
-          AnimatedBuilder(
-            animation: _float,
-            builder:
-                (context, child) => Transform.translate(
-                  offset: Offset(0, -4.u * Curves.easeInOut.transform(_float.value)),
-                  child: child,
-                ),
-            child: FeatureArt(mode.icon, size: 34),
-          ),
-          SizedBox(height: 8.u),
-          Text(
-            mode.sub(context),
-            style: TextStyle(fontSize: 15.u, fontWeight: FontWeight.w700, color: widget.ink),
-          ),
-          SizedBox(height: 4.u),
-          Text(
-            widget.body,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 10.u, height: 1.6, color: widget.ink.withValues(alpha: 0.85)),
-          ),
-        ],
-      ),
-        ],
+    return SkyBackdrop(
+      image: mode.image,
+      radius: 18,
+      drift: true,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(14.u, 70.u, 14.u, 14.u),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(mode.sub(context), style: onSky(16, weight: FontWeight.w700)),
+            SizedBox(height: 4.u),
+            Text(body, style: onSky(10.2, alpha: 0.92)),
+          ],
+        ),
       ),
     );
   }

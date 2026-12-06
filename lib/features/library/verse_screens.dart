@@ -158,7 +158,7 @@ class _VerseShareScreenState extends ConsumerState<VerseShareScreen> {
   String _withRef(String text, VerseRef v) => '$text\n﴿${context.ayahLabel(v.surah, v.ayah, v.to)}﴾';
 
   Future<void> _copyBio(String text, VerseRef v) async {
-    await Clipboard.setData(ClipboardData(text: _withRef(text, v)));
+    await Clipboard.setData(ClipboardData(text: forSystemFont(_withRef(text, v))));
     await ref.read(storeProvider).logEvent('verse_bio', ref: v.id);
     if (mounted) showNote(context, context.l.copiedForBio);
   }

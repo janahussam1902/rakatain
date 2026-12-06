@@ -81,9 +81,12 @@ class AppButton extends StatelessWidget {
 enum KidTone { sun, sky, leaf, coral, pink }
 
 class KidButton extends StatelessWidget {
-  const KidButton(this.label, {this.onTap, this.icon, this.tone = KidTone.sun, super.key});
+  const KidButton(this.label, {this.onTap, this.icon, this.tone = KidTone.sun, this.quran = false, super.key});
 
   final String label;
+
+  /// The label is mushaf text and must be set in the Quran face.
+  final bool quran;
   final VoidCallback? onTap;
   final IconData? icon;
   final KidTone tone;
@@ -114,12 +117,16 @@ class KidButton extends StatelessWidget {
               child: Text(
                 label,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: AppFonts.kid,
-                  color: AppColors.kidPlum,
-                  fontSize: 13.u,
-                  fontWeight: FontWeight.w800,
-                ),
+                textDirection: quran ? TextDirection.rtl : null,
+                style:
+                    quran
+                        ? TextStyle(fontFamily: AppFonts.quran, color: AppColors.kidPlum, fontSize: 15.u, height: 1.8)
+                        : TextStyle(
+                          fontFamily: AppFonts.kid,
+                          color: AppColors.kidPlum,
+                          fontSize: 13.u,
+                          fontWeight: FontWeight.w800,
+                        ),
               ),
             ),
           ],

@@ -82,6 +82,8 @@ class RafiqMatcher {
       return RafiqIntent(RafiqIntentType.adhkar, adhkarKey: key);
     }
     if (_any(text, 'dua')) return const RafiqIntent(RafiqIntentType.dua);
+    // "A verse about patience" asks for a subject, even if a surah shares the word.
+    if (_lexicon['about'] != null && tokens.contains(_word('about'))) return const RafiqIntent(RafiqIntentType.unknown);
     final page = RegExp('${_word('page')} (\\d+)').firstMatch(text);
     if (page != null) return RafiqIntent(RafiqIntentType.openPage, page: int.parse(page.group(1)!));
     final surah = _findSurah(text);

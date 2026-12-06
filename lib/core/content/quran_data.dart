@@ -31,6 +31,10 @@ class QuranSearchHit {
 /// swap the mark falls back to another font and shows as an empty box.
 String forQuranFont(String text) => text.replaceAll('\u065E', '\u08F1');
 
+/// Back to the published encoding for text that leaves the app (clipboard,
+/// shares, notifications, widgets), where the system font draws the marks.
+String forSystemFont(String text) => text.replaceAll('\u08F1', '\u065E');
+
 /// The mushaf, indexed by surah, page and juz. All verse text shown anywhere in
 /// the app is read from here.
 class QuranData {

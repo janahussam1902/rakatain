@@ -114,11 +114,15 @@ class OptionTile extends StatelessWidget {
     this.sub,
     this.trailing,
     this.multi = false,
+    this.quran = false,
     super.key,
   });
 
   final String label;
   final String? sub;
+
+  /// The label is mushaf text and must be set in the Quran face.
+  final bool quran;
   final bool selected;
   final bool multi;
   final VoidCallback? onTap;
@@ -147,12 +151,21 @@ class OptionTile extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: TextStyle(
-                      fontSize: 10.5.u,
-                      height: 1.35,
-                      color: selected ? AppColors.pine : null,
-                      fontWeight: selected ? FontWeight.w600 : null,
-                    ),
+                    textDirection: quran ? TextDirection.rtl : null,
+                    style:
+                        quran
+                            ? TextStyle(
+                              fontFamily: AppFonts.quran,
+                              fontSize: 13.u,
+                              height: 1.9,
+                              color: selected ? AppColors.pine : null,
+                            )
+                            : TextStyle(
+                              fontSize: 10.5.u,
+                              height: 1.35,
+                              color: selected ? AppColors.pine : null,
+                              fontWeight: selected ? FontWeight.w600 : null,
+                            ),
                   ),
                   if (sub != null) Muted(sub!),
                 ],

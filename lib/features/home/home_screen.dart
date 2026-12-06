@@ -210,14 +210,14 @@ class HomeScreen extends ConsumerWidget {
             Expanded(
               child: switch (DaypartMode.of(daypartOf(now))) {
                 // The tile follows the clock: sleep at night, a lighter mode by day.
-                final mode? => _Shortcut(
-                  icon: mode.icon,
+                final mode? => _SkyTile(
+                  image: mode.image,
                   title: mode.title(context),
                   sub: mode.sub(context),
                   onTap: () => context.push('/mode/${mode.part}'),
                 ),
-                null => _Shortcut(
-                  icon: Ic.moon,
+                null => _SkyTile(
+                  image: Sky.night,
                   title: context.l.sleepTitle,
                   sub: context.l.homeBeforeSleep,
                   onTap: () => context.push('/sleep'),
@@ -344,6 +344,43 @@ class _Banner extends StatelessWidget {
             ),
             Icon(Ic.chevronLeft, size: 12.u, color: AppColors.pine),
           ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The time-of-day tile: the sky outside, with what this hour is for.
+class _SkyTile extends StatelessWidget {
+  const _SkyTile({required this.image, required this.title, required this.sub, required this.onTap});
+
+  final String image;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    semanticLabel: title,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: 52.u),
+      child: SkyBackdrop(
+        image: image,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(9.u, 14.u, 9.u, 7.u),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(title, style: onSky(10.5, weight: FontWeight.w700)),
+              ),
+              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: onSky(8.8, alpha: 0.9)),
+            ],
+          ),
         ),
       ),
     ),

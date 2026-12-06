@@ -3,6 +3,7 @@ import 'dart:js_interop';
 import 'dart:typed_data';
 
 import 'package:geolocator/geolocator.dart';
+import 'package:rakatain/core/content/quran_data.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:record/record.dart';
@@ -104,7 +105,7 @@ class WebExternalService implements ExternalService {
 
   @override
   Future<void> share(String text) async {
-    await SharePlus.instance.share(ShareParams(text: text));
+    await SharePlus.instance.share(ShareParams(text: forSystemFont(text)));
   }
 
   @override

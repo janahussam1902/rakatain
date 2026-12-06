@@ -297,7 +297,7 @@ class _SurahBanner extends ConsumerWidget {
           decoration: BoxDecoration(color: AppColors.sage, borderRadius: BorderRadius.circular(9.u)),
           child: Heading(context.l.surahNamed(info.name), size: 12, center: true),
         ),
-        if (surah != 1 && surah != 9) QuranText(context.l.basmala, size: 13),
+        if (surah != 1 && surah != 9) QuranText(ref.watch(contentProvider).quran.ayah(1, 1), size: 13),
       ],
     );
   }
