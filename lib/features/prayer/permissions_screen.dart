@@ -50,7 +50,9 @@ Future<bool> pickCity(BuildContext context, WidgetRef ref) async {
         for (final c in list)
           Padding(
             padding: EdgeInsets.only(bottom: 4.u),
-            child: OptionTile(c.name, trailing: const SizedBox.shrink(), onTap: () => Navigator.pop(context, c)),
+            child: Reveal(
+              child: OptionTile(c.name, trailing: const SizedBox.shrink(), onTap: () => Navigator.pop(context, c)),
+            ),
           ),
       ],
     ),

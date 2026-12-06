@@ -92,11 +92,13 @@ class HifzSummaryScreen extends ConsumerWidget {
           for (var n = 114; n >= 1; n--)
             Padding(
               padding: EdgeInsets.only(bottom: 4.u),
-              child: OptionTile(
-                quran.surah(n).name,
-                sub: context.l.ayahCount(quran.surah(n).count),
-                trailing: const SizedBox.shrink(),
-                onTap: () => Navigator.pop(context, n),
+              child: Reveal(
+                child: OptionTile(
+                  quran.surah(n).name,
+                  sub: context.l.ayahCount(quran.surah(n).count),
+                  trailing: const SizedBox.shrink(),
+                  onTap: () => Navigator.pop(context, n),
+                ),
               ),
             ),
         ],

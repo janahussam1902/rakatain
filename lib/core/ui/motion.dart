@@ -23,76 +23,85 @@ class Reveal extends StatefulWidget {
 class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _fade;
-  late final double _delayed;
+
+  /// How far the item sits inside the visible area, 0 at either edge and 1
+  /// once it is fully in. Updated as the page scrolls, in both directions.
+  final _inView = ValueNotifier<double>(1);
+
+  /// Which edge the item is entering from: 1 below, -1 above.
+  double _side = 1;
   ScrollPosition? _position;
+  bool _reduced = false;
 
   @override
   void initState() {
     super.initState();
     final delay = widget.index.clamp(0, 8) * 36;
     final total = Motion.medium.inMilliseconds + delay;
-    _delayed = delay / total;
     _controller = AnimationController(vsync: this, duration: Duration(milliseconds: total));
-    _fade = CurvedAnimation(parent: _controller, curve: Interval(_delayed, 1, curve: Motion.enter));
+    _fade = CurvedAnimation(parent: _controller, curve: Interval(delay / total, 1, curve: Motion.enter));
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _reduced = MediaQuery.disableAnimationsOf(context);
     if (_controller.isAnimating || _controller.isCompleted) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (_reduced) {
       _controller.value = 1;
-    } else {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _start(initial: true));
+      return;
     }
-  }
-
-  /// Items already on screen arrive in a short cascade; the rest wait below
-  /// the fold and rise into place as the reader scrolls to them.
-  void _start({bool initial = false}) {
-    if (!mounted || _controller.isAnimating || _controller.isCompleted) return;
-    if (_onScreen()) {
-      _detach();
-      _controller.forward(from: initial ? 0 : _delayed);
-    } else if (_position == null) {
+    _controller.forward();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _position = Scrollable.maybeOf(context)?.position;
-      _position?.addListener(_start);
-    }
+      _position?.addListener(_measure);
+      _measure();
+    });
   }
 
-  bool _onScreen() {
+  /// Items ease in as they cross either edge of the viewport, so content
+  /// rises into place scrolling down and settles back in scrolling up,
+  /// everywhere a page scrolls. Anything fully on screen stays untouched.
+  void _measure() {
+    if (!mounted || _reduced) return;
     final box = context.findRenderObject();
-    final scrollable = Scrollable.maybeOf(context);
-    final viewport = scrollable?.context.findRenderObject();
-    if (box is! RenderBox || viewport is! RenderBox || !box.attached || !viewport.attached) return true;
+    final viewport = Scrollable.maybeOf(context)?.context.findRenderObject();
+    if (box is! RenderBox || viewport is! RenderBox || !box.attached || !viewport.attached) return;
     final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
-    return top < viewport.size.height - 6;
-  }
-
-  void _detach() {
-    _position?.removeListener(_start);
-    _position = null;
+    final bottom = top + box.size.height;
+    final height = viewport.size.height;
+    final visible = (bottom.clamp(0.0, height) - top.clamp(0.0, height)) / box.size.height.clamp(1.0, height);
+    _side = top < 0 ? -1 : 1;
+    _inView.value = visible.clamp(0.0, 1.0);
   }
 
   @override
   void dispose() {
-    _detach();
+    _position?.removeListener(_measure);
+    _inView.dispose();
     _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _fade,
-      child: AnimatedBuilder(
-        animation: _fade,
-        child: widget.child,
-        builder: (context, child) => Transform.translate(
-          offset: Offset(0, (1 - _fade.value) * 14),
-          child: Transform.scale(scale: 0.985 + 0.015 * _fade.value, child: child),
-        ),
-      ),
+    return AnimatedBuilder(
+      animation: Listenable.merge([_fade, _inView]),
+      child: widget.child,
+      builder: (context, child) {
+        final enter = _fade.value;
+        final view = Curves.easeOut.transform(_inView.value);
+        final shown = enter * (0.25 + 0.75 * view);
+        final shift = (1 - enter) * 14 + (1 - view) * 22 * _side;
+        return Opacity(
+          opacity: shown.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, shift),
+            child: Transform.scale(scale: 0.96 + 0.04 * (enter * view), child: child),
+          ),
+        );
+      },
     );
   }
 }

@@ -569,7 +569,10 @@ class _KidList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
     padding: EdgeInsets.all(11.u),
-    children: [for (final c in children) Padding(padding: EdgeInsets.only(bottom: 7.u), child: c)],
+    children: [
+      for (final (i, c) in children.indexed)
+        Padding(padding: EdgeInsets.only(bottom: 7.u), child: Reveal(index: i, child: c)),
+    ],
   );
 }
 
