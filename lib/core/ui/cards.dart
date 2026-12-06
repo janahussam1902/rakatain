@@ -82,7 +82,13 @@ class AppCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: night ? AppColors.nightSurface : AppColors.card,
         borderRadius: BorderRadius.circular(12.u),
-        border: Border.all(color: night ? AppColors.nightLine : AppColors.line),
+        // A hairline of warm gold and a soft lift, so cards sit on the page
+        // like gilded paper rather than flat boxes.
+        border: Border.all(color: night ? AppColors.nightLine : AppColors.goldLight.withValues(alpha: 0.55)),
+        boxShadow:
+            night
+                ? null
+                : [BoxShadow(color: AppColors.ink.withValues(alpha: 0.045), blurRadius: 10.u, offset: Offset(0, 3.u))],
       ),
       child: child,
     );

@@ -334,7 +334,7 @@ class _Banner extends StatelessWidget {
         onTap: onTap,
         child: Row(
           children: [
-            FeatureArt(icon, size: 12, color: AppColors.pine),
+            FeatureArt(icon, size: 12),
             SizedBox(width: 8.u),
             Expanded(
               child: Column(
