@@ -18,7 +18,6 @@
   <link rel="manifest" href="manifest.json">
 
   <title>ركعتين</title>
-  <link rel="preload" href="daily.json" as="fetch" crossorigin="anonymous">
   <link rel="preload" href="main.dart.js" as="script">
   <link rel="preload" href="assets/assets/content/quran.json" as="fetch" crossorigin="anonymous">
   <style>
@@ -55,59 +54,21 @@
 <body>
   <div id="splash" role="status" aria-label="جاري التحميل">
     <img src="icons/Icon-192.png" alt="">
-    <p id="verse"></p>
-    <small id="ref"></small>
+    <p id="verse" class="quran shown">أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ</p>
+    <small id="ref">الرعد ٢٨</small>
     <div class="bar"><i></i></div>
   </div>
   <script>
     (function () {
-      // One line per visit, kept for the whole wait. A saved counter walks the
-      // list in order, so hundreds of visits pass before any line comes back.
-      var verse = document.getElementById('verse');
-      var ref = document.getElementById('ref');
+      // One fixed line, gone the moment the app draws its first frame.
       var splash = document.getElementById('splash');
-      var key = 'rakatain.dailyLine';
-      var start = Date.now();
-      var shownAt = 0;
-      var readFor = 0;
-      var ready = false;
-      var closed = false;
-
       function close() {
-        if (closed || !splash) return;
-        closed = true;
+        if (!splash || splash.classList.contains('done')) return;
         splash.classList.add('done');
         setTimeout(function () { splash.remove(); }, 650);
       }
-
-      // The app may be ready in a blink; the line still gets enough time to be
-      // read: longer lines stay longer. A tap skips the wait.
-      function maybeClose() {
-        if (!ready) return;
-        if (!shownAt) {
-          if (Date.now() - start < 900) return void setTimeout(maybeClose, 120);
-          return close();
-        }
-        var left = shownAt + readFor - Date.now();
-        if (left > 0) return void setTimeout(close, left);
-        close();
-      }
-
-      fetch('daily.json').then(function (r) { return r.json(); }).then(function (lines) {
-        var i = 0;
-        try { i = parseInt(localStorage.getItem(key) || '', 10); } catch (e) {}
-        if (isNaN(i)) i = Math.floor(Math.random() * lines.length);
-        var line = lines[i % lines.length];
-        try { localStorage.setItem(key, String((i + 1) % lines.length)); } catch (e) {}
-        verse.textContent = line.t;
-        verse.className = line.k === 'q' ? 'quran' : '';
-        ref.textContent = line.r;
-        readFor = Math.min(3800, 1600 + line.t.length * 30);
-        requestAnimationFrame(function () { verse.classList.add('shown'); shownAt = Date.now(); });
-      }).catch(function () {});
-
       if (splash) splash.addEventListener('click', close);
-      window.addEventListener('flutter-first-frame', function () { ready = true; maybeClose(); });
+      window.addEventListener('flutter-first-frame', close);
     })();
   </script>
   <script src="flutter_bootstrap.js" async></script>
