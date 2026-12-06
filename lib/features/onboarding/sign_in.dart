@@ -163,7 +163,7 @@ class _EmailCodeFormState extends ConsumerState<EmailCodeForm> {
                     sentTo,
                     textDirection: TextDirection.ltr,
                     textAlign: TextAlign.right,
-                    style: TextStyle(fontSize: 12.u, fontWeight: FontWeight.w600, color: context.tone.pine),
+                    style: TextStyle(fontSize: 12.u, fontWeight: FontWeight.w600, color: context.tone.pineText),
                   ),
                   Muted(context.l.codeSpamHint, size: 10),
                   SizedBox(height: 6.u),

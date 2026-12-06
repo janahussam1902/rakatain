@@ -26,7 +26,7 @@
     #splash {
       position: fixed; inset: 0; z-index: 10;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
-      transition: opacity .35s ease;
+      transition: opacity .6s ease;
     }
     #splash.done { opacity: 0; pointer-events: none; }
     @font-face {
@@ -64,7 +64,34 @@
       // list in order, so hundreds of visits pass before any line comes back.
       var verse = document.getElementById('verse');
       var ref = document.getElementById('ref');
+      var splash = document.getElementById('splash');
       var key = 'rakatain.dailyLine';
+      var start = Date.now();
+      var shownAt = 0;
+      var readFor = 0;
+      var ready = false;
+      var closed = false;
+
+      function close() {
+        if (closed || !splash) return;
+        closed = true;
+        splash.classList.add('done');
+        setTimeout(function () { splash.remove(); }, 650);
+      }
+
+      // The app may be ready in a blink; the line still gets enough time to be
+      // read: longer lines stay longer. A tap skips the wait.
+      function maybeClose() {
+        if (!ready) return;
+        if (!shownAt) {
+          if (Date.now() - start < 900) return void setTimeout(maybeClose, 120);
+          return close();
+        }
+        var left = shownAt + readFor - Date.now();
+        if (left > 0) return void setTimeout(close, left);
+        close();
+      }
+
       fetch('daily.json').then(function (r) { return r.json(); }).then(function (lines) {
         var i = 0;
         try { i = parseInt(localStorage.getItem(key) || '', 10); } catch (e) {}
@@ -74,15 +101,13 @@
         verse.textContent = line.t;
         verse.className = line.k === 'q' ? 'quran' : '';
         ref.textContent = line.r;
-        requestAnimationFrame(function () { verse.classList.add('shown'); });
+        readFor = Math.min(5200, 2200 + line.t.length * 40);
+        requestAnimationFrame(function () { verse.classList.add('shown'); shownAt = Date.now(); });
       }).catch(function () {});
+
+      if (splash) splash.addEventListener('click', close);
+      window.addEventListener('flutter-first-frame', function () { ready = true; maybeClose(); });
     })();
-    window.addEventListener('flutter-first-frame', function () {
-      var splash = document.getElementById('splash');
-      if (!splash) return;
-      splash.classList.add('done');
-      setTimeout(function () { splash.remove(); }, 400);
-    });
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

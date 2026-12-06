@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 abstract final class Motion {
   static const fast = Duration(milliseconds: 160);
@@ -71,6 +72,11 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
     final bottom = top + box.size.height;
     final height = viewport.size.height;
+    // A box with no height yet (still loading) counts as shown.
+    if (box.size.height < 2) {
+      _inView.value = 1;
+      return;
+    }
     final visible = (bottom.clamp(0.0, height) - top.clamp(0.0, height)) / box.size.height.clamp(1.0, height);
     _side = top < 0 ? -1 : 1;
     _inView.value = visible.clamp(0.0, 1.0);
@@ -84,11 +90,24 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  bool _measureQueued = false;
+
+  /// Content that loads later changes size without any scrolling, so every
+  /// layout of the child queues a fresh measurement.
+  void _afterLayout() {
+    if (_measureQueued || !mounted) return;
+    _measureQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measureQueued = false;
+      _measure();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: Listenable.merge([_fade, _inView]),
-      child: widget.child,
+      child: _LayoutWatch(onLayout: _afterLayout, child: widget.child),
       builder: (context, child) {
         final enter = _fade.value;
         final view = Curves.easeOut.transform(_inView.value);
@@ -225,5 +244,42 @@ class AnimatedValue extends StatelessWidget {
       curve: Motion.enter,
       builder: (context, v, _) => builder(context, v),
     );
+  }
+}
+
+/// Reports each time its child is laid out or painted somewhere new.
+class _LayoutWatch extends SingleChildRenderObjectWidget {
+  const _LayoutWatch({required this.onLayout, super.child});
+
+  final VoidCallback onLayout;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderLayoutWatch(onLayout);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderLayoutWatch renderObject) => renderObject.onLayout = onLayout;
+}
+
+class _RenderLayoutWatch extends RenderProxyBox {
+  _RenderLayoutWatch(this.onLayout);
+
+  VoidCallback onLayout;
+  Offset? _lastOffset;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    onLayout();
+  }
+
+  /// Content above may grow and push this one down without relaying it out;
+  /// a new paint position catches that.
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (offset != _lastOffset) {
+      _lastOffset = offset;
+      onLayout();
+    }
+    super.paint(context, offset);
   }
 }

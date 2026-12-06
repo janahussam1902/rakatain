@@ -7,6 +7,22 @@ abstract final class Sky {
   static const noon = 'assets/sky/noon.jpg';
   static const evening = 'assets/sky/evening.jpg';
   static const night = 'assets/sky/night.jpg';
+
+  static const all = [dawn, morning, noon, evening, night];
+
+  /// The average colour of each picture, painted underneath while it decodes
+  /// so a tile never flashes empty.
+  static const _base = {
+    dawn: Color(0xFF8A7A78),
+    morning: Color(0xFFB4CCDC),
+    noon: Color(0xFF9CC2E0),
+    evening: Color(0xFF8E5E66),
+    night: Color(0xFF16233A),
+  };
+
+  /// Decodes every sky ahead of time, once, as the app starts.
+  static Future<void> warmUp(BuildContext context) =>
+      Future.wait([for (final path in all) precacheImage(AssetImage(path), context)]);
 }
 
 /// A sky photograph with a soft shade along the bottom so white text on it
@@ -56,7 +72,18 @@ class _SkyBackdropState extends State<SkyBackdrop> with SingleTickerProviderStat
                 alignment: Alignment(-0.3 + 0.6 * _drift.value, 0),
                 child: child,
               ),
-              child: Image.asset(widget.image, fit: BoxFit.cover, excludeFromSemantics: true),
+              child: ColoredBox(
+                color: Sky._base[widget.image] ?? const Color(0xFF3A4A48),
+                child: Image.asset(
+                  widget.image,
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                  gaplessPlayback: true,
+                  frameBuilder: (context, child, frame, sync) => sync
+                      ? child
+                      : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: Motion.medium, child: child),
+                ),
+              ),
             ),
           ),
           const Positioned.fill(

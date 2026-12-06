@@ -40,7 +40,7 @@ class RakatainApp extends ConsumerWidget {
         final system = media.textScaler.scale(1).clamp(1.0, 1.3);
         final app = MediaQuery(
           data: media.copyWith(size: size, textScaler: TextScaler.linear(system * prefs.fontScale)),
-          child: child!,
+          child: _WarmUp(child: child!),
         );
         if (!wide) return app;
         return ColoredBox(
@@ -86,4 +86,32 @@ class _TouchLikeScroll extends MaterialScrollBehavior {
 
   @override
   Set<PointerDeviceKind> get dragDevices => {...super.dragDevices, PointerDeviceKind.mouse, PointerDeviceKind.trackpad};
+}
+
+/// Decodes the bundled pictures once, right after the first frame, so screens
+/// that show them never wait on a blank tile.
+class _WarmUp extends StatefulWidget {
+  const _WarmUp({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_WarmUp> createState() => _WarmUpState();
+}
+
+class _WarmUpState extends State<_WarmUp> {
+  static bool _done = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_done) return;
+    _done = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Sky.warmUp(context).ignore();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

@@ -65,7 +65,7 @@ class WidgetsScreen extends ConsumerWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [context.tone.pine, AppColors.night],
+              colors: [AppColors.pine, AppColors.night],
             ),
           ),
           child: Column(

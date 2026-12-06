@@ -327,7 +327,7 @@ class WhoScreen extends ConsumerWidget {
             child: Row(
               children: [
                 p.isChild
-                    ? KidAvatar(p.avatar, size: 34)
+                    ? KidAvatar(p.avatar ?? defaultAvatar(p.gender ?? ''), size: 34)
                     : Avatar((p.name ?? '').isEmpty ? '·' : p.name!.characters.first, size: 30),
                 SizedBox(width: 8.u),
                 Expanded(
@@ -621,7 +621,7 @@ class _MissionTab extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                KidAvatar(profile.avatar, size: 48),
+                KidAvatar(profile.avatar ?? defaultAvatar(profile.gender ?? ''), size: 48),
                 SizedBox(width: 7.u),
                 Expanded(
                   child: Text(
@@ -1459,7 +1459,7 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
         AppCard(
           child: Row(
             children: [
-              KidAvatar(child.avatar, size: 46),
+              KidAvatar(child.avatar ?? defaultAvatar(child.gender ?? ''), size: 46),
               SizedBox(width: 8.u),
               Expanded(
                 child: Column(

@@ -252,18 +252,18 @@ class StoryCard extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [context.tone.pine, AppColors.night],
+          colors: [AppColors.pine, AppColors.night],
         ),
       ),
       child: Column(
         children: [
-          Icon(Ic.moonStar, size: 16.u, color: context.tone.amberLight),
+          Icon(Ic.moonStar, size: 16.u, color: AppColors.amberLight),
           const Spacer(),
           QuranText(text, size: 17, color: AppColors.nightInk),
           SizedBox(height: 8.u),
           Text(
             '﴿$reference﴾',
-            style: TextStyle(fontSize: 10.u, color: context.tone.amberLight),
+            style: TextStyle(fontSize: 10.u, color: AppColors.goldLight),
           ),
           if (caption case final c? when c.trim().isNotEmpty) ...[
             SizedBox(height: 12.u),

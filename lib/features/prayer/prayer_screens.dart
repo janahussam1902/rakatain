@@ -1043,7 +1043,7 @@ class _Fact extends StatelessWidget {
         Text(
           value,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 9.8.u, fontWeight: FontWeight.w600, color: context.tone.pine),
+          style: TextStyle(fontSize: 9.8.u, fontWeight: FontWeight.w600, color: context.tone.pineText),
         ),
       ],
     ),

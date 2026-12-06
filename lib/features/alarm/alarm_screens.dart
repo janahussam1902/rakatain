@@ -291,7 +291,7 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> with SingleTi
                 color: AppColors.nightSurface,
                 border: Border.all(color: context.tone.amber, width: 2),
               ),
-              child: Icon(Ic.sunrise, size: 32.u, color: context.tone.amberLight),
+              child: Icon(Ic.sunrise, size: 32.u, color: AppColors.amberLight),
             ),
           ),
         ),

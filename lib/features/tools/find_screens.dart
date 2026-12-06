@@ -247,7 +247,7 @@ class _Diff extends StatelessWidget {
   Widget build(BuildContext context) {
     final words = text.split(' ');
     if (words.length != shared.length) return QuranText(text, size: 11.5);
-    final base = TextStyle(fontFamily: AppFonts.quran, fontSize: 11.5.u, height: 2.05, color: context.tone.pine);
+    final base = TextStyle(fontFamily: AppFonts.quran, fontSize: 11.5.u, height: 2.05, color: context.tone.pineText);
     return Text.rich(
       TextSpan(
         children: [

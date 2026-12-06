@@ -154,7 +154,7 @@ class HifzPlanScreen extends ConsumerWidget {
                   SizedBox(width: 6.u),
                   Text(
                     '${(ratio * 100).round()}%',
-                    style: TextStyle(fontSize: 11.u, fontWeight: FontWeight.w700, color: context.tone.pine),
+                    style: TextStyle(fontSize: 11.u, fontWeight: FontWeight.w700, color: context.tone.pineText),
                   ),
                 ],
               ),

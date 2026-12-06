@@ -15,6 +15,7 @@ class Tone {
     required this.line,
     required this.pine,
     required this.pineLight,
+    required this.pineText,
     required this.sage,
     required this.onSage,
     required this.amber,
@@ -36,6 +37,7 @@ class Tone {
     line: AppColors.line,
     pine: AppColors.pine,
     pineLight: AppColors.pineLight,
+    pineText: AppColors.pine,
     sage: AppColors.sage,
     onSage: AppColors.pine,
     amber: AppColors.amber,
@@ -57,6 +59,7 @@ class Tone {
     line: AppColors.nightLine,
     pine: Color(0xFF3A8F7B),
     pineLight: Color(0xFF5FB09A),
+    pineText: Color(0xFF8FCFBB),
     sage: Color(0xFF1D3531),
     onSage: Color(0xFF9AD8C5),
     amber: Color(0xFFD9B27A),
@@ -79,6 +82,9 @@ class Tone {
   /// Fills and links; bright enough in night mode to read as text too.
   final Color pine;
   final Color pineLight;
+
+  /// Green for body-size text: pine on paper, a lighter mint by lamp.
+  final Color pineText;
   final Color sage;
 
   /// Text and icons set on [sage], kept well above contrast in both themes.

@@ -254,7 +254,7 @@ class _RepentanceScreenState extends ConsumerState<RepentanceScreen> {
                   fontFamily: AppFonts.naskh,
                   fontSize: 12.u,
                   height: 1.8,
-                  color: context.tone.pine,
+                  color: context.tone.pineText,
                 ),
               ),
               RefLine(context.citation(hadith.sources)),

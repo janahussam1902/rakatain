@@ -754,7 +754,7 @@ class _AyahRepeatScreenState extends ConsumerState<AyahRepeatScreen> {
                           fontFamily: AppFonts.quran,
                           fontSize: 15.u,
                           height: 1.9,
-                          color: context.tone.pine,
+                          color: context.tone.pineText,
                         ),
                       ),
                     ),
