@@ -763,7 +763,7 @@ class CharitiesScreen extends ConsumerWidget {
                         decoration: BoxDecoration(color: context.tone.sage, shape: BoxShape.circle),
                         child: Text(
                           toArabicDigits(i + 1),
-                          style: TextStyle(fontSize: 9.u, fontWeight: FontWeight.w700, color: context.tone.pine),
+                          style: TextStyle(fontSize: 9.u, fontWeight: FontWeight.w700, color: context.tone.onSage),
                         ),
                       ),
                       SizedBox(width: 6.u),

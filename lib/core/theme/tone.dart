@@ -16,6 +16,7 @@ class Tone {
     required this.pine,
     required this.pineLight,
     required this.sage,
+    required this.onSage,
     required this.amber,
     required this.amberLight,
     required this.goldSoft,
@@ -36,6 +37,7 @@ class Tone {
     pine: AppColors.pine,
     pineLight: AppColors.pineLight,
     sage: AppColors.sage,
+    onSage: AppColors.pine,
     amber: AppColors.amber,
     amberLight: AppColors.amberLight,
     goldSoft: AppColors.goldSoft,
@@ -56,6 +58,7 @@ class Tone {
     pine: Color(0xFF3A8F7B),
     pineLight: Color(0xFF5FB09A),
     sage: Color(0xFF1D3531),
+    onSage: Color(0xFF9AD8C5),
     amber: Color(0xFFD9B27A),
     amberLight: Color(0xFF2C2619),
     goldSoft: Color(0xFF2A2518),
@@ -77,6 +80,9 @@ class Tone {
   final Color pine;
   final Color pineLight;
   final Color sage;
+
+  /// Text and icons set on [sage], kept well above contrast in both themes.
+  final Color onSage;
   final Color amber;
   final Color amberLight;
   final Color goldSoft;

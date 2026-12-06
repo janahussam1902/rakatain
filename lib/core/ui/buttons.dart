@@ -28,7 +28,7 @@ class AppButton extends StatelessWidget {
     final night = Theme.of(context).brightness == Brightness.dark;
     final (bg, fg, border) = switch (tone) {
       ButtonTone.primary => (context.tone.pine, Colors.white, null),
-      ButtonTone.soft => (context.tone.sage, context.tone.pine, null),
+      ButtonTone.soft => (context.tone.sage, context.tone.onSage, null),
       ButtonTone.outline => (
         Colors.transparent,
         night ? AppColors.nightInk : context.tone.pine,

@@ -166,12 +166,12 @@ class OptionTile extends StatelessWidget {
                               fontFamily: AppFonts.quran,
                               fontSize: 13.u,
                               height: 1.9,
-                              color: selected ? context.tone.pine : null,
+                              color: selected ? context.tone.onSage : null,
                             )
                             : TextStyle(
                               fontSize: 10.5.u,
                               height: 1.35,
-                              color: selected ? context.tone.pine : null,
+                              color: selected ? context.tone.onSage : null,
                               fontWeight: selected ? FontWeight.w600 : null,
                             ),
                   ),
@@ -184,7 +184,7 @@ class OptionTile extends StatelessWidget {
                 Icon(
                   selected ? Ic.circleCheck : (multi ? Ic.square : Ic.circle),
                   size: 13.u,
-                  color: selected ? context.tone.pine : context.tone.muted,
+                  color: selected ? context.tone.onSage : context.tone.muted,
                 ),
           ],
         ),
@@ -204,7 +204,7 @@ class Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? context.tone.pine : context.tone.sandText;
+    final fg = selected ? context.tone.onSage : context.tone.sandText;
     return Pressable(
       onTap: onTap,
       child: AnimatedContainer(

@@ -62,6 +62,9 @@ class RafiqMatcher {
       return const RafiqIntent(RafiqIntentType.weakHadith);
     final tokens = text.split(' ');
     if (_words('ruling').any(tokens.contains)) return const RafiqIntent(RafiqIntentType.needsHuman);
+    if (_lexicon['afterPrayer'] != null && _any(text, 'afterPrayer')) {
+      return const RafiqIntent(RafiqIntentType.adhkar, adhkarKey: 'prayer');
+    }
     if (_words('names').every(text.contains)) return const RafiqIntent(RafiqIntentType.namesHelp);
     if (text.contains(_word('qibla'))) return const RafiqIntent(RafiqIntentType.qibla);
     if (_any(text, 'test')) return const RafiqIntent(RafiqIntentType.testMe);

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/answers.dart';
 import 'package:rakatain/core/content/quran_data.dart';
+import 'package:rakatain/core/content/search.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/planning.dart';
@@ -16,6 +17,7 @@ import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/library/library_common.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
+import 'package:rakatain/features/worship/content_search.dart';
 
 class _Action {
   const _Action(this.label, this.run);
@@ -222,13 +224,14 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         if (profile != null) await store.logPrayer(profile.id, store.now, prayer.index, PrayerState.onTime);
         if (mounted) _add(_Message.reply(context.l.rafiqLogged(prayerName(context, prayer))));
       case RafiqIntentType.dua:
-        _add(
-          _Message.reply(
-            context.l.rafiqYes,
-            extra: const AyahCard(surah: 20, ayah: 25, to: 26, size: 12),
-            actions: [_Action(context.l.anotherDua, () => context.push('/duas'))],
-          ),
-        );
+        if (!_showSearch(text)) {
+          _add(
+            _Message.reply(
+              context.l.rafiqDuaPick,
+              actions: [_Action(context.l.anotherDua, () => context.push('/duas'))],
+            ),
+          );
+        }
       case RafiqIntentType.whatNow:
         await _whatNow();
       case RafiqIntentType.weekReport when _asksToGo(text):
@@ -417,6 +420,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     if (!mounted) return;
     final reply = answer?['reply'] is String ? answer!['reply'] as String : null;
     if (reply == null && !local.isEmpty) return _showLocal(local);
+    if (reply == null && _showSearch(text)) return;
     final surah = answer?['surah'] is int ? answer!['surah'] as int : null;
     final ayah = answer?['ayah'] is int ? answer!['ayah'] as int : null;
     final valid = surah != null && ayah != null && ref.read(contentProvider).quran.isValid(surah, ayah);
@@ -427,9 +431,41 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
       _Message.reply(
         reply ?? context.l.rafiqNotFound,
         extra: valid ? AyahCard(surah: surah, ayah: ayah, size: 12) : null,
-        actions: [if (target != null) _Action(target.title, () => context.push(target.route))],
+        actions: [
+          if (target != null) _Action(target.title, () => context.push(target.route)),
+          // Outside sources are the reader's call: it opens their browser,
+          // and the reply says plainly the results were not reviewed here.
+          if (reply == null)
+            _Action(
+              context.l.rafiqSearchWeb,
+              () => ref
+                  .read(externalServiceProvider)
+                  .open('https://www.google.com/search?q=${Uri.encodeQueryComponent(text)}'),
+            ),
+        ],
       ),
     );
+  }
+
+  /// Looks the words up across every dua, dhikr and sound hadith. Shows what
+  /// it found, or offers the corrected spelling, and reports whether it did.
+  bool _showSearch(String text) {
+    final result = ref.read(contentSearchProvider).search(text, limit: 3);
+    final suggestion = result.suggestion;
+    if (result.hits.isEmpty) return false;
+    _add(
+      _Message.reply(
+        suggestion != null ? context.l.searchDidYouMean(suggestion) : context.l.rafiqFoundThese,
+        extra: SearchResultsView(
+          result: SearchResult(result.hits),
+          query: text,
+          limit: 3,
+          onSituation: (_) => context.push('/duas'),
+        ),
+        actions: [_Action(context.l.anotherDua, () => context.push('/duas'))],
+      ),
+    );
+    return true;
   }
 
   void _showLocal(LocalAnswer local) {

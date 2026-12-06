@@ -2992,5 +2992,35 @@
   "noticeMissedTitle": "مفتحتنيش النهارده، وحشتني دقيقتك",
   "settingsMissedNudge": "فكرني لو ما فتحتش التطبيق",
   "settingsMissedNudgeSub": "رسالة واحدة بليل بآية، في الأيام اللي ما تفتحش فيها بس.",
-  "homeTodayLine": "رسالة النهارده"
+  "homeTodayLine": "رسالة النهارده",
+  "catAfterPrayer": "بعد الصلاة",
+  "searchDidYouMean": "تقصد «{q}»؟",
+  "@searchDidYouMean": {
+    "placeholders": {
+      "q": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchUseSuggestion": "أيوه",
+  "searchNothing": "ملقتش «{q}» في الأدعية والأذكار والأحاديث اللي معانا.",
+  "@searchNothing": {
+    "placeholders": {
+      "q": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchDuaFor": "أدعية {k}",
+  "@searchDuaFor": {
+    "placeholders": {
+      "k": {
+        "type": "Object"
+      }
+    }
+  },
+  "duaSearchHint": "اكتب أي دعاء أو كلمة منه",
+  "rafiqSearchWeb": "دوّر على النت (مصادر مش متراجعة)",
+  "rafiqFoundThese": "لقيت ده في الأدعية والأذكار:",
+  "rafiqDuaPick": "قولي الدعاء لإيه، زي: الضيق أو السفر أو المذاكرة، أو اختار من القايمة."
 }

@@ -18,4 +18,12 @@ void main() {
     expect(intent.type, RafiqIntentType.openSurah);
     expect(intent.surah, 18);
   });
+
+  test('after-prayer remembrance opens its own list', () {
+    for (final q in ['ادعية بعد الصلاة', 'أذكار بعد الصلاة', 'ايه اللي بيتقال دبر كل صلاة']) {
+      final intent = matcher.match(q);
+      expect(intent.type, RafiqIntentType.adhkar, reason: q);
+      expect(intent.adhkarKey, 'prayer', reason: q);
+    }
+  });
 }

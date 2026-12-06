@@ -271,7 +271,7 @@ class _RoundIcon extends StatelessWidget {
       width: 34.u,
       height: 34.u,
       decoration: BoxDecoration(color: context.tone.sage, shape: BoxShape.circle),
-      child: Icon(icon, size: 15.u, color: context.tone.pine),
+      child: Icon(icon, size: 15.u, color: context.tone.onSage),
     ),
   );
 }
