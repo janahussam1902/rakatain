@@ -36,6 +36,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
 
   /// Which edge the item is entering from: 1 below, -1 above.
   double _side = 1;
+  ScrollableState? _scrollable;
   ScrollPosition? _position;
   bool _reduced = false;
 
@@ -52,18 +53,25 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduced = MediaQuery.disableAnimationsOf(context);
+    // The scrollable swaps its position object whenever its dependencies
+    // change, so the listener follows it. Scroll offsets are measured after
+    // the frame lays out: read inside the listener, the boxes still sit where
+    // the previous offset put them and the last step of a scroll goes stale.
+    _scrollable = Scrollable.maybeOf(context);
+    final position = _scrollable?.position;
+    if (position != _position) {
+      _position?.removeListener(_afterLayout);
+      _position = position;
+      _position?.addListener(_afterLayout);
+      _afterLayout();
+    }
     if (_controller.isAnimating || _controller.isCompleted) return;
     if (_reduced) {
       _controller.value = 1;
+      _inView.value = 1;
       return;
     }
     _controller.forward();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _position = Scrollable.maybeOf(context)?.position;
-      _position?.addListener(_measure);
-      _measure();
-    });
   }
 
   /// Items ease in as they cross either edge of the viewport, so content
@@ -72,7 +80,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   void _measure() {
     if (!mounted || _reduced) return;
     final box = context.findRenderObject();
-    final viewport = Scrollable.maybeOf(context)?.context.findRenderObject();
+    final viewport = _scrollable?.context.findRenderObject();
     if (box is! RenderBox || viewport is! RenderBox || !box.attached || !viewport.attached) return;
     final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
     final bottom = top + box.size.height;
@@ -89,7 +97,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
-    _position?.removeListener(_measure);
+    _position?.removeListener(_afterLayout);
     _inView.dispose();
     _controller.dispose();
     super.dispose();
