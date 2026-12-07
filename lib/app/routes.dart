@@ -11,6 +11,7 @@ import 'package:rakatain/features/home/daypart_mode.dart';
 import 'package:rakatain/features/home/home_screen.dart';
 import 'package:rakatain/features/kid/kid_screens.dart';
 import 'package:rakatain/features/library/people_screens.dart';
+import 'package:rakatain/features/library/sunnah_screens.dart';
 import 'package:rakatain/features/library/recitation_screens.dart';
 import 'package:rakatain/features/library/verse_screens.dart';
 import 'package:rakatain/features/learn/learn_screens.dart';
@@ -32,6 +33,7 @@ import 'package:rakatain/features/tools/self_screens.dart';
 import 'package:rakatain/features/tools/widget_screen.dart';
 import 'package:rakatain/features/test/test_screens.dart';
 import 'package:rakatain/features/worship/adhkar_screens.dart';
+import 'package:rakatain/features/worship/hisn_screens.dart';
 import 'package:rakatain/features/worship/private_screens.dart';
 
 class AppRoute {
@@ -155,6 +157,8 @@ final appRoutes = <AppRoute>[
   AppRoute('/tasbih', (s) => const TasbihScreen()),
   AppRoute('/tasbih/style', (s) => const TasbihStyleScreen()),
   AppRoute('/duas', (s) => const DuaScreen()),
+  AppRoute('/hisn', (s) => const HisnScreen()),
+  AppRoute('/hisn/:i', (s) => HisnChapterScreen(index: s.pi('i'))),
   AppRoute('/my-duas', (s) => const MyDuasScreen()),
   AppRoute('/repentance', (s) => const RepentanceScreen()),
   AppRoute('/night-review', (s) => const NightReviewScreen()),
@@ -165,6 +169,9 @@ final appRoutes = <AppRoute>[
   AppRoute('/stories', (s) => const StoriesScreen()),
   AppRoute('/stories/:id', (s) => StoryScreen(id: s.p('id'))),
   AppRoute('/seerah', (s) => const SeerahScreen()),
+  AppRoute('/sunnah', (s) => const SunnahScreen()),
+  AppRoute('/sunnah/:c', (s) => SunnahCollectionScreen(collection: s.p('c'))),
+  AppRoute('/sunnah/:c/:b', (s) => SunnahBookScreen(collection: s.p('c'), book: s.pi('b'))),
   AppRoute('/daily-fiqh', (s) => const DailyFiqhScreen()),
   AppRoute('/new-muslim', (s) => const NewMuslimScreen()),
   AppRoute('/listen', (s) => const ListenScreen()),

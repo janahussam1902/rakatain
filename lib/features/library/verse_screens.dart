@@ -234,13 +234,96 @@ class _VerseShareScreenState extends ConsumerState<VerseShareScreen> {
   }
 }
 
+/// Longest hadith that still reads well on a story card; longer ones are
+/// shared as text so nothing is cut.
+const storyTextLimit = 320;
+
+/// Shows [text] on a story card and shares it as an image. Verses render in the
+/// mushaf script; a hadith renders in naskh with its citation.
+Future<void> shareStory(BuildContext context, {required String text, required String reference, bool quran = true}) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _StorySheet(text: text, reference: reference, quran: quran),
+    );
+
+class _StorySheet extends ConsumerStatefulWidget {
+  const _StorySheet({required this.text, required this.reference, required this.quran});
+
+  final String text;
+  final String reference;
+  final bool quran;
+
+  @override
+  ConsumerState<_StorySheet> createState() => _StorySheetState();
+}
+
+class _StorySheetState extends ConsumerState<_StorySheet> {
+  final _card = GlobalKey();
+  bool _busy = false;
+
+  Future<void> _share() async {
+    setState(() => _busy = true);
+    try {
+      final boundary = _card.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 3);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      if (bytes == null) return;
+      final external = ref.read(externalServiceProvider);
+      final path = await external.supportPath('story.png');
+      await external.writeBytes(path, bytes.buffer.asUint8List());
+      await external.shareFile(path);
+      await ref.read(storeProvider).logEvent('story_share', ref: widget.reference);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Container(
+      margin: EdgeInsets.all(10.u),
+      padding: EdgeInsets.all(10.u),
+      decoration: BoxDecoration(color: surfaceOf(context), borderRadius: BorderRadius.circular(16.u)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.6),
+            child: RepaintBoundary(
+              key: _card,
+              child: StoryCard(text: widget.text, reference: widget.reference, quran: widget.quran),
+            ),
+          ),
+          SizedBox(height: 8.u),
+          AppButton(context.l.shareAsStory, icon: Ic.share2, busy: _busy, onTap: _busy ? null : _share),
+          SizedBox(height: 4.u),
+          AppButton(
+            context.l.shareAsText,
+            tone: ButtonTone.outline,
+            onTap: () => ref
+                .read(externalServiceProvider)
+                .share(widget.quran ? '${forSystemFont(widget.text)}\n﴿${widget.reference}﴾' : '«${widget.text}»\n(${widget.reference})'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// Portrait card sized for stories and reels.
 class StoryCard extends StatelessWidget {
-  const StoryCard({required this.text, required this.reference, this.caption, super.key});
+  const StoryCard({required this.text, required this.reference, this.caption, this.quran = true, super.key});
 
   final String text;
   final String reference;
   final String? caption;
+
+  /// False for a hadith, which is set in naskh with its citation in brackets.
+  final bool quran;
 
   @override
   Widget build(BuildContext context) => AspectRatio(
@@ -259,10 +342,17 @@ class StoryCard extends StatelessWidget {
         children: [
           Icon(Ic.moonStar, size: 16.u, color: AppColors.amberLight),
           const Spacer(),
-          QuranText(text, size: 17, color: AppColors.nightInk),
+          if (quran)
+            QuranText(text, size: 17, color: AppColors.nightInk)
+          else
+            Text(
+              '«$text»',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontFamily: AppFonts.naskh, fontSize: 13.5.u, height: 1.9, color: AppColors.nightInk),
+            ),
           SizedBox(height: 8.u),
           Text(
-            '﴿$reference﴾',
+            quran ? '﴿$reference﴾' : '($reference)',
             style: TextStyle(fontSize: 10.u, color: AppColors.goldLight),
           ),
           if (caption case final c? when c.trim().isNotEmpty) ...[

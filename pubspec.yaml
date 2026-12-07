@@ -53,6 +53,11 @@ flutter:
     - assets/content/
     - assets/content/tafsir/
     - assets/sky/
+    - assets/sunnah/
+    - assets/sunnah/nawawi40/
+    - assets/sunnah/riyad/
+    - assets/sunnah/bukhari/
+    - assets/sunnah/muslim/
   fonts:
     - family: IBMPlexSansArabic
       fonts:

@@ -458,5 +458,280 @@
   "minutes": 2,
   "cat": "prophets",
   "kidLine": "رحمة للعالمين."
+ },
+ {
+  "key": "ishaq",
+  "title": "نبي الله إسحاق عليه السلام",
+  "refs": [
+   [
+    37,
+    112,
+    113
+   ],
+   [
+    11,
+    69,
+    73
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": null,
+  "added": true
+ },
+ {
+  "key": "yaqub",
+  "title": "نبي الله يعقوب عليه السلام",
+  "refs": [
+   [
+    2,
+    132,
+    133
+   ],
+   [
+    12,
+    83,
+    87
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": "وصّى ولاده يفضلوا على عبادة ربنا.",
+  "added": true
+ },
+ {
+  "key": "harun",
+  "title": "نبي الله هارون عليه السلام",
+  "refs": [
+   [
+    20,
+    29,
+    36
+   ],
+   [
+    20,
+    90,
+    94
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": "كان سند لأخوه موسى.",
+  "added": true
+ },
+ {
+  "key": "ilyas",
+  "title": "نبي الله إلياس عليه السلام",
+  "refs": [
+   [
+    37,
+    123,
+    132
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": null,
+  "added": true
+ },
+ {
+  "key": "alyasa",
+  "title": "إليسع وذو الكفل عليهما السلام",
+  "refs": [
+   [
+    38,
+    48,
+    48
+   ],
+   [
+    21,
+    85,
+    86
+   ]
+  ],
+  "minutes": 2,
+  "cat": "prophets",
+  "kidLine": null,
+  "added": true
+ },
+ {
+  "key": "kahf",
+  "title": "أصحاب الكهف",
+  "refs": [
+   [
+    18,
+    9,
+    26
+   ]
+  ],
+  "minutes": 5,
+  "cat": "quran",
+  "kidLine": "شباب آمنوا بربنا فحماهم في الكهف سنين طويلة. نسمعها؟",
+  "added": true
+ },
+ {
+  "key": "khidr",
+  "title": "موسى والخضر",
+  "refs": [
+   [
+    18,
+    60,
+    82
+   ]
+  ],
+  "minutes": 5,
+  "cat": "quran",
+  "kidLine": "سيدنا موسى راح يتعلم من عبد صالح. نسمعها؟",
+  "added": true
+ },
+ {
+  "key": "dhulqarnayn",
+  "title": "ذو القرنين",
+  "refs": [
+   [
+    18,
+    83,
+    98
+   ]
+  ],
+  "minutes": 3,
+  "cat": "quran",
+  "kidLine": "ملك صالح بنى سد يحمي الناس. نسمعها؟",
+  "added": true
+ },
+ {
+  "key": "jannatayn",
+  "title": "صاحب الجنتين",
+  "refs": [
+   [
+    18,
+    32,
+    44
+   ]
+  ],
+  "minutes": 3,
+  "cat": "quran",
+  "kidLine": null,
+  "added": true
+ },
+ {
+  "key": "qarun",
+  "title": "قارون",
+  "refs": [
+   [
+    28,
+    76,
+    82
+   ]
+  ],
+  "minutes": 3,
+  "cat": "quran",
+  "kidLine": null,
+  "added": true
+ },
+ {
+  "key": "talut",
+  "title": "طالوت وجالوت",
+  "refs": [
+   [
+    2,
+    246,
+    251
+   ]
+  ],
+  "minutes": 4,
+  "cat": "quran",
+  "kidLine": null,
+  "added": true
+ },
+ {
+  "key": "luqman",
+  "title": "وصايا لقمان لابنه",
+  "refs": [
+   [
+    31,
+    12,
+    19
+   ]
+  ],
+  "minutes": 3,
+  "cat": "quran",
+  "kidLine": "أب بيوصي ابنه بكلام حلو. نسمعها؟",
+  "added": true
+ },
+ {
+  "key": "habil",
+  "title": "ابنا آدم",
+  "refs": [
+   [
+    5,
+    27,
+    31
+   ]
+  ],
+  "minutes": 2,
+  "cat": "quran",
+  "kidLine": null,
+  "added": true
+ },
+ {
+  "key": "ukhdud",
+  "title": "أصحاب الأخدود",
+  "refs": [
+   [
+    85,
+    4,
+    9
+   ]
+  ],
+  "minutes": 2,
+  "cat": "quran",
+  "kidLine": null,
+  "added": true
+ },
+ {
+  "key": "jannah",
+  "title": "أصحاب الجنة",
+  "refs": [
+   [
+    68,
+    17,
+    33
+   ]
+  ],
+  "minutes": 2,
+  "cat": "quran",
+  "kidLine": "ناس بخلوا على المساكين فضاع زرعهم. نسمعها؟",
+  "added": true
+ },
+ {
+  "key": "qarya",
+  "title": "أصحاب القرية",
+  "refs": [
+   [
+    36,
+    13,
+    29
+   ]
+  ],
+  "minutes": 3,
+  "cat": "quran",
+  "kidLine": null,
+  "added": true
+ },
+ {
+  "key": "fil",
+  "title": "أصحاب الفيل",
+  "refs": [
+   [
+    105,
+    1,
+    5
+   ]
+  ],
+  "minutes": 2,
+  "cat": "quran",
+  "kidLine": "ربنا حمى الكعبة بطير صغيرة. نسمعها؟",
+  "added": true
  }
 ]

@@ -8,6 +8,7 @@ import 'package:rakatain/core/domain/hijri.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
+import 'package:rakatain/features/library/verse_screens.dart';
 import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/broadcast/broadcast_screens.dart';
@@ -447,6 +448,10 @@ class _TodayLine extends ConsumerWidget {
         if (q == null)
           _ListenCard(
             tag: 'hadith:${line['h']}',
+            onShare: () {
+              final h = ref.read(contentProvider).hadith[line['h']]!;
+              shareStory(context, text: h.text, reference: h.sources.first, quran: false);
+            },
             onListen: () => ref.read(voiceServiceProvider).speak(ref.read(contentProvider).hadith[line['h']]!.text),
             onStop: () => ref.read(voiceServiceProvider).stop(),
             child: HadithCard(line['h']! as String, size: 11.5, boxed: false),
@@ -454,8 +459,23 @@ class _TodayLine extends ConsumerWidget {
         else
           _ListenCard(
             tag: '${q[0]}:${q[1]}',
+            onShare: () => shareStory(
+              context,
+              text: ref.read(contentProvider).quran.slice(q[0]!, q[1]!, q[2] ?? 0, q.length > 3 ? q[3] : null),
+              reference: context.ayahLabel(q[0]!, q[1]!),
+            ),
             onListen: () => ref.read(quranAudioProvider).playAyah(context, q[0]!, q[1]!),
             onStop: () => ref.read(audioServiceProvider).pause(),
+            // Recitations come one whole verse at a time, so a line taken from
+            // part of a verse opens up to the full verse while it is heard.
+            whileListening: (q[2] ?? 0) > 0 || (q.length > 3 && q[3] != null)
+                ? Column(
+                    children: [
+                      AyahCard(surah: q[0]!, ayah: q[1]!, size: 13, boxed: false),
+                      Muted(context.l.homeListenWhole, size: 9, center: true),
+                    ],
+                  )
+                : null,
             child: AyahCard(
               surah: q[0]!,
               ayah: q[1]!,
@@ -473,13 +493,25 @@ class _TodayLine extends ConsumerWidget {
 /// Today's line as a card that reads itself aloud on a tap: the verse in the
 /// reader's chosen reciter, a hadith in the device voice.
 class _ListenCard extends ConsumerStatefulWidget {
-  const _ListenCard({required this.tag, required this.onListen, required this.onStop, required this.child});
+  const _ListenCard({
+    required this.tag,
+    required this.onListen,
+    required this.onStop,
+    required this.onShare,
+    required this.child,
+    this.whileListening,
+  });
 
   /// Matches the audio queue's tag for verses, so the card knows it is playing.
   final String tag;
   final Future<void> Function() onListen;
   final Future<void> Function() onStop;
+  final VoidCallback onShare;
   final Widget child;
+
+  /// Shown in place of [child] once listening starts, when what is heard is
+  /// longer than what the card shows.
+  final Widget? whileListening;
 
   @override
   ConsumerState<_ListenCard> createState() => _ListenCardState();
@@ -518,7 +550,11 @@ class _ListenCardState extends ConsumerState<_ListenCard> {
           onTap: () => _toggle(playing),
           child: Column(
             children: [
-              widget.child,
+              AnimatedSize(
+                duration: Motion.medium,
+                alignment: Alignment.topCenter,
+                child: (verse && (_speaking || playing) ? widget.whileListening : null) ?? widget.child,
+              ),
               SizedBox(height: 4.u),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -535,6 +571,15 @@ class _ListenCardState extends ConsumerState<_ListenCard> {
                   Text(
                     playing ? context.l.homeListenStop : context.l.homeListen,
                     style: TextStyle(fontSize: 10.u, fontWeight: FontWeight.w600, color: context.tone.pineText),
+                  ),
+                  SizedBox(width: 10.u),
+                  Pressable(
+                    onTap: widget.onShare,
+                    semanticLabel: context.l.shareAsStory,
+                    child: Padding(
+                      padding: EdgeInsets.all(3.u),
+                      child: Icon(Ic.share2, size: 13.u, color: context.tone.pineText),
+                    ),
                   ),
                 ],
               ),

@@ -40,11 +40,13 @@ class MoreScreen extends ConsumerWidget {
         (context.l.listenTitle, () => go('/listen')),
       ]),
       _Group(Ic.calendarCheck, context.l.moreWorship, [
+        (context.l.hisnTitle, () => go('/hisn')),
         (context.l.qadaTitle, () => go('/qada')),
         (context.l.excusedTitle, () => go('/excused')),
         (context.l.travelTitle, () => go('/travel')),
       ]),
       _Group(Ic.graduationCap, context.l.moreLearn, [
+        (context.l.sunnahTitle, () => go('/sunnah')),
         (context.l.namesTitle, () => go('/names')),
         (context.l.strengthsTitle, () => go('/strengths')),
         (context.l.peopleTitle, () => go('/people')),
@@ -190,16 +192,16 @@ class _StoriesScreenState extends ConsumerState<StoriesScreen> {
   @override
   Widget build(BuildContext context) {
     final stories = ref.watch(contentProvider).stories;
-    const cats = ['prophets', 'women', 'animals'];
-    final list = stories.where((s) => s['cat'] == cats[_tab.clamp(0, 2)]).toList();
+    const cats = ['prophets', 'women', 'animals', 'quran'];
+    final list = stories.where((s) => s['cat'] == cats[_tab.clamp(0, cats.length - 1)]).toList();
     return AppScreen(
       title: context.l.storiesTitle,
       children: [
         Segmented(
-          items: [context.l.catProphets, context.l.catWomen, context.l.catAnimals, context.l.catSeerah],
+          items: [context.l.catProphets, context.l.catWomen, context.l.catAnimals, context.l.catQuranStories, context.l.catSeerah],
           selected: _tab,
           onChanged: (v) {
-            if (v == 3) {
+            if (v == cats.length) {
               context.push('/seerah');
             } else {
               setState(() => _tab = v);
@@ -308,7 +310,11 @@ class SeerahScreen extends ConsumerWidget {
           OptionTile(
             context.l.eventTitle(e['title'] as String, e['sub'] as String),
             selected: i < at,
-            sub: context.ayahLabel(e['s'] as int, e['a'] as int, e['b'] as int),
+            sub: [
+              if (e['text'] != null) e['text'] as String,
+              context.ayahLabel(e['s'] as int, e['a'] as int, e['b'] as int),
+            ].join('\n'),
+            onTap: () => context.push('/mushaf?surah=${e['s']}&ayah=${e['a']}&visit=1'),
           ),
         Muted(context.l.seerahNote, center: true),
       ],

@@ -89,6 +89,8 @@ class QuizScreen extends ConsumerStatefulWidget {
 }
 
 class _QuizScreenState extends ConsumerState<QuizScreen> {
+  static const _roundSize = 10;
+
   late List<Json> _queue;
   int _index = 0;
   int? _picked;
@@ -107,6 +109,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
     if (widget.retry) {
       final wrong = (await ref.read(storeProvider).wrongAttempts()).map((r) => r['question']).toSet();
       all = all.where((q) => wrong.contains(q['q'])).toList();
+    } else if (widget.questions == null) {
+      // The bank is far larger than one sitting, so each round draws afresh.
+      all = (List.of(all)..shuffle()).take(_roundSize).toList();
     }
     if (mounted)
       setState(() {
