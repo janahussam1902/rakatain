@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/content/library_content.dart';
 import 'package:rakatain/core/data/app_store.dart';
+import 'package:rakatain/core/domain/companion.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
@@ -24,6 +25,7 @@ abstract final class NoticeIds {
   static const broadcast = 3950;
   static const missed = 3960;
   static const qada = 3800;
+  static const companion = 4000;
 }
 
 /// Plans every local reminder from the settings. Everything here runs on the
@@ -35,15 +37,26 @@ class Reminders {
     required this.notifications,
     required this.alarms,
     Future<LibraryContent> Function()? library,
-  }) : _library = library ?? (() => LibraryContent.load(rootBundle));
+    Future<String> Function()? companion,
+  }) : _library = library ?? (() => LibraryContent.load(rootBundle)),
+       _companionSource = companion ?? (() => rootBundle.loadString('assets/content/companion.json'));
 
   final AppStore store;
   final AppContent content;
   final NotificationService notifications;
   final AlarmService alarms;
   final Future<LibraryContent> Function() _library;
+  final Future<String> Function() _companionSource;
+  CompanionPlanner? _planner;
 
   static const _adhanDays = 3;
+
+  /// iOS keeps 64 pending notifications. Prayers take 15 and the companion
+  /// about 18 over two days, so daily lines plan four days and weekly ones three.
+  static const _companionDays = 2;
+  static const _dailyDays = 4;
+  static const _shortDays = 3;
+  static const _hadithLength = 220;
   static const fajrAttempts = [0, 5, 12, 22, 57];
 
   Future<void> replanAll(PrayerSchedule schedule, AppLocalizations l) async {
@@ -55,6 +68,67 @@ class Reminders {
     await planQada(l);
     await planHabit(l);
     await planMissedDay(l);
+    await planCompanion(schedule);
+  }
+
+  Future<CompanionPlanner> _companion() async {
+    final cached = _planner;
+    if (cached != null) return cached;
+    final sound = [
+      for (final h in content.hadith.values)
+        if (!(h.grade ?? '').contains('\u0636\u0639\u064A\u0641') && h.text.length <= _hadithLength) h,
+    ];
+    CompanionHadith? lookup(String id) {
+      final h = content.hadith[id];
+      if (h == null || (h.grade ?? '').contains('\u0636\u0639\u064A\u0641')) return null;
+      return CompanionHadith(h.text, h.sources.first);
+    }
+
+    return _planner = CompanionPlanner(
+      content: jsonDecode(await _companionSource()) as Map<String, dynamic>,
+      hadith: lookup,
+      hadithOfDay: (n) {
+        final h = sound[n % sound.length];
+        return CompanionHadith(h.text, h.sources.first);
+      },
+      surahName: (n) => content.quran.surah(n).name,
+      surahWords: (n) => content.quran.surah(n).ayahs.join(' ').split(' ').length,
+    );
+  }
+
+  /// The reader's open duas, quoted at the moments a dua is most hoped to be
+  /// answered, unless they asked to keep them off the lock screen.
+  Future<List<String>> _duasForNotices() async {
+    if (!await store.flag('dua_in_notice', fallback: true)) return const [];
+    return [for (final row in await store.privateDuas('open')) row['body']! as String];
+  }
+
+  /// The day-long companion: adhkar, a dhikr to repeat, a surah, a hadith,
+  /// Friday's hours and the last third of the night, about three hours apart.
+  Future<void> planCompanion(PrayerSchedule schedule) async {
+    await notifications.cancelRange(NoticeIds.companion, NoticeIds.companion + 39);
+    if (!await store.flag('companion', fallback: true)) return;
+    final planner = await _companion();
+    final duas = await _duasForNotices();
+    final night = await store.flag('night_third', fallback: true);
+    final now = store.now;
+    for (var d = 0; d < _companionDays; d++) {
+      final date = now.add(Duration(days: d));
+      final notices = planner.day(schedule.day(date), nightThird: schedule.lastThirdStart(date), duas: duas, night: night);
+      for (final (i, notice) in notices.indexed) {
+        if (notice.at.isBefore(now)) continue;
+        await notifications.schedule(
+          LocalNotice(
+            id: NoticeIds.companion + d * 20 + i,
+            at: notice.at,
+            title: notice.title,
+            body: notice.body,
+            channel: 'daily',
+            payload: notice.route,
+          ),
+        );
+      }
+    }
   }
 
   /// Opening the app pushes this forward, so it only arrives on a day the
@@ -86,6 +160,8 @@ class Reminders {
     if (await store.setting('excused_since') != null && await store.flag('excused_quiet')) return;
     final now = store.now;
     final labels = [l.prayerFajr, l.prayerDhuhr, l.prayerAsr, l.prayerMaghrib, l.prayerIsha];
+    final planner = await _companion();
+    final duas = await _duasForNotices();
     for (var d = 0; d < _adhanDays; d++) {
       final day = schedule.day(now.add(Duration(days: d)));
       for (final prayer in Prayer.values) {
@@ -96,7 +172,7 @@ class Reminders {
             id: NoticeIds.adhan + d * 10 + prayer.index,
             at: at,
             title: l.noticeAdhanTitle(labels[prayer.index]),
-            body: l.noticeAdhanBody,
+            body: planner.adhanBody(at, prayer.index, duas),
             channel: 'adhan',
             fullSound: true,
             payload: '/prayer/log',
@@ -160,7 +236,7 @@ class Reminders {
     final names = content.names;
     final now = store.now;
     final minutes = int.tryParse(await store.setting('name_minutes') ?? '') ?? 510;
-    for (var d = 0; d < 14; d++) {
+    for (var d = 0; d < _dailyDays; d++) {
       final date = now.add(Duration(days: d));
       final at = DateTime(date.year, date.month, date.day).add(Duration(minutes: minutes));
       if (at.isBefore(now)) continue;
@@ -185,7 +261,7 @@ class Reminders {
     final library = await _library();
     final now = store.now;
     final minutes = int.tryParse(await store.setting('verse_minutes') ?? '') ?? 1260;
-    for (var d = 0; d < 14; d++) {
+    for (var d = 0; d < _dailyDays; d++) {
       final date = now.add(Duration(days: d));
       final at = DateTime(date.year, date.month, date.day).add(Duration(minutes: minutes));
       if (at.isBefore(now)) continue;
@@ -215,7 +291,7 @@ class Reminders {
     if (owed == 0) return;
     final now = store.now;
     final minutes = int.tryParse(await store.setting('qada_minutes') ?? '') ?? 1290;
-    for (var d = 0; d < 7; d++) {
+    for (var d = 0; d < _shortDays; d++) {
       final date = now.add(Duration(days: d));
       final at = DateTime(date.year, date.month, date.day).add(Duration(minutes: minutes));
       if (at.isBefore(now)) continue;
@@ -241,7 +317,7 @@ class Reminders {
     if (run == null || minutes == null) return;
     final now = store.now;
     final progress = await store.habitProgress(run.id);
-    for (var d = 0; d < 7; d++) {
+    for (var d = 0; d < _shortDays; d++) {
       final date = now.add(Duration(days: d));
       final at = DateTime(date.year, date.month, date.day).add(Duration(minutes: minutes));
       if (at.isBefore(now) || progress.isDone(date) || progress.isExcused(date)) continue;

@@ -2,14 +2,15 @@ import webpush from "npm:web-push@3";
 import { admin, json } from "../_shared/http.ts";
 import nudges from "./nudges.json" with { type: "json" };
 
-// Sends the reminder that is due in each reader's own time zone. Called every
-// half hour by pg_cron; each slot reaches a browser at most once a day.
+// Sends the reminder that is due in each reader's own time zone, about every
+// three hours through the day. Called every half hour by pg_cron; each slot
+// reaches a browser at most once a day.
 //
 // Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (a mailto: or
 // https: contact) and PUSH_CRON_SECRET, which the cron call sends back.
 
 type Nudge = { title: string; body: string; route: string };
-type Slot = { id: string; hour: number; minute: number; messages: Nudge[] };
+type Slot = { id: string; hour: number; minute: number; messages: Nudge[]; friday?: Nudge[] };
 
 const slots = nudges.slots as Slot[];
 const WINDOW_MINUTES = 30;
@@ -36,11 +37,13 @@ function dueSlot(minutes: number): Slot | undefined {
   });
 }
 
-// The day of the year picks the message, so a slot never repeats two days in a row.
+// The day picks the message, so a slot never repeats two days in a row.
+// Fridays carry their own lines for the slots that have them.
 function pick(slot: Slot, day: string): Nudge {
   const date = new Date(`${day}T00:00:00Z`);
-  const index = Math.floor((date.getTime() - Date.UTC(date.getUTCFullYear(), 0, 1)) / 86_400_000);
-  return slot.messages[index % slot.messages.length];
+  const index = Math.floor(date.getTime() / 86_400_000);
+  const list = date.getUTCDay() === 5 && slot.friday ? slot.friday : slot.messages;
+  return list[index % list.length];
 }
 
 Deno.serve(async (req) => {

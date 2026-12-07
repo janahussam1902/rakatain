@@ -45,7 +45,19 @@ class _MyDuasScreenState extends ConsumerState<MyDuasScreen> {
       ),
     );
     controller.dispose();
-    if (text != null && text.isNotEmpty) await ref.read(storeProvider).addPrivateDua(text);
+    if (text == null || text.isEmpty) return;
+    await ref.read(storeProvider).addPrivateDua(text);
+    await _replanDuaNotices();
+  }
+
+  /// Reminders quote open duas, so they follow every change to the list.
+  Future<void> _replanDuaNotices() async {
+    if (!mounted) return;
+    final l = context.l;
+    final reminders = ref.read(remindersProvider);
+    final schedule = ref.read(scheduleProvider);
+    await reminders.planAdhan(schedule, l);
+    await reminders.planCompanion(schedule);
   }
 
   @override
@@ -84,7 +96,10 @@ class _MyDuasScreenState extends ConsumerState<MyDuasScreen> {
                 ),
                 if (_tab == 0)
                   Pressable(
-                    onTap: () => ref.read(storeProvider).answerPrivateDua(d),
+                    onTap: () async {
+                      await ref.read(storeProvider).answerPrivateDua(d);
+                      await _replanDuaNotices();
+                    },
                     semanticLabel: context.l.duaAnsweredAction,
                     child: Icon(Ic.heart, size: 15.u, color: context.tone.amber),
                   ),

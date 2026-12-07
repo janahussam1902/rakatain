@@ -103,6 +103,9 @@ final _notifPrefsProvider = storeQuery(
     name: await s.flag('daily_name', fallback: true),
     verse: await s.flag('daily_verse', fallback: true),
     missed: await s.flag('missed_nudge', fallback: true),
+    companion: await s.flag('companion', fallback: true),
+    night: await s.flag('night_third', fallback: true),
+    duaInNotice: await s.flag('dua_in_notice', fallback: true),
     level: int.tryParse(await s.setting('followup_level') ?? '') ?? 3,
   ),
 );
@@ -169,6 +172,39 @@ class NotificationSettingsScreen extends ConsumerWidget {
             final l = context.l;
             await store.setFlag('missed_nudge', !p.missed);
             await reminders.planMissedDay(l);
+          },
+        ),
+        OptionTile(
+          context.l.settingsCompanion,
+          sub: context.l.settingsCompanionSub,
+          multi: true,
+          selected: p.companion,
+          onTap: () async {
+            await store.setFlag('companion', !p.companion);
+            await reminders.planCompanion(ref.read(scheduleProvider));
+          },
+        ),
+        if (p.companion)
+          OptionTile(
+            context.l.settingsNightThird,
+            sub: context.l.settingsNightThirdSub,
+            multi: true,
+            selected: p.night,
+            onTap: () async {
+              await store.setFlag('night_third', !p.night);
+              await reminders.planCompanion(ref.read(scheduleProvider));
+            },
+          ),
+        OptionTile(
+          context.l.settingsDuaInNotice,
+          sub: context.l.settingsDuaInNoticeSub,
+          multi: true,
+          selected: p.duaInNotice,
+          onTap: () async {
+            final l = context.l;
+            await store.setFlag('dua_in_notice', !p.duaInNotice);
+            await reminders.planAdhan(ref.read(scheduleProvider), l);
+            await reminders.planCompanion(ref.read(scheduleProvider));
           },
         ),
         AppButton(context.l.alarmTitle, tone: ButtonTone.soft, onTap: () => context.push('/alarm/setup')),
