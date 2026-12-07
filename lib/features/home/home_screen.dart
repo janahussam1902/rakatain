@@ -7,6 +7,7 @@ import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/hijri.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
+import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/broadcast/broadcast_screens.dart';
@@ -444,10 +445,103 @@ class _TodayLine extends ConsumerWidget {
       children: [
         SectionLabel(context.l.homeTodayLine),
         if (q == null)
-          HadithCard(line['h']! as String, size: 11.5)
+          _ListenCard(
+            tag: 'hadith:${line['h']}',
+            onListen: () => ref.read(voiceServiceProvider).speak(ref.read(contentProvider).hadith[line['h']]!.text),
+            onStop: () => ref.read(voiceServiceProvider).stop(),
+            child: HadithCard(line['h']! as String, size: 11.5, boxed: false),
+          )
         else
-          AyahCard(surah: q[0]!, ayah: q[1]!, from: q[2] ?? 0, until: q.length > 3 ? q[3] : null, size: 13),
+          _ListenCard(
+            tag: '${q[0]}:${q[1]}',
+            onListen: () => ref.read(quranAudioProvider).playAyah(context, q[0]!, q[1]!),
+            onStop: () => ref.read(audioServiceProvider).pause(),
+            child: AyahCard(
+              surah: q[0]!,
+              ayah: q[1]!,
+              from: q[2] ?? 0,
+              until: q.length > 3 ? q[3] : null,
+              size: 13,
+              boxed: false,
+            ),
+          ),
       ],
+    );
+  }
+}
+
+/// Today's line as a card that reads itself aloud on a tap: the verse in the
+/// reader's chosen reciter, a hadith in the device voice.
+class _ListenCard extends ConsumerStatefulWidget {
+  const _ListenCard({required this.tag, required this.onListen, required this.onStop, required this.child});
+
+  /// Matches the audio queue's tag for verses, so the card knows it is playing.
+  final String tag;
+  final Future<void> Function() onListen;
+  final Future<void> Function() onStop;
+  final Widget child;
+
+  @override
+  ConsumerState<_ListenCard> createState() => _ListenCardState();
+}
+
+class _ListenCardState extends ConsumerState<_ListenCard> {
+  bool _speaking = false;
+
+  Future<void> _toggle(bool playing) async {
+    if (playing) {
+      setState(() => _speaking = false);
+      await widget.onStop();
+      return;
+    }
+    setState(() => _speaking = true);
+    try {
+      await widget.onListen();
+    } on Object {
+      if (mounted) showNote(context, context.l.networkError);
+    }
+    // A spoken hadith has no queue to report its end, so it reads as playing
+    // only while the call that speaks it is running.
+    if (mounted && widget.tag.startsWith('hadith:')) setState(() => _speaking = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<AudioStatus>(
+      stream: ref.watch(audioServiceProvider).status,
+      builder: (context, snap) {
+        final status = snap.data;
+        final verse = !widget.tag.startsWith('hadith:');
+        final playing = verse ? (status?.playing ?? false) && status?.tag == widget.tag : _speaking;
+        final loading = verse && _speaking && !playing && (status?.loading ?? false);
+        return AppCard(
+          onTap: () => _toggle(playing),
+          child: Column(
+            children: [
+              widget.child,
+              SizedBox(height: 4.u),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (loading)
+                    SizedBox(
+                      width: 12.u,
+                      height: 12.u,
+                      child: CircularProgressIndicator(strokeWidth: 1.6, color: context.tone.pineText),
+                    )
+                  else
+                    Icon(playing ? Ic.pause : Ic.volume2, size: 13.u, color: context.tone.pineText),
+                  SizedBox(width: 4.u),
+                  Text(
+                    playing ? context.l.homeListenStop : context.l.homeListen,
+                    style: TextStyle(fontSize: 10.u, fontWeight: FontWeight.w600, color: context.tone.pineText),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -53,15 +53,26 @@ void main() {
       }
     }
     for (final slot in (content['slots'] as Map<String, dynamic>).values.cast<Map<String, dynamic>>()) {
-      final id = slot['hadith'] as String?;
-      if (id != null) expect(hadith.containsKey(id), isTrue, reason: id);
+      final ids = switch (slot['hadith']) {
+        final String id => [id],
+        final List<dynamic> ids => ids.cast<String>(),
+        _ => const <String>[],
+      };
+      for (final id in ids) {
+        expect(hadith.containsKey(id), isTrue, reason: id);
+      }
     }
     expect(hadith.containsKey('kahfFriday'), isTrue);
   });
 
   test('a weekday is spread through the day, never more than about four hours apart while awake', () {
     final day = plan(DateTime(2026, 12, 7));
-    expect(day.map((n) => n.slot).toList(), ['morning', 'dhikr', 'surah', 'evening', 'hadith', 'sleep', 'night']);
+    expect(day.map((n) => n.slot).toList(), ['morning', 'dhikr', 'surah', 'evening', 'hadith', 'mulk', 'sleep', 'night']);
+    final mulk = day.firstWhere((n) => n.slot == 'mulk');
+    expect(mulk.route, '/mushaf?surah=67&visit=1');
+    expect(mulk.at.isBefore(day.firstWhere((n) => n.slot == 'sleep').at), isTrue);
+    expect(day.firstWhere((n) => n.slot == 'morning').route, '/adhkar/morning');
+    expect(day.firstWhere((n) => n.slot == 'evening').route, '/adhkar/evening');
     final awake = day.where((n) => n.slot != 'night').toList();
     for (var i = 1; i < awake.length; i++) {
       expect(awake[i].at.difference(awake[i - 1].at).inMinutes, lessThanOrEqualTo(240));
@@ -79,6 +90,20 @@ void main() {
     final last = friday.firstWhere((n) => n.slot == 'jumuaLast');
     expect(last.at, DateTime(2026, 12, 4, 16, 48));
     expect(last.body, contains('ya rabb'));
+  });
+
+  test('Thursday night\'s last third calls to stand in prayer with al-Baqarah', () {
+    final thursday = plan(DateTime(2026, 12, 10), duas: const ['ya rabb']);
+    final qiyam = thursday.singleWhere((n) => n.slot == 'qiyam');
+    expect(thursday.any((n) => n.slot == 'night'), isFalse);
+    expect(qiyam.at, DateTime(2026, 12, 11, 1, 30));
+    expect(qiyam.route, '/mushaf?surah=2&visit=1');
+    expect(qiyam.body, contains('ya rabb'));
+    expect(plan(DateTime(2026, 12, 9)).any((n) => n.slot == 'qiyam'), isFalse);
+  });
+
+  test('al-Mulk is no longer among the midday surahs, since it has its own night reminder', () {
+    expect((content['surahs'] as List).contains(67), isFalse);
   });
 
   test('no slot says the same thing two days running', () {
@@ -121,7 +146,8 @@ void main() {
   test('the web reminders carry the same verified content', () {
     final nudges = jsonDecode(readText('supabase/functions/push-nudge/nudges.json')) as Map<String, dynamic>;
     final slots = (nudges['slots'] as List).cast<Map<String, dynamic>>();
-    expect(slots.length, 6);
+    expect(slots.map((s) => s['id']).toList(), ['qiyam', 'morning', 'dhikr', 'surah', 'evening', 'hadith', 'mulk', 'sleep']);
+    expect(slots.first['days'], [5]);
     for (final slot in slots) {
       expect((slot['messages'] as List).isNotEmpty, isTrue);
     }

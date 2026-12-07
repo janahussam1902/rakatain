@@ -52,7 +52,7 @@ class Reminders {
   static const _adhanDays = 3;
 
   /// iOS keeps 64 pending notifications. Prayers take 15 and the companion
-  /// about 18 over two days, so daily lines plan four days and weekly ones three.
+  /// about 20 over two days, so daily lines plan four days and weekly ones three.
   static const _companionDays = 2;
   static const _dailyDays = 4;
   static const _shortDays = 3;

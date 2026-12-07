@@ -48,7 +48,9 @@ class CompanionPlanner {
   final String Function(int surah) surahName;
   final int Function(int surah) surahWords;
 
+  static const baqara = 2;
   static const kahf = 18;
+  static const mulk = 67;
 
   /// Reading pace used for the minutes shown with a surah suggestion.
   static const wordsPerMinute = 70;
@@ -120,9 +122,17 @@ class CompanionPlanner {
     add('hadith', times.maghrib.add(const Duration(minutes: 40)), _withSource(evening.text, evening), '/home');
 
     final sleepAt = _earlier(times.isha.add(const Duration(minutes: 100)), DateTime(date.year, date.month, date.day, 23));
+    final mulkAt = _later(times.isha.add(const Duration(minutes: 30)), sleepAt.subtract(const Duration(minutes: 40)));
+    final mulkVirtue = hadith(_pick((_slots['mulk']['hadith'] as List).cast<String>(), n));
+    add('mulk', mulkAt, _withSource(_quoted(body('mulk'), mulkVirtue), mulkVirtue), '/mushaf?surah=$mulk&visit=1');
     add('sleep', sleepAt, body('sleep'), '/adhkar/sleep');
 
-    if (night) {
+    // The night before Friday: standing in prayer and al-Baqarah, with its last
+    // two verses offered to anyone for whom the whole surah is too much.
+    if (night && date.weekday == DateTime.thursday) {
+      final ease = hadith(_slots['qiyam']['hadith'] as String);
+      add('qiyam', nightThird, _withDua(_withSource(_quoted(body('qiyam'), ease), ease), 'qiyam', dua), '/mushaf?surah=$baqara&visit=1');
+    } else if (night) {
       add('night', nightThird, _withDua(body('night'), 'night', dua), '/my-duas');
     }
 
@@ -144,6 +154,8 @@ class CompanionPlanner {
     if (dua == null) return line;
     return '$line\n${(_slots[slot]['withDua'] as String).replaceAll('{dua}', dua)}';
   }
+
+  static String _quoted(String line, CompanionHadith? h) => h == null ? line : '$line\n«${h.text}»';
 
   static String _withSource(String line, CompanionHadith? source) =>
       source == null ? line : '$line\n(${source.source})';

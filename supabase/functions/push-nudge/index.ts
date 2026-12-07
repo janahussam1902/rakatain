@@ -10,7 +10,8 @@ import nudges from "./nudges.json" with { type: "json" };
 // https: contact) and PUSH_CRON_SECRET, which the cron call sends back.
 
 type Nudge = { title: string; body: string; route: string };
-type Slot = { id: string; hour: number; minute: number; messages: Nudge[]; friday?: Nudge[] };
+// `days` limits a slot to some weekdays (0 = Sunday), by the reader's local date.
+type Slot = { id: string; hour: number; minute: number; days?: number[]; messages: Nudge[]; friday?: Nudge[] };
 
 const slots = nudges.slots as Slot[];
 const WINDOW_MINUTES = 30;
@@ -30,9 +31,11 @@ function localClock(zone: string, now: Date) {
   return { day: `${get("year")}-${get("month")}-${get("day")}`, minutes: Number(get("hour")) * 60 + Number(get("minute")) };
 }
 
-function dueSlot(minutes: number): Slot | undefined {
+function dueSlot(minutes: number, day: string): Slot | undefined {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
   return slots.find((s) => {
     const start = s.hour * 60 + s.minute;
+    if (s.days && !s.days.includes(weekday)) return false;
     return minutes >= start && minutes < start + WINDOW_MINUTES;
   });
 }
@@ -62,7 +65,7 @@ Deno.serve(async (req) => {
   let sent = 0;
   for (const row of rows ?? []) {
     const clock = localClock(row.time_zone, now);
-    const slot = dueSlot(clock.minutes);
+    const slot = dueSlot(clock.minutes, clock.day);
     if (!slot) continue;
     const mark = `${clock.day}:${slot.id}`;
     if (row.last_slot === mark) continue;
