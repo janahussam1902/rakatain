@@ -127,14 +127,13 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
       builder: (context, child) {
         final enter = _fade.value;
         final view = Curves.easeOut.transform(_inView.value);
-        final shown = enter * (0.25 + 0.75 * view);
         final shift = (1 - enter) * 14 + (1 - view) * 22 * _side;
+        // Fading needs an offscreen pass, so it only runs while the item first
+        // arrives; at full opacity it paints straight through, and following
+        // the scroll is a plain slide.
         return Opacity(
-          opacity: shown.clamp(0.0, 1.0),
-          child: Transform.translate(
-            offset: Offset(0, shift),
-            child: Transform.scale(scale: 0.96 + 0.04 * (enter * view), child: child),
-          ),
+          opacity: enter,
+          child: Transform.translate(offset: Offset(0, shift), child: child),
         );
       },
     );

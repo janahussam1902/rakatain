@@ -190,8 +190,18 @@ class QiblaScreen extends ConsumerStatefulWidget {
 }
 
 class _QiblaScreenState extends ConsumerState<QiblaScreen> {
+  bool _askedCompass = false;
+
+  Future<void> _allowCompass() async {
+    final allowed = await ref.read(locationServiceProvider).allowCompass();
+    if (!mounted) return;
+    setState(() => _askedCompass = true);
+    if (!allowed) showNote(context, context.l.compassDenied);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final location = ref.watch(locationServiceProvider);
     final schedule = ref.watch(scheduleProvider);
     final place = ref.watch(placeProvider).value;
     final bearing = schedule.qiblaBearing();
@@ -243,7 +253,9 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
                 ),
                 Muted(context.l.qiblaFromNorth, center: true),
                 SizedBox(height: 5.u),
-                if (heading == null)
+                if (heading == null && location.compassNeedsPermission && !_askedCompass)
+                  AppButton(context.l.compassAllow, icon: Ic.compass, onTap: _allowCompass)
+                else if (heading == null)
                   Pill(context.l.qiblaNoSensor, icon: Ic.info)
                 else if (weak)
                   Pressable(

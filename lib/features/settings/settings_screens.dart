@@ -11,6 +11,7 @@ import 'package:rakatain/features/onboarding/sign_in.dart';
 import 'package:rakatain/features/prayer/permissions_screen.dart';
 import 'package:rakatain/features/prayer/prayer_screens.dart';
 import 'package:rakatain/features/settings/install.dart';
+import 'package:rakatain/features/settings/web_reminders.dart';
 
 /// Screen 40.
 class SettingsScreen extends ConsumerWidget {
@@ -55,7 +56,7 @@ class SettingsScreen extends ConsumerWidget {
     final rows = [
       (Ic.users, context.l.profilesKids, () => context.push('/who')),
       (Ic.bell, context.l.notifQuiet, () => context.push('/settings/notifications')),
-      if (ref.watch(isWebProvider) && ref.watch(installModeProvider).value != InstallMode.installed)
+      if (ref.watch(isWebProvider) && ref.watch(installOfferedProvider))
         (Ic.smartphone, context.l.installSettings, () => startInstall(context, ref)),
       (Ic.download, context.l.settingsOffline, () => context.push('/settings/offline')),
       (Ic.typeOutline, context.l.fontColors, () => context.push('/settings/display')),
@@ -119,7 +120,16 @@ class NotificationSettingsScreen extends ConsumerWidget {
       title: context.l.notifQuiet,
       rafiq: false,
       children: [
-        if (ref.watch(isWebProvider)) InfoCard(color: context.tone.amberLight, child: Body(context.l.webNoNotifications, size: 10)),
+        if (ref.watch(webRemindersAvailableProvider))
+          OptionTile(
+            context.l.pushToggle,
+            sub: context.l.pushBody,
+            multi: true,
+            selected: ref.watch(webRemindersOnProvider).value ?? false,
+            onTap: () => setWebReminders(context, ref, on: !(ref.read(webRemindersOnProvider).value ?? false)),
+          )
+        else if (ref.watch(isWebProvider))
+          InfoCard(color: context.tone.amberLight, child: Body(context.l.webNoNotifications, size: 10)),
         OptionTile(
           context.l.adhanNotice,
           multi: true,

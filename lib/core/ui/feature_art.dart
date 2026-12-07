@@ -34,11 +34,7 @@ class FeatureArt extends StatelessWidget {
         shape: BoxShape.circle,
         gradient: _rim,
         boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF173D35).withValues(alpha: 0.22),
-            blurRadius: size.u * 0.6,
-            offset: Offset(0, size.u * 0.18),
-          ),
+          BoxShadow(color: const Color(0xFF173D35).withValues(alpha: 0.18), offset: Offset(0, size.u * 0.1)),
         ],
       ),
       child: DecoratedBox(

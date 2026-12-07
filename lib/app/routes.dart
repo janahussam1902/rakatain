@@ -202,7 +202,6 @@ final appRoutes = <AppRoute>[
   AppRoute('/cards', (s) => const CardsScreen()),
   AppRoute('/ask', (s) => const AskScreen()),
   AppRoute('/ask/sheikh', (s) => const AskSheikhScreen()),
-  AppRoute('/ask/mine', (s) => const MyQuestionsScreen()),
   AppRoute('/ask/bank', (s) => QuestionBankScreen(topic: s.q('topic'))),
   AppRoute('/youth', (s) => const YouthScreen()),
   AppRoute('/pray-for-me', (s) => const PrayForMeScreen()),

@@ -13,6 +13,7 @@ import 'package:rakatain/features/broadcast/broadcast_screens.dart';
 import 'package:rakatain/features/home/daypart_mode.dart';
 import 'package:rakatain/features/quran/quran_common.dart';
 import 'package:rakatain/features/settings/install.dart';
+import 'package:rakatain/features/settings/web_reminders.dart';
 import 'package:rakatain/features/flow/flow_screen.dart';
 import 'package:rakatain/features/tools/self_screens.dart';
 import 'package:rakatain/features/tools/widget_screen.dart';
@@ -121,6 +122,7 @@ class HomeScreen extends ConsumerWidget {
         ),
         const BroadcastHomeCard(),
         const InstallCard(),
+        const WebRemindersCard(),
         const _TodayLine(),
         Pressable(
           onTap: () => context.push('/rafiq?ask=${Uri.encodeComponent(context.l.sugToday)}'),

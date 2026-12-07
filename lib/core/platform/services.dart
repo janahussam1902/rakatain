@@ -13,6 +13,13 @@ class CompassReading {
 abstract interface class LocationService {
   Future<GeoPoint?> current();
   Stream<CompassReading>? compass();
+
+  /// iPhone browsers hide the compass until the reader allows motion access
+  /// from a tap; everywhere else this is false.
+  bool get compassNeedsPermission;
+
+  /// Asks for that access; call it from a tap. True when the compass can run.
+  Future<bool> allowCompass();
 }
 
 class AlarmRequest {
@@ -171,6 +178,32 @@ class NoInstallService implements InstallService {
   Future<bool> install() async => false;
 }
 
+/// Push reminders that reach the web app while it is closed.
+abstract interface class PushService {
+  bool get supported;
+
+  /// Asks permission and subscribes; returns the subscription as JSON, or
+  /// null when refused or unavailable.
+  Future<String?> subscribe(String publicKey);
+
+  /// Ends the subscription; returns its endpoint so the server can forget it.
+  Future<String?> unsubscribe();
+
+  String get timeZone;
+}
+
+class NoPushService implements PushService {
+  const NoPushService();
+  @override
+  bool get supported => false;
+  @override
+  Future<String?> subscribe(String publicKey) async => null;
+  @override
+  Future<String?> unsubscribe() async => null;
+  @override
+  String get timeZone => '';
+}
+
 /// Why a listening session ended without hearing anything.
 enum SpeechMiss { none, silence, blocked }
 
@@ -239,5 +272,7 @@ abstract interface class AccountService {
     String? order,
     int limit = 50,
   });
-  Future<Map<String, dynamic>?> callFunction(String name, Map<String, Object?> body);
+  /// Calls a server function as the signed-in user. Functions that work for
+  /// anyone, such as registering for reminders, pass [public].
+  Future<Map<String, dynamic>?> callFunction(String name, Map<String, Object?> body, {bool public = false});
 }

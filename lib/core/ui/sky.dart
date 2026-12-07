@@ -78,6 +78,9 @@ class _SkyBackdropState extends State<SkyBackdrop> with SingleTickerProviderStat
                 color: Sky._base[widget.image] ?? const Color(0xFF3A4A48),
                 child: Image.asset(
                   widget.image,
+                  // Decoded near display size; the full photo cost memory and
+                  // a full-size draw on every frame.
+                  cacheWidth: 900,
                   fit: BoxFit.cover,
                   excludeFromSemantics: true,
                   gaplessPlayback: true,

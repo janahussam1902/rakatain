@@ -84,13 +84,11 @@ class AppCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: night ? AppColors.nightSurface : context.tone.surface,
         borderRadius: BorderRadius.circular(12.u),
-        // A hairline of warm gold and a soft lift, so cards sit on the page
-        // like gilded paper rather than flat boxes.
+        // A hairline of warm gold and a crisp lower edge, so cards sit on the
+        // page like gilded paper. The edge is unblurred: the browser renderer
+        // redraws every blur on every frame, which made scrolling heavy.
         border: Border.all(color: night ? AppColors.nightLine : AppColors.goldLight.withValues(alpha: 0.55)),
-        boxShadow:
-            night
-                ? null
-                : [BoxShadow(color: context.tone.ink.withValues(alpha: 0.045), blurRadius: 10.u, offset: Offset(0, 3.u))],
+        boxShadow: night ? null : [BoxShadow(color: context.tone.ink.withValues(alpha: 0.05), offset: Offset(0, 1.5.u))],
       ),
       child: child,
     );

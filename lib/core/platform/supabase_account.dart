@@ -42,7 +42,8 @@ class OfflineAccountService implements AccountService {
     int limit = 50,
   }) async => const [];
   @override
-  Future<Map<String, dynamic>?> callFunction(String name, Map<String, Object?> body) async => null;
+  Future<Map<String, dynamic>?> callFunction(String name, Map<String, Object?> body, {bool public = false}) async =>
+      null;
 }
 
 class SupabaseAccountService implements AccountService {
@@ -189,8 +190,8 @@ class SupabaseAccountService implements AccountService {
   }
 
   @override
-  Future<Map<String, dynamic>?> callFunction(String name, Map<String, Object?> body) async {
-    if (status != AccountStatus.signedIn) return null;
+  Future<Map<String, dynamic>?> callFunction(String name, Map<String, Object?> body, {bool public = false}) async {
+    if (!public && status != AccountStatus.signedIn) return null;
     final res = await _client.functions.invoke(name, body: body);
     return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};
   }

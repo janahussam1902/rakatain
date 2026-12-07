@@ -35,7 +35,8 @@ class _Message {
   final Widget? extra;
 }
 
-final _answererProvider = FutureProvider((ref) async {
+/// Answers from the reviewed topics, the mushaf and sound hadith only.
+final localAnswererProvider = FutureProvider((ref) async {
   final content = ref.watch(contentProvider);
   final index = jsonDecode(await ref.read(assetBundleProvider).loadString('assets/content/topics.json')) as Json;
   return LocalAnswerer(
@@ -400,7 +401,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   /// the user allowed it. The answer may reference content ids, never quote text.
   Future<void> _askGateway(String text) async {
     // Curated subjects are verified against the mushaf, so they answer first.
-    final local = (await ref.read(_answererProvider.future)).answer(text);
+    final local = (await ref.read(localAnswererProvider.future)).answer(text);
     if (!mounted) return;
     if (local.subject != null) return _showLocal(local);
     final store = ref.read(storeProvider);

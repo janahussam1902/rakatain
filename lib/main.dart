@@ -51,6 +51,7 @@ Future<void> main() async {
       externalServiceProvider.overrideWithValue(platform.external),
       offlineStoreProvider.overrideWithValue(platform.offline),
       installServiceProvider.overrideWithValue(platform.install),
+      pushServiceProvider.overrideWithValue(platform.push),
     ],
   );
 

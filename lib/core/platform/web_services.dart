@@ -32,7 +32,47 @@ class WebLocationService implements LocationService {
   }
 
   @override
-  Stream<CompassReading>? compass() => null;
+  Stream<CompassReading>? compass() => _compass ??= _openCompass();
+
+  Stream<CompassReading>? _compass;
+
+  Stream<CompassReading>? _openCompass() {
+    final bridge = _compassBridge;
+    if (bridge == null) return null;
+    late final StreamController<CompassReading> readings;
+    JSFunction? listener;
+    readings = StreamController<CompassReading>.broadcast(
+      onListen: () {
+        listener = ((web.Event event) {
+          final detail = (event as web.CustomEvent).detail as _Heading?;
+          if (detail == null) return;
+          final accuracy = detail.accuracy.toDartDouble;
+          readings.add(CompassReading(detail.heading.toDartDouble, accuracy < 0 ? null : accuracy));
+        }).toJS;
+        web.window.addEventListener('rakatain-heading', listener);
+        bridge.start();
+      },
+      onCancel: () {
+        bridge.stop();
+        if (listener != null) web.window.removeEventListener('rakatain-heading', listener);
+      },
+    );
+    return readings.stream;
+  }
+
+  @override
+  bool get compassNeedsPermission => _compassBridge?.needsPermission().toDart ?? false;
+
+  @override
+  Future<bool> allowCompass() async {
+    final bridge = _compassBridge;
+    if (bridge == null) return false;
+    try {
+      return (await bridge.requestPermission().toDart).toDart;
+    } on Object {
+      return false;
+    }
+  }
 }
 
 /// Browsers give a page no way to wake the phone at a set time.
@@ -262,4 +302,53 @@ void clearLaunchQuery() {
   final location = web.window.location;
   if (location.search.isEmpty) return;
   web.window.history.replaceState(null, '', '${location.pathname}${location.hash}');
+}
+
+class WebPushService implements PushService {
+  @override
+  bool get supported => _pushBridge?.supported().toDart ?? false;
+
+  @override
+  Future<String?> subscribe(String publicKey) async {
+    final bridge = _pushBridge;
+    if (bridge == null || publicKey.isEmpty) return null;
+    final json = (await bridge.subscribe(publicKey.toJS).toDart).toDart;
+    return json.isEmpty ? null : json;
+  }
+
+  @override
+  Future<String?> unsubscribe() async {
+    final bridge = _pushBridge;
+    if (bridge == null) return null;
+    final endpoint = (await bridge.unsubscribe().toDart).toDart;
+    return endpoint.isEmpty ? null : endpoint;
+  }
+
+  @override
+  String get timeZone => _pushBridge?.timeZone().toDart ?? '';
+}
+
+@JS('rakatainPush')
+external _PushBridge? get _pushBridge;
+
+extension type _PushBridge(JSObject _) implements JSObject {
+  external JSBoolean supported();
+  external JSPromise<JSString> subscribe(JSString publicKey);
+  external JSPromise<JSString> unsubscribe();
+  external JSString timeZone();
+}
+
+@JS('rakatainCompass')
+external _CompassBridge? get _compassBridge;
+
+extension type _CompassBridge(JSObject _) implements JSObject {
+  external JSBoolean needsPermission();
+  external JSPromise<JSBoolean> requestPermission();
+  external void start();
+  external void stop();
+}
+
+extension type _Heading(JSObject _) implements JSObject {
+  external JSNumber get heading;
+  external JSNumber get accuracy;
 }

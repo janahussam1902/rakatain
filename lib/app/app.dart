@@ -49,7 +49,7 @@ class RakatainApp extends ConsumerWidget {
             child: Container(
               width: _columnWidth,
               decoration: const BoxDecoration(
-                boxShadow: [BoxShadow(color: AppColors.phoneShadow, blurRadius: 24)],
+                border: Border.symmetric(vertical: BorderSide(color: AppColors.phoneShadow)),
               ),
               child: ClipRect(child: app),
             ),

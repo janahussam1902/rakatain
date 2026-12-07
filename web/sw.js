@@ -62,3 +62,41 @@ async function withRange(request, response) {
     },
   });
 }
+
+// Gentle reminders sent by the server. The payload carries the text and the
+// in-app route to open; nothing else about the reader is in it.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (_) {}
+  if (!data.title) return;
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body || '',
+      icon: 'icons/Icon-192.png',
+      badge: 'icons/Icon-maskable-192.png',
+      tag: data.tag || 'rakatain',
+      lang: 'ar',
+      dir: 'rtl',
+      data: { route: data.route || '' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const route = (event.notification.data && event.notification.data.route) || '';
+  const target = new URL('./' + (route ? '#' + route : ''), self.registration.scope).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      for (const client of windows) {
+        if ('focus' in client) {
+          client.navigate(target);
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
+});

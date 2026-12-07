@@ -11,14 +11,14 @@ The code cannot settle these. Each needs a person or an account.
 - [ ] Written permission from mp3quran.net to stream and offer downloads of its recordings inside the app, or replace `RecitationLibrary.catalogUrl` with a source that grants it. No licence statement was found on the site.
 - [ ] Licences for al-Tafsir al-Wasit and the Saheeh International translation. Al-Wasit is fetched per surah from a public GitHub mirror (`WasitTafsir` in `lib/core/platform/tafsir_source.dart`); move it to our own storage before launch.
 - [ ] Al-Azhar review: submit the content to Majma al-Buhuth al-Islamiyya for the mushaf and religious content permit before calling it approved anywhere in the app or store listing.
-- [ ] Lawyer reviews privacy policy, child consent text, Egyptian data law 151/2020, and fatwa law 86/2025 before the `ask_sheikh` flag is enabled.
+- [ ] Lawyer reviews privacy policy, child consent text, Egyptian data law 151/2020, and fatwa law 86/2025. The app gives no fatwas: questions are answered from reviewed content and referred to Dar Al-Ifta (107) and the Al-Azhar fatwa centre (19906).
 - [ ] Security review against OWASP MASVS.
 
 ## Accounts and keys
 
 - [ ] Supabase: apply `20261204000000_habit_options.sql` (habit amounts and lengths sync).
 - [ ] Supabase: apply `20261202000000_circles.sql` and deploy the `circles` function; redeploy `rafiq` (it now returns an app route).
-- [ ] Supabase: create staging and production projects, run `supabase db push`, deploy functions, set secrets: `CEREBRAS_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_WEBHOOK_SECRET`.
+- [ ] Supabase: create staging and production projects, run `supabase db push`, deploy functions, set secrets: `CEREBRAS_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`.
 - [ ] Read each AI provider's current terms, confirm model names, then enable rows in `ai_providers`.
 - [ ] Google sign-in configured in Supabase. Allowed redirect URLs: `com.rakatain.app://login-callback` plus each web address the site is served from. Apple sign-in needs a paid Apple developer account; once configured, build with `--dart-define=APPLE_SIGN_IN=true` to show its button.
 - [ ] Supabase Auth email: OTP length 6, OTP expiry 10 minutes, and the "Magic Link" email template shows `{{ .Token }}` so users receive a code, not only a link.
@@ -52,7 +52,6 @@ The code cannot settle these. Each needs a person or an account.
 | Auto-silence at the mosque | Needs special permissions and field testing |
 | Live maqraa calls and live streams | Need paid infrastructure, supervision and legal review; screen lists reviewed volunteers only |
 | Tajweed and pronunciation scoring | Needs a tested on-device model; the app compares words only and says so |
-| Scholars' web dashboard | Telegram bot covers the first version |
 | Voice gift, sign language, read-the-screen voice mode | Need recorded content or further platform work |
 | Adhan recording | Needs a licensed recording; the system notification sound is used for now |
 
@@ -62,6 +61,7 @@ The code cannot settle these. Each needs a person or an account.
 - [ ] Vercel: import the `rakatain-website` repository, production branch `gh-pages`, framework preset "Other", no build command, output directory `.`. Headers come from `vercel.json` in the build.
 - [ ] The build works from a domain root or a sub-path: `index.html` sets its base from the page address, so one build serves both Vercel and Pages.
 - [ ] Repository secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY` set, or the web build ships without accounts.
+- [ ] Web reminders: generate a VAPID pair (`npx web-push generate-vapid-keys`), set `VAPID_PUBLIC_KEY` as a repository secret and `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_CRON_SECRET` as Supabase function secrets. Apply `20261207000000_web_push.sql`, deploy `push-subscribe` and `push-nudge --no-verify-jwt`, then schedule the cron call written in that migration. iPhone receives them only from the home-screen app (iOS 16.4 or later).
 - [ ] Supabase Auth > URL Configuration: Site URL is the main web address (Vercel), and both the Vercel and Pages URLs are in Redirect URLs, or sign-in from the web build is rejected.
 - [ ] mp3quran catalogue loads in the browser (needs CORS on their API); if blocked, serve the catalogue from our own storage.
 - [ ] Known web limits, by design: no scheduled notifications or Fajr alarm, no offline surah downloads, no home screen widget, no compass. Data is stored in the browser's IndexedDB, not in an encrypted file; private spaces are not behind a device lock.

@@ -26,6 +26,7 @@ final externalServiceProvider = Provider<ExternalService>((ref) => throw Unimple
 final offlineStoreProvider = Provider<OfflineStore>((ref) => throw UnimplementedError());
 final accountServiceProvider = Provider<AccountService>((ref) => throw UnimplementedError());
 final installServiceProvider = Provider<InstallService>((ref) => const NoInstallService());
+final pushServiceProvider = Provider<PushService>((ref) => const NoPushService());
 
 /// Current install state, updated when the browser offers or completes one.
 final installModeProvider = StreamProvider<InstallMode>((ref) async* {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/domain/arabic.dart';
@@ -5,6 +7,11 @@ import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/ui.dart';
 
 const _hiddenKey = 'install_hidden_until';
+const _installedKey = 'app_installed';
+
+/// Remembers that the app was added to the home screen, so the offer never
+/// comes back, even when the site is later opened in a normal browser tab.
+Future<void> _rememberInstalled(WidgetRef ref) => ref.read(storeProvider).setSetting(_installedKey, '1');
 
 /// Offers the web app's own install where the browser allows it, and walks
 /// iPhone users through Safari's share sheet, where it has to be done by hand.
@@ -13,9 +20,14 @@ Future<void> startInstall(BuildContext context, WidgetRef ref) async {
   switch (service.mode) {
     case InstallMode.prompt:
       final accepted = await service.install();
-      if (accepted && context.mounted) showNote(context, context.l.installDone);
+      if (!accepted) return;
+      await _rememberInstalled(ref);
+      if (context.mounted) showNote(context, context.l.installDone);
     case InstallMode.shareSheet:
-      await showAppSheet<void>(context, (context) => const _ShareSheetSteps());
+      // Safari cannot tell whether the steps were followed; once shown, the
+      // offer is not repeated.
+      await _rememberInstalled(ref);
+      if (context.mounted) await showAppSheet<void>(context, (context) => const _ShareSheetSteps());
     case InstallMode.installed:
       showNote(context, context.l.installAlready);
     case InstallMode.unavailable:
@@ -24,9 +36,21 @@ Future<void> startInstall(BuildContext context, WidgetRef ref) async {
 }
 
 final _installHiddenProvider = storeQuery((s, _) async {
+  if (await s.setting(_installedKey) == '1') return true;
   final until = DateTime.tryParse(await s.setting(_hiddenKey) ?? '');
   return until != null && s.now.isBefore(until);
 });
+
+/// Whether to offer installing anywhere in the app.
+final installOfferedProvider = Provider<bool>((ref) {
+  final mode = ref.watch(installModeProvider).value ?? InstallMode.unavailable;
+  if (mode == InstallMode.installed) return false;
+  return !(ref.watch(_installHiddenProvider).value ?? true) || mode == InstallMode.prompt;
+});
+
+Future<void> _rememberInstalledOnce(WidgetRef ref) async {
+  if (await ref.read(storeProvider).setting(_installedKey) != '1') await _rememberInstalled(ref);
+}
 
 /// Home card shown in a browser that can install, until installed or put off.
 class InstallCard extends ConsumerWidget {
@@ -35,6 +59,7 @@ class InstallCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(installModeProvider).value ?? InstallMode.unavailable;
+    if (mode == InstallMode.installed) unawaited(_rememberInstalledOnce(ref));
     final hidden = ref.watch(_installHiddenProvider).value ?? true;
     if (hidden || (mode != InstallMode.prompt && mode != InstallMode.shareSheet)) return const SizedBox.shrink();
     return AppCard(

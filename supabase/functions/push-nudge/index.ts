@@ -1,0 +1,87 @@
+import webpush from "npm:web-push@3";
+import { admin, json } from "../_shared/http.ts";
+import nudges from "./nudges.json" with { type: "json" };
+
+// Sends the reminder that is due in each reader's own time zone. Called every
+// half hour by pg_cron; each slot reaches a browser at most once a day.
+//
+// Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (a mailto: or
+// https: contact) and PUSH_CRON_SECRET, which the cron call sends back.
+
+type Nudge = { title: string; body: string; route: string };
+type Slot = { id: string; hour: number; minute: number; messages: Nudge[] };
+
+const slots = nudges.slots as Slot[];
+const WINDOW_MINUTES = 30;
+const MAX_FAILURES = 3;
+
+function localClock(zone: string, now: Date) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: zone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "0";
+  return { day: `${get("year")}-${get("month")}-${get("day")}`, minutes: Number(get("hour")) * 60 + Number(get("minute")) };
+}
+
+function dueSlot(minutes: number): Slot | undefined {
+  return slots.find((s) => {
+    const start = s.hour * 60 + s.minute;
+    return minutes >= start && minutes < start + WINDOW_MINUTES;
+  });
+}
+
+// The day of the year picks the message, so a slot never repeats two days in a row.
+function pick(slot: Slot, day: string): Nudge {
+  const date = new Date(`${day}T00:00:00Z`);
+  const index = Math.floor((date.getTime() - Date.UTC(date.getUTCFullYear(), 0, 1)) / 86_400_000);
+  return slot.messages[index % slot.messages.length];
+}
+
+Deno.serve(async (req) => {
+  if (req.headers.get("x-cron-secret") !== Deno.env.get("PUSH_CRON_SECRET")) return json({ error: "forbidden" }, 403);
+  webpush.setVapidDetails(
+    Deno.env.get("VAPID_SUBJECT")!,
+    Deno.env.get("VAPID_PUBLIC_KEY")!,
+    Deno.env.get("VAPID_PRIVATE_KEY")!,
+  );
+
+  const db = admin();
+  const { data: rows, error } = await db.from("push_subscriptions").select("*");
+  if (error) return json({ error: "read" }, 500);
+
+  const now = new Date();
+  let sent = 0;
+  for (const row of rows ?? []) {
+    const clock = localClock(row.time_zone, now);
+    const slot = dueSlot(clock.minutes);
+    if (!slot) continue;
+    const mark = `${clock.day}:${slot.id}`;
+    if (row.last_slot === mark) continue;
+
+    const nudge = pick(slot, clock.day);
+    try {
+      await webpush.sendNotification(
+        { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
+        JSON.stringify({ ...nudge, tag: slot.id }),
+        { TTL: WINDOW_MINUTES * 60 },
+      );
+      await db.from("push_subscriptions").update({ last_slot: mark, failures: 0 }).eq("endpoint", row.endpoint);
+      sent++;
+    } catch (e) {
+      const status = (e as { statusCode?: number }).statusCode;
+      // 404 and 410 mean the browser dropped the subscription for good.
+      if (status === 404 || status === 410 || row.failures + 1 >= MAX_FAILURES) {
+        await db.from("push_subscriptions").delete().eq("endpoint", row.endpoint);
+      } else {
+        await db.from("push_subscriptions").update({ failures: row.failures + 1 }).eq("endpoint", row.endpoint);
+      }
+    }
+  }
+  return json({ sent });
+});

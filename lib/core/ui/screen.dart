@@ -251,7 +251,7 @@ class _ScrollBodyState extends State<_ScrollBody> {
                 child: ListView.builder(
                   controller: _controller,
                   padding: widget.padding,
-                  scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(250),
                   itemCount: widget.children.length,
                   itemBuilder: (context, i) => Padding(
                     padding: EdgeInsets.only(top: i == 0 ? 0 : widget.gap),
@@ -328,10 +328,7 @@ class _ArchCardState extends State<ArchCard> {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
-        boxShadow: [
-          BoxShadow(color: context.tone.pine.withValues(alpha: 0.28), blurRadius: 18.u, offset: Offset(0, 8.u)),
-          BoxShadow(color: context.tone.pine.withValues(alpha: 0.18), blurRadius: 4.u, offset: Offset(0, 2.u)),
-        ],
+        boxShadow: [BoxShadow(color: context.tone.pine.withValues(alpha: 0.22), offset: Offset(0, 3.u))],
       ),
       child: ClipRRect(
         borderRadius: radius,

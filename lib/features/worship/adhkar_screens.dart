@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/content/content.dart';
 import 'package:rakatain/core/data/app_store.dart';
 import 'package:rakatain/core/domain/planning.dart';
@@ -482,6 +483,10 @@ class DuaScreen extends ConsumerStatefulWidget {
 
 class _DuaScreenState extends ConsumerState<DuaScreen> {
   int _selected = 0;
+  bool _allSituations = false;
+
+  /// Situations shown before "more": enough for one glance on a phone.
+  static const _firstSituations = 10;
   final _query = TextEditingController();
 
   @override
@@ -560,14 +565,21 @@ class _DuaScreenState extends ConsumerState<DuaScreen> {
             runSpacing: 5.u,
             children: [
               for (final (i, e) in duas.indexed)
+                if (_allSituations || i < _firstSituations || i == _selected)
+                  Pill(
+                    e['key'] as String,
+                    size: 10.5,
+                    selected: i == _selected,
+                    onTap: () {
+                      setState(() => _selected = i);
+                      ref.read(storeProvider).logEvent('dua_read', ref: e['key'] as String);
+                    },
+                  ),
+              if (duas.length > _firstSituations)
                 Pill(
-                  e['key'] as String,
+                  _allSituations ? context.l.duaFewer : context.l.duaMore(toArabicDigits(duas.length - _firstSituations)),
                   size: 10.5,
-                  selected: i == _selected,
-                  onTap: () {
-                    setState(() => _selected = i);
-                    ref.read(storeProvider).logEvent('dua_read', ref: e['key'] as String);
-                  },
+                  onTap: () => setState(() => _allSituations = !_allSituations),
                 ),
             ],
           ),

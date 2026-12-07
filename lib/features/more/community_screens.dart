@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/core/content/answers.dart';
+import 'package:rakatain/core/content/search.dart';
 import 'package:rakatain/core/domain/rafiq_intents.dart';
-import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/ui.dart';
+import 'package:rakatain/features/rafiq/rafiq_screen.dart';
+import 'package:rakatain/features/worship/content_search.dart';
 
 /// Screen 33.
 class AskScreen extends ConsumerWidget {
@@ -41,15 +44,16 @@ class AskScreen extends ConsumerWidget {
           ),
         ),
         AppButton(context.l.reviewedAnswers, tone: ButtonTone.soft, onTap: () => context.push('/ask/bank')),
-        AppButton(context.l.sendToSheikh, tone: ButtonTone.soft, onTap: () => context.push('/ask/sheikh')),
-        AppButton(context.l.myQuestions, tone: ButtonTone.text, onTap: () => context.push('/ask/mine')),
+        AppButton(context.l.askSearchTitle, tone: ButtonTone.soft, onTap: () => context.push('/ask/sheikh')),
         InfoCard(color: context.tone.amberLight, child: Body(context.l.notFatwaNote, size: 9.8)),
       ],
     );
   }
 }
 
-/// Questions leave without identity, and only after explicit consent.
+/// Answers a religious question from what the app holds and has reviewed:
+/// verses by topic, sound hadith, duas and adhkar. Anything it cannot answer
+/// goes to the official fatwa bodies, by phone or by searching their sites.
 class AskSheikhScreen extends ConsumerStatefulWidget {
   const AskSheikhScreen({super.key});
 
@@ -59,9 +63,9 @@ class AskSheikhScreen extends ConsumerStatefulWidget {
 
 class _AskSheikhScreenState extends ConsumerState<AskSheikhScreen> {
   final _text = TextEditingController();
-  int _topic = 0;
-  bool _consent = false;
-  bool _busy = false;
+  String _asked = '';
+  LocalAnswer? _answer;
+  SearchResult? _found;
 
   @override
   void dispose() {
@@ -69,133 +73,117 @@ class _AskSheikhScreenState extends ConsumerState<AskSheikhScreen> {
     super.dispose();
   }
 
-  Future<void> _send(List<String> topics) async {
-    final account = ref.read(accountServiceProvider);
-    if (account.status != AccountStatus.signedIn) {
-      showNote(context, context.l.needAccount);
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      await account.callFunction('ask-sheikh', {
-        'topic': topics[_topic],
-        'text': scrubPersonalData(_text.text.trim()),
-      });
-      if (mounted) {
-        showNote(context, context.l.questionSent);
-        context.pushReplacement('/ask/mine');
-      }
-    } catch (_) {
-      if (mounted) showNote(context, context.l.serviceClosed);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+  Future<void> _search([String? corrected]) async {
+    final query = (corrected ?? _text.text).trim();
+    if (query.length < 3) return;
+    if (corrected != null) _text.text = corrected;
+    FocusScope.of(context).unfocus();
+    final answer = (await ref.read(localAnswererProvider.future)).answer(query);
+    if (!mounted) return;
+    setState(() {
+      _asked = query;
+      _answer = answer.isEmpty ? null : answer;
+      _found = ref.read(contentSearchProvider).search(query, limit: 6);
+    });
   }
+
+  void _searchSite(String site) => ref
+      .read(externalServiceProvider)
+      .open('https://www.google.com/search?q=${Uri.encodeQueryComponent('site:$site $_asked')}');
 
   @override
   Widget build(BuildContext context) {
-    final topics = [
-      context.l.tPrayer,
-      context.l.tFast,
-      context.l.tZakat,
-      context.l.tFamily,
-      context.l.tDealings,
-      context.l.tOther,
-    ];
-    final ready = _consent && _text.text.trim().length >= 10;
+    final answer = _answer;
+    final found = _found;
+    final searched = _asked.isNotEmpty;
+    final nothing = searched && answer == null && (found == null || found.hits.isEmpty);
     return AppScreen(
-      title: context.l.sendToSheikhTitle,
-      rafiq: false,
-      footer: AppButton(context.l.sendQuestion, busy: _busy, onTap: ready ? () => _send(topics) : null),
+      title: context.l.askSearchTitle,
       children: [
-        SectionLabel(context.l.questionTopic),
-        Wrap(
-          spacing: 5.u,
-          runSpacing: 5.u,
-          children: [
-            for (final (i, t) in topics.indexed)
-              Pill(t, size: 10, selected: i == _topic, onTap: () => setState(() => _topic = i)),
-          ],
-        ),
-        SectionLabel(context.l.yourQuestion),
         TextField(
           controller: _text,
-          maxLines: 4,
-          maxLength: 800,
-          onChanged: (_) => setState(() {}),
+          maxLines: 3,
+          minLines: 1,
+          maxLength: 300,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => _search(),
           decoration: InputDecoration(hintText: context.l.questionHint),
         ),
-        Muted(context.l.sheikhPrivacy),
-        OptionTile(
-          context.l.sheikhConsent,
-          multi: true,
-          selected: _consent,
-          onTap: () => setState(() => _consent = !_consent),
-        ),
-        Muted(context.l.replyTime, center: true),
+        AppButton(context.l.askSearchAction, icon: Ic.search, onTap: _search),
+        if (answer != null) ...[
+          SectionLabel(context.l.askFromQuran),
+          for (final (surah, from, to) in answer.verses)
+            AyahCard(surah: surah, ayah: from, to: to == from ? null : to, size: 12),
+          for (final id in answer.hadith) HadithCard(id, size: 11),
+          for (final (route, label) in answer.go)
+            AppButton(label, tone: ButtonTone.soft, onTap: () => context.push(route)),
+        ],
+        if (found != null && (found.hits.isNotEmpty || found.suggestion != null)) ...[
+          SectionLabel(context.l.askFromDuas),
+          SearchResultsView(
+            result: found,
+            query: _asked,
+            limit: 6,
+            onSituation: (_) => context.push('/duas'),
+            onSuggestion: _search,
+          ),
+        ],
+        if (nothing) InfoCard(child: Body(context.l.askNothing, size: 10)),
+        if (searched) ...[
+          SectionLabel(context.l.askOfficial),
+          if (_asked.isNotEmpty)
+            Row(
+              children: [
+                Expanded(
+                  child: AppButton(
+                    context.l.askSearchIfta,
+                    tone: ButtonTone.outline,
+                    onTap: () => _searchSite('dar-alifta.org'),
+                  ),
+                ),
+                SizedBox(width: 5.u),
+                Expanded(
+                  child: AppButton(
+                    context.l.askSearchAzhar,
+                    tone: ButtonTone.outline,
+                    onTap: () => _searchSite('azhar.eg'),
+                  ),
+                ),
+              ],
+            ),
+        ],
+        const _FatwaContacts(),
+        InfoCard(color: context.tone.amberLight, child: Body(context.l.notFatwaNote, size: 9.8)),
       ],
     );
   }
 }
 
-/// Row level security limits this list to the asker's own questions.
-class MyQuestionsScreen extends ConsumerWidget {
-  const MyQuestionsScreen({super.key});
+/// Phone lines of the two official fatwa bodies in Egypt, as they publish them.
+class _FatwaContacts extends ConsumerWidget {
+  const _FatwaContacts();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return AppScreen(
-      title: context.l.myQuestions,
+    final external = ref.read(externalServiceProvider);
+    Widget body(String name, String hours, String number, String abroad) => AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Heading(name, size: 11),
+          Muted(hours, size: 9.5),
+          SizedBox(height: 5.u),
+          AppButton(context.l.callNumber(number), icon: Ic.phone, onTap: () => external.call(number)),
+          Muted(context.l.callAbroad(abroad), size: 9.5, center: true),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FutureBuilder(
-          future: ref.read(accountServiceProvider).select('questions', order: 'created_at'),
-          builder: (context, snap) {
-            final rows = snap.data ?? const [];
-            if (rows.isEmpty) return EmptyNote(context.l.noQuestions, icon: Ic.messageCircle);
-            return Column(
-              children: [
-                for (final q in rows)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: 5.u),
-                    child: AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Flexible(child: Muted(q['topic'] as String? ?? '')),
-                              SizedBox(width: 6.u),
-                              Flexible(
-                                child: Pill(
-                                  q['answer'] == null ? context.l.underReview : context.l.answered,
-                                  selected: q['answer'] != null,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Body(q['text'] as String? ?? '', size: 10),
-                          if (q['answer'] != null) ...[
-                            SizedBox(height: 4.u),
-                            InfoCard(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Heading(context.l.sheikhLicensed, size: 9.6),
-                                  Body(q['answer'] as String, size: 10),
-                                ],
-                              ),
-                            ),
-                            Muted(context.l.answerScope),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
+        body(context.l.iftaName, context.l.iftaHours, '107', '0020225970400'),
+        SizedBox(height: 6.u),
+        body(context.l.azharFatwaName, context.l.azharFatwaHours, '19906', '0020219906'),
       ],
     );
   }
@@ -265,7 +253,7 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
           },
         ),
         Muted(context.l.bankRule, center: true),
-        AppButton(context.l.sendToSheikh, tone: ButtonTone.soft, onTap: () => context.push('/ask/sheikh')),
+        AppButton(context.l.askSearchTitle, tone: ButtonTone.soft, onTap: () => context.push('/ask/sheikh')),
       ],
     );
   }
@@ -284,7 +272,7 @@ class YouthScreen extends StatelessWidget {
         for (final q in questions)
           AppCard(onTap: () => context.push('/ask/sheikh'), child: Heading(q, size: 10.5)),
         Muted(context.l.youthNote),
-        AppButton(context.l.sendYourQuestion, onTap: () => context.push('/ask/sheikh')),
+        AppButton(context.l.askSearchTitle, onTap: () => context.push('/ask/sheikh')),
         AppButton(context.l.youthSupport, tone: ButtonTone.text, onTap: () => context.push('/support')),
       ],
     );

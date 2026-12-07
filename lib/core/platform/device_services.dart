@@ -22,6 +22,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 class DeviceLocationService implements LocationService {
   @override
+  bool get compassNeedsPermission => false;
+
+  @override
+  Future<bool> allowCompass() async => true;
+
+  @override
   Future<GeoPoint?> current() async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) return null;

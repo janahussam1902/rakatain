@@ -1002,7 +1002,6 @@
   "myLook": "شكل طفلي",
   "myPage": "صفحتي",
   "myProgress": "تطوراتي",
-  "myQuestions": "أسئلتي",
   "nAyahs": "{n} آيات",
   "@nAyahs": {
     "placeholders": {
@@ -1430,8 +1429,6 @@
       }
     }
   },
-  "questionSent": "سؤالك اتبعت. الرد عادة خلال 48 ساعة.",
-  "questionTopic": "موضوع السؤال",
   "questionsWords": "أسئلة وكلمات",
   "rabbAnswers": "ربنا بيرد عليك",
   "rafiqCare": "ربنا يهون عليك. تحب دعاء أو سورة تسمعها؟ ولو الضيق كبير، كلم حد بتثق فيه أو متخصص، دي مش حاجة تشيلها لوحدك.",
@@ -1601,7 +1598,6 @@
   "repentAsk": "عايز تبعد عن إيه؟",
   "repentPrivate": "الصفحة دي على موبايلك بس، بالبصمة. مش بتتزامن ولا بتخرج منه.",
   "repentTitle": "صفحتي للتوبة",
-  "replyTime": "الرد عادة خلال 48 ساعة. لو مستعجل: 107.",
   "reportError": "في غلط هنا؟",
   "reportReceived": "وصلنا. هنراجعها، وشكرًا.",
   "resultTitle": "نتيجة التسميع",
@@ -1696,14 +1692,9 @@
   "sendCard": "ابعت الكارت",
   "sendCode": "ابعت كود التأكيد",
   "sendForReview": "ابعتها للمراجعة",
-  "sendQuestion": "ابعت السؤال",
   "sendToCharity": "ابعتهم لجهة رسمية",
-  "sendToSheikh": "ابعت سؤالك لشيخ",
-  "sendToSheikhTitle": "اسأل شيخ",
   "sendToSomeone": "ابعته لحد تحب له الخير",
-  "sendYourQuestion": "ابعت سؤالك",
   "sentForReview": "اتبعتت للمراجعة. شكرًا.",
-  "serviceClosed": "الخدمة لسه مش متاحة. لو مستعجل: 107.",
   "sessionCount": "الجلسة دي: {n} تسبيحة · بتتسجل في إنجازاتك",
   "@sessionCount": {
     "placeholders": {
@@ -1721,9 +1712,7 @@
   "shahadaText": "أشهد أن لا إله إلا الله، وأشهد أن محمدًا رسول الله",
   "shareApp": "ابعته",
   "shareText": "جرب تطبيق ركعتين: قرآن وصلاة وأذكار، خطوة واحدة كل يوم.",
-  "sheikhConsent": "موافق إن السؤال يتبعت لمجموعة الشيوخ على تليجرام، ويتحفظ هو والإجابة في حسابي.",
   "sheikhLicensed": "الشيخ · مرخص بالفتوى",
-  "sheikhPrivacy": "الشيوخ مش هيشوفوا اسمك ولا إيميلك. ما تكتبش أسماء أو أرقام في السؤال.",
   "sheikhVoice": "صوت الشيخ",
   "showAyat": "إظهار الآيات",
   "showNextAyah": "وريني",
@@ -1972,12 +1961,6 @@
     }
   },
   "surahsMemorized": "السور اللي حفظتها",
-  "tDealings": "المعاملات",
-  "tFamily": "الأسرة",
-  "tFast": "الصيام",
-  "tOther": "غير كدة",
-  "tPrayer": "الصلاة",
-  "tZakat": "الزكاة",
   "tabCollections": "التجميعات",
   "tabHabit": "ابني عادة",
   "tabHifz": "حفظني",
@@ -2166,7 +2149,6 @@
   "youChoose": "إنت اللي بتختار. دي أفكار بس.",
   "yourLocation": "موقعك",
   "yourMap": "خريطتك",
-  "yourQuestion": "سؤالك",
   "yourReason": "نيتك: {reason}",
   "@yourReason": {
     "placeholders": {
@@ -3041,5 +3023,31 @@
   "installIosStep2": "اختار «إضافة إلى الشاشة الرئيسية»",
   "installIosStep3": "دوس «إضافة»، وهتلاقي ركعتين على شاشتك",
   "installIosNote": "لو مش لاقي الاختيار، افتح الموقع من Safari الأول.",
-  "installGotIt": "تمام"
+  "installGotIt": "تمام",
+  "pushTitle": "خليني أفكّرك بلطف",
+  "pushBody": "تلات تذكيرات خفيفة في اليوم: الصبح والعصر وبالليل. تقدر تقفلها من الإعدادات في أي وقت.",
+  "pushAction": "فعّل التذكيرات",
+  "pushToggle": "تذكيرات خفيفة على الموبايل",
+  "pushOn": "تمام، هفكّرك بلطف.",
+  "pushRefused": "الإشعارات مقفولة. اسمح بيها من إعدادات المتصفح وجرّب تاني.",
+  "askSearchTitle": "دوّر على إجابة سؤالك",
+  "askSearchAction": "دوّر",
+  "askFromQuran": "من القرآن والسنة الصحيحة",
+  "askFromDuas": "من الأدعية والأذكار",
+  "askNothing": "ملقتش إجابة لسؤالك في المحتوى المراجَع عندنا. اسأل جهة الفتوى الرسمية بالأرقام تحت، أو دوّر في مواقعهم.",
+  "askOfficial": "دوّر في مواقع الفتوى الرسمية",
+  "askSearchIfta": "موقع دار الإفتاء",
+  "askSearchAzhar": "موقع الأزهر",
+  "iftaHours": "الخط الساخن من داخل مصر.",
+  "azharFatwaName": "مركز الأزهر العالمي للفتوى الإلكترونية",
+  "azharFatwaHours": "بسعر المكالمة العادية، في أيام العمل الرسمية.",
+  "callNumber": "اتصل بـ {number}",
+  "callAbroad": "من برا مصر: {number}",
+  "@callNumber": {"placeholders": {"number": {"type": "Object"}}},
+  "@callAbroad": {"placeholders": {"number": {"type": "Object"}}},
+  "duaMore": "مواقف تانية ({count})",
+  "@duaMore": {"placeholders": {"count": {"type": "Object"}}},
+  "duaFewer": "أقل",
+  "compassAllow": "شغّل البوصلة",
+  "compassDenied": "البوصلة محتاجة إذن الحركة. افتح الصفحة تاني واسمح بيه."
 }

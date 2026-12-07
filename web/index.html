@@ -110,6 +110,95 @@
     })();
   </script>
   <script>
+    // Compass for the qibla screen. iPhone reports a true heading after the
+    // reader allows motion access from a tap; Android Chrome reports an
+    // absolute orientation that is turned into a heading here.
+    window.rakatainCompass = (function () {
+      var running = false;
+      function send(heading, accuracy) {
+        window.dispatchEvent(new CustomEvent('rakatain-heading', { detail: { heading: heading, accuracy: accuracy } }));
+      }
+      function apple(event) {
+        if (typeof event.webkitCompassHeading === 'number') {
+          send(event.webkitCompassHeading, typeof event.webkitCompassAccuracy === 'number' ? event.webkitCompassAccuracy : -1);
+        }
+      }
+      function absolute(event) {
+        if (typeof event.alpha !== 'number') return;
+        var turned = (screen.orientation && screen.orientation.angle) || 0;
+        send((360 - event.alpha + turned) % 360, -1);
+      }
+      return {
+        needsPermission: function () {
+          return typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
+        },
+        requestPermission: function () {
+          if (!this.needsPermission()) return Promise.resolve(true);
+          return DeviceOrientationEvent.requestPermission()
+            .then(function (answer) { return answer === 'granted'; })
+            .catch(function () { return false; });
+        },
+        start: function () {
+          if (running) return;
+          running = true;
+          if ('ondeviceorientationabsolute' in window) {
+            window.addEventListener('deviceorientationabsolute', absolute);
+          } else {
+            window.addEventListener('deviceorientation', apple);
+          }
+        },
+        stop: function () {
+          running = false;
+          window.removeEventListener('deviceorientationabsolute', absolute);
+          window.removeEventListener('deviceorientation', apple);
+        }
+      };
+    })();
+  </script>
+  <script>
+    // Web push for gentle reminders. iPhone only allows it once the site is
+    // on the home screen, and every browser asks the reader first.
+    window.rakatainPush = (function () {
+      function key(base64) {
+        var padded = (base64 + '===='.slice((base64.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+        var raw = atob(padded);
+        var out = new Uint8Array(raw.length);
+        for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+        return out;
+      }
+      function registration() {
+        return navigator.serviceWorker.getRegistration().then(function (r) {
+          return r || navigator.serviceWorker.register('sw.js');
+        });
+      }
+      return {
+        supported: function () {
+          return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+        },
+        subscribe: function (publicKey) {
+          return Notification.requestPermission().then(function (answer) {
+            if (answer !== 'granted') return '';
+            return registration().then(function (r) {
+              return r.pushManager.getSubscription().then(function (current) {
+                return current || r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(publicKey) });
+              });
+            }).then(function (subscription) { return JSON.stringify(subscription); });
+          }).catch(function () { return ''; });
+        },
+        unsubscribe: function () {
+          return registration().then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) {
+            if (!s) return '';
+            var endpoint = s.endpoint;
+            return s.unsubscribe().then(function () { return endpoint; });
+          }).catch(function () { return ''; });
+        },
+        timeZone: function () {
+          try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { return ''; }
+        }
+      };
+    })();
+  </script>
+  <script>
     (function () {
       // One fixed line, gone the moment the app draws its first frame.
       var splash = document.getElementById('splash');
