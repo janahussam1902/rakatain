@@ -40,6 +40,7 @@ The code cannot settle these. Each needs a person or an account.
 - [ ] Verse story image shares to Instagram, WhatsApp and TikTok; the daily verse notification opens the right verse.
 - [ ] Verse audio in background and on the lock screen. iOS builds have never been compiled yet.
 - [ ] Google Play policy declarations for exact alarms and full-screen intent.
+- [ ] Play Console > App content: "Contains ads" = No, "Advertising ID" = No. The app ships no ad, analytics or tracking SDK; `test/release/no_ads_test.dart` fails the build if one is added, and the manifest strips the advertising ID permission.
 - [ ] Upgrade from the previous version keeps all data.
 - [ ] Sign-in: email code, wrong code five times, expired code, resend after 60 seconds, Google and Apple, sign out then sign in with a different account on the same phone (the first account's data must not appear or upload).
 
