@@ -87,6 +87,7 @@ class AppEvents {
     await _container.read(remindersProvider).replanAll(_container.read(scheduleProvider), l);
     await _announceBroadcast(store, l);
     _watchPresence();
+    await _shareContact(store);
   }
 
   /// The comeback nudge waits two hours after the reader leaves. The app
@@ -110,6 +111,14 @@ class AppEvents {
         onShow: () => unawaited(reminders.cancelComeback()),
       );
     }
+  }
+
+  /// Accounts made before the name and phone were asked for get them here.
+  Future<void> _shareContact(AppStore store) async {
+    final account = _container.read(accountServiceProvider);
+    final name = (await store.adultProfile())?.name;
+    if (account.status != AccountStatus.signedIn || name == null || name.isEmpty) return;
+    await account.saveContact(name: name, phone: await store.setting('phone') ?? '');
   }
 
   /// A dua sent to everyone shows once as a notification on the next launch;

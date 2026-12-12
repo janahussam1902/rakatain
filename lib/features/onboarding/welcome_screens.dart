@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/app/providers.dart';
@@ -182,21 +184,31 @@ class AudienceScreen extends ConsumerStatefulWidget {
 }
 
 class _AudienceScreenState extends ConsumerState<AudienceScreen> {
+  static final _validPhone = RegExp(r'^\+?\d{8,15}$');
+
   final _name = TextEditingController();
+  final _phone = TextEditingController();
   String _gender = 'm';
   bool _withChild = false;
 
   @override
   void dispose() {
     _name.dispose();
+    _phone.dispose();
     super.dispose();
   }
+
+  String get _phoneDigits => _phone.text.replaceAll(RegExp(r'[\s-]'), '');
+
+  bool get _ready => _name.text.trim().isNotEmpty && _validPhone.hasMatch(_phoneDigits);
 
   Future<void> _next() async {
     final store = ref.read(storeProvider);
     final name = _name.text.trim();
-    if (name.isEmpty) return;
+    if (!_ready) return;
     await store.saveAdult(name: name, gender: _gender);
+    await store.setSetting('phone', _phoneDigits);
+    unawaited(ref.read(accountServiceProvider).saveContact(name: name, phone: _phoneDigits));
     final quick = await store.setting('signup_mode') == 'quick';
     if (!mounted) return;
     if (_withChild) {
@@ -210,9 +222,9 @@ class _AudienceScreenState extends ConsumerState<AudienceScreen> {
   Widget build(BuildContext context) {
     return AppScreen(
       rafiq: false,
-      footer: ValueListenableBuilder(
-        valueListenable: _name,
-        builder: (context, value, _) => AppButton(context.l.next, onTap: value.text.trim().isEmpty ? null : _next),
+      footer: ListenableBuilder(
+        listenable: Listenable.merge([_name, _phone]),
+        builder: (context, _) => AppButton(context.l.next, onTap: _ready ? _next : null),
       ),
       children: [
         Heading(context.l.audienceTitle, size: 15),
@@ -247,6 +259,19 @@ class _AudienceScreenState extends ConsumerState<AudienceScreen> {
           ],
         ),
         Muted(context.l.audienceGenderWhy),
+        SectionLabel(context.l.audiencePhoneLabel),
+        TextField(
+          controller: _phone,
+          keyboardType: TextInputType.phone,
+          autofillHints: const [AutofillHints.telephoneNumber],
+          textDirection: TextDirection.ltr,
+          maxLength: 18,
+          decoration: InputDecoration(
+            hintText: '01012345678',
+            counterText: '',
+          ),
+        ),
+        Muted(context.l.audiencePhoneWhy),
       ],
     );
   }

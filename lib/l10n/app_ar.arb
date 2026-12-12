@@ -105,6 +105,8 @@
   "audienceGenderWhy": "لنخاطبك بالصيغة الصحيحة في المنبه والرسائل.",
   "audienceNameHint": "اسمك",
   "audienceNameLabel": "بماذا نناديك؟",
+  "audiencePhoneLabel": "رقم هاتفك",
+  "audiencePhoneWhy": "يُحفظ في حسابك فقط، ولا نشاركه مع أحد.",
   "audienceNote": "سيكون لك ملف شخصي،\nولكل طفل ملف شخصي وواجهة تناسب عمره.",
   "audienceSelf": "لي وحدي",
   "audienceTitle": "لمن ستستخدم التطبيق؟",

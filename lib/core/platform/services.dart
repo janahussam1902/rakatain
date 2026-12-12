@@ -263,6 +263,10 @@ abstract interface class AccountService {
   /// address with a different password comes back as [CodeResult.wrong].
   Future<CodeResult> signInWithPassword(String email, String password);
 
+  /// Keeps the reader's name and phone on their account, so they show in the
+  /// dashboard and can address them in account emails.
+  Future<void> saveContact({required String name, required String phone});
+
   /// Opens the provider's sign-in page. Returns false when it could not be shown.
   Future<bool> signInWithGoogle();
   Future<bool> signInWithApple();

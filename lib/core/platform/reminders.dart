@@ -86,6 +86,25 @@ class Reminders {
     await planCompanion(schedule);
   }
 
+  /// Every reminder opens with the reader's first name, so it reads as a
+  /// message to them rather than a broadcast.
+  Future<void> _schedule(LocalNotice notice) async {
+    final name = (await store.adultProfile())?.name?.trim().split(RegExp(r'\s+')).first ?? '';
+    if (name.isEmpty || notice.title.startsWith(name)) return notifications.schedule(notice);
+    return notifications.schedule(
+      LocalNotice(
+        id: notice.id,
+        at: notice.at,
+        title: '$name، ${notice.title}',
+        body: notice.body,
+        channel: notice.channel,
+        payload: notice.payload,
+        actions: notice.actions,
+        fullSound: notice.fullSound,
+      ),
+    );
+  }
+
   Future<CompanionPlanner> _companion() async {
     final cached = _planner;
     if (cached != null) return cached;
@@ -133,7 +152,7 @@ class Reminders {
       final notices = planner.day(schedule.day(date), nightThird: schedule.lastThirdStart(date), duas: duas, night: night);
       for (final (i, notice) in notices.indexed) {
         if (notice.at.isBefore(now)) continue;
-        await notifications.schedule(
+        await _schedule(
           LocalNotice(
             id: NoticeIds.companion + d * 20 + i,
             at: notice.at,
@@ -157,7 +176,7 @@ class Reminders {
     for (var d = 1; d <= 2; d++) {
       final date = now.add(Duration(days: d));
       final (s, a, from, until) = verses[(date.difference(DateTime(2026)).inDays) % verses.length];
-      await notifications.schedule(
+      await _schedule(
         LocalNotice(
           id: NoticeIds.missed + d,
           at: DateTime(date.year, date.month, date.day, 20, 30),
@@ -179,7 +198,7 @@ class Reminders {
     if (at.hour < _comebackFrom || at.hour >= _comebackUntil) return;
     final planner = await _companion();
     final (title, body) = planner.comeback(CompanionPlanner.dayNumber(at) * 3 + at.hour ~/ 5);
-    await notifications.schedule(
+    await _schedule(
       LocalNotice(id: NoticeIds.comeback, at: at, title: title, body: body, channel: 'daily', payload: '/quran'),
     );
   }
@@ -199,7 +218,7 @@ class Reminders {
       for (final prayer in Prayer.values) {
         final at = day.timeOf(prayer).subtract(preAdhanLead);
         if (at.isBefore(now)) continue;
-        await notifications.schedule(
+        await _schedule(
           LocalNotice(
             id: NoticeIds.preAdhan + d * 10 + prayer.index,
             at: at,
@@ -226,7 +245,7 @@ class Reminders {
       for (final prayer in Prayer.values) {
         final at = day.timeOf(prayer);
         if (at.isBefore(now)) continue;
-        await notifications.schedule(
+        await _schedule(
           LocalNotice(
             id: NoticeIds.adhan + d * 10 + prayer.index,
             at: at,
@@ -300,7 +319,7 @@ class Reminders {
       final at = DateTime(date.year, date.month, date.day).add(Duration(minutes: minutes));
       if (at.isBefore(now)) continue;
       final name = names[nameIndexFor(date, names.length)];
-      await notifications.schedule(
+      await _schedule(
         LocalNotice(
           id: NoticeIds.name + d,
           at: at,
@@ -327,7 +346,7 @@ class Reminders {
       final (topic, verse) = library.verseOfDay(date);
       final words = content.quran.ayah(verse.surah, verse.ayah).split(' ');
       final text = verse.hasSlice ? words.sublist(verse.from!, verse.until).join(' ') : words.join(' ');
-      await notifications.schedule(
+      await _schedule(
         LocalNotice(
           id: NoticeIds.verse + d,
           at: at,
@@ -354,7 +373,7 @@ class Reminders {
       final date = now.add(Duration(days: d));
       final at = DateTime(date.year, date.month, date.day).add(Duration(minutes: minutes));
       if (at.isBefore(now)) continue;
-      await notifications.schedule(
+      await _schedule(
         LocalNotice(
           id: NoticeIds.qada + d,
           at: at,
@@ -380,7 +399,7 @@ class Reminders {
       final date = now.add(Duration(days: d));
       final at = DateTime(date.year, date.month, date.day).add(Duration(minutes: minutes));
       if (at.isBefore(now) || progress.isDone(date) || progress.isExcused(date)) continue;
-      await notifications.schedule(
+      await _schedule(
         LocalNotice(
           id: NoticeIds.habit + d,
           at: at,
@@ -404,7 +423,7 @@ class Reminders {
     final now = store.now;
     for (var d = 1; d <= 3; d++) {
       final date = now.add(Duration(days: d));
-      await notifications.schedule(
+      await _schedule(
         LocalNotice(
           id: NoticeIds.dua + d - 1,
           at: DateTime(date.year, date.month, date.day, 10),

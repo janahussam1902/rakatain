@@ -23,6 +23,8 @@ class OfflineAccountService implements AccountService {
   @override
   Future<CodeResult> signInWithPassword(String email, String password) async => CodeResult.failed;
   @override
+  Future<void> saveContact({required String name, required String phone}) async {}
+  @override
   Future<bool> signInWithGoogle() async => false;
   @override
   Future<bool> signInWithApple() async => false;
@@ -141,6 +143,18 @@ class SupabaseAccountService implements AccountService {
       return _classify(e);
     } on Exception {
       return CodeResult.failed;
+    }
+  }
+
+  @override
+  Future<void> saveContact({required String name, required String phone}) async {
+    if (status != AccountStatus.signedIn) return;
+    try {
+      await _client.auth.updateUser(
+        UserAttributes(data: {'display_name': name, 'name': name, if (phone.isNotEmpty) 'phone_number': phone}),
+      );
+    } on Exception {
+      // Kept on the device; the next save carries it to the account.
     }
   }
 
