@@ -1175,8 +1175,16 @@
   "notTonight": "ليس الليلة · أكمل نومي",
   "notYet": "ليس بعد",
   "noteHint": "اكتب ملاحظتك على الآية",
-  "noticeAdhanTitle": "أذان {prayer}",
+  "noticeAdhanTitle": "أذان {prayer}، حيّ على الصلاة",
   "@noticeAdhanTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "Object"
+      }
+    }
+  },
+  "noticePreAdhanTitle": "بقيت ربع ساعة على أذان {prayer}",
+  "@noticePreAdhanTitle": {
     "placeholders": {
       "prayer": {
         "type": "Object"

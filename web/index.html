@@ -258,6 +258,22 @@
             .then(function () { return 'off'; })
             .catch(function () { return ''; });
         },
+        // This browser's subscription id, once it is subscribed; reminders
+        // are scheduled for it alone. Registration can lag the SDK by a moment.
+        subscription: function () {
+          if (!configured || !('Notification' in window) || Notification.permission !== 'granted') return Promise.resolve('');
+          return sdk().then(function (OneSignal) {
+            var push = OneSignal.User.PushSubscription;
+            return new Promise(function (resolve) {
+              var tries = 0;
+              (function poll() {
+                if (push.id && push.optedIn) return resolve(push.id);
+                if (++tries > 20) return resolve('');
+                setTimeout(poll, 250);
+              })();
+            });
+          }).catch(function () { return ''; });
+        },
         timeZone: function () {
           try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { return ''; }
         }

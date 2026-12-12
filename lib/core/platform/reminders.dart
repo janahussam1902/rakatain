@@ -13,6 +13,7 @@ import 'package:rakatain/l10n/gen/app_localizations.dart';
 /// Notification ids are grouped in ranges so each group can be re-planned alone.
 abstract final class NoticeIds {
   static const adhan = 1000;
+  static const preAdhan = 1100;
   static const fajrAlarm = 2000;
   static const qiyamAlarm = 2100;
   static const suhoorAlarm = 2200;
@@ -24,6 +25,7 @@ abstract final class NoticeIds {
   static const verse = 3700;
   static const broadcast = 3950;
   static const missed = 3960;
+  static const comeback = 3970;
   static const qada = 3800;
   static const companion = 4000;
 }
@@ -50,6 +52,17 @@ class Reminders {
   CompanionPlanner? _planner;
 
   static const _adhanDays = 3;
+  static const _preAdhanDays = 2;
+  static const preAdhanLead = Duration(minutes: 15);
+
+  /// How long the app may stay closed before a nudge to come back and read,
+  /// and the waking hours such a nudge may land in.
+  static const comebackAfter = Duration(hours: 2);
+  static const _comebackFrom = 8;
+  static const _comebackUntil = 22;
+
+  /// A habit with no reminder time of its own is recalled at midday.
+  static const _habitDefaultMinutes = 13 * 60 + 30;
 
   /// iOS keeps 64 pending notifications. Prayers take 15 and the companion
   /// about 20 over two days, so daily lines plan four days and weekly ones three.
@@ -61,6 +74,7 @@ class Reminders {
 
   Future<void> replanAll(PrayerSchedule schedule, AppLocalizations l) async {
     await planAdhan(schedule, l);
+    await planPreAdhan(schedule, l);
     await planFajrAlarm(schedule, l);
     await planQiyam(schedule, l);
     await planDailyName(l);
@@ -68,6 +82,7 @@ class Reminders {
     await planQada(l);
     await planHabit(l);
     await planMissedDay(l);
+    await cancelComeback();
     await planCompanion(schedule);
   }
 
@@ -93,6 +108,7 @@ class Reminders {
       },
       surahName: (n) => content.quran.surah(n).name,
       surahWords: (n) => content.quran.surah(n).ayahs.join(' ').split(' ').length,
+      ayahText: (s, a) => forSystemFont(content.quran.ayah(s, a)),
     );
   }
 
@@ -151,6 +167,49 @@ class Reminders {
           payload: '/home',
         ),
       );
+    }
+  }
+
+  /// Called whenever the app is left. Coming back cancels it through
+  /// [cancelComeback], so it only arrives after a real absence.
+  Future<void> planComeback() async {
+    await cancelComeback();
+    if (!await store.flag('missed_nudge', fallback: true)) return;
+    final at = store.now.add(comebackAfter);
+    if (at.hour < _comebackFrom || at.hour >= _comebackUntil) return;
+    final planner = await _companion();
+    final (title, body) = planner.comeback(CompanionPlanner.dayNumber(at) * 3 + at.hour ~/ 5);
+    await notifications.schedule(
+      LocalNotice(id: NoticeIds.comeback, at: at, title: title, body: body, channel: 'daily', payload: '/quran'),
+    );
+  }
+
+  Future<void> cancelComeback() => notifications.cancel(NoticeIds.comeback);
+
+  /// A quarter of an hour before each adhan: time to make wudu and get ready.
+  Future<void> planPreAdhan(PrayerSchedule schedule, AppLocalizations l) async {
+    await notifications.cancelRange(NoticeIds.preAdhan, NoticeIds.preAdhan + 19);
+    if (!await store.flag('adhan_enabled', fallback: true)) return;
+    if (await store.setting('excused_since') != null && await store.flag('excused_quiet')) return;
+    final now = store.now;
+    final labels = [l.prayerFajr, l.prayerDhuhr, l.prayerAsr, l.prayerMaghrib, l.prayerIsha];
+    final planner = await _companion();
+    for (var d = 0; d < _preAdhanDays; d++) {
+      final day = schedule.day(now.add(Duration(days: d)));
+      for (final prayer in Prayer.values) {
+        final at = day.timeOf(prayer).subtract(preAdhanLead);
+        if (at.isBefore(now)) continue;
+        await notifications.schedule(
+          LocalNotice(
+            id: NoticeIds.preAdhan + d * 10 + prayer.index,
+            at: at,
+            title: l.noticePreAdhanTitle(labels[prayer.index]),
+            body: planner.preAdhanBody(at, prayer.index),
+            channel: 'daily',
+            payload: '/prayer/log',
+          ),
+        );
+      }
     }
   }
 
@@ -313,8 +372,8 @@ class Reminders {
   Future<void> planHabit(AppLocalizations l) async {
     await notifications.cancelRange(NoticeIds.habit, NoticeIds.habit + 6);
     final run = await store.activeHabit();
-    final minutes = run?.reminderMinutes;
-    if (run == null || minutes == null) return;
+    if (run == null) return;
+    final minutes = run.reminderMinutes ?? _habitDefaultMinutes;
     final now = store.now;
     final progress = await store.habitProgress(run.id);
     for (var d = 0; d < _shortDays; d++) {

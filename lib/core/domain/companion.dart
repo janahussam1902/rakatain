@@ -31,6 +31,7 @@ class CompanionPlanner {
     required this.hadithOfDay,
     required this.surahName,
     required this.surahWords,
+    this.ayahText,
   }) : _slots = content['slots'] as Map<String, dynamic>,
        _dhikr = (content['dhikr'] as List).cast<Map<String, dynamic>>(),
        _surahs = (content['surahs'] as List).cast<int>();
@@ -47,6 +48,9 @@ class CompanionPlanner {
 
   final String Function(int surah) surahName;
   final int Function(int surah) surahWords;
+
+  /// The exact text of a verse, for the comeback nudges that quote one.
+  final String Function(int surah, int ayah)? ayahText;
 
   static const baqara = 2;
   static const kahf = 18;
@@ -148,6 +152,29 @@ class CompanionPlanner {
     if (duas.isEmpty) return _pick((adhan['plain'] as List).cast<String>(), n);
     final dua = duas[n % duas.length];
     return _pick((adhan['withDua'] as List).cast<String>(), n).replaceAll('{dua}', dua);
+  }
+
+  /// The body of the notice a quarter of an hour before the adhan.
+  String preAdhanBody(DateTime date, int prayer) =>
+      _pick((_slots['preAdhan']['bodies'] as List).cast<String>(), dayNumber(date) * 5 + prayer);
+
+  /// Title and body of the nudge sent after the app has been left for a while.
+  /// Nudges alternate between a verse and a sound hadith, and [n] walks both
+  /// lists, so the same line comes back only after hundreds of nudges.
+  (String, String) comeback(int n) {
+    final slot = _slots['comeback'] as Map<String, dynamic>;
+    final title = _pick((slot['titles'] as List).cast<String>(), n);
+    final verse = ayahText;
+    if (verse != null && n.isEven) {
+      final refs = (slot['verses'] as List).cast<List<dynamic>>();
+      final ref = refs[(n ~/ 2) % refs.length];
+      final (surah, ayah) = (ref[0] as int, ref[1] as int);
+      final lead = _pick((slot['verseLeads'] as List).cast<String>(), n ~/ 2);
+      return (title, '$lead\n﴿${verse(surah, ayah)}﴾ (${surahName(surah)} ${toArabicDigits(ayah)})');
+    }
+    final list = (slot['sayings'] as List).cast<Map<String, dynamic>>();
+    final h = list[(verse == null ? n : n ~/ 2) % list.length];
+    return (title, '${slot['hadithLead']} «${h['text']}» (${h['src']})');
   }
 
   String _withDua(String line, String slot, String? dua) {

@@ -138,6 +138,40 @@ void main() {
     expect(planner.adhanBody(date, 0, const []).isNotEmpty, isTrue);
   });
 
+  test('the quarter hour before the adhan varies by prayer', () {
+    final date = DateTime(2026, 12, 13);
+    expect({for (var p = 0; p < 5; p++) planner.preAdhanBody(date, p)}.length, greaterThan(1));
+  });
+
+  test('comeback nudges alternate a mushaf-exact verse and a cited sound hadith without repeating', () {
+    final withVerses = CompanionPlanner(
+      content: content,
+      hadith: lookup,
+      hadithOfDay: (n) => lookup(sound[n % sound.length])!,
+      surahName: (n) => surahs[n - 1]['name'] as String,
+      surahWords: (n) => (surahs[n - 1]['ayahs'] as List).join(' ').split(' ').length,
+      ayahText: (s, a) => ((surahs[s - 1]['ayahs'] as List)[a - 1] as String),
+    );
+    final slot = (content['slots'] as Map<String, dynamic>)['comeback'] as Map<String, dynamic>;
+    final verses = (slot['verses'] as List).cast<List<dynamic>>();
+    final hadith = (slot['sayings'] as List).cast<Map<String, dynamic>>();
+    expect(verses.length, greaterThanOrEqualTo(200));
+    expect(hadith.length, greaterThanOrEqualTo(200));
+    expect(verses.map((v) => '${v[0]}:${v[1]}').toSet().length, verses.length);
+    expect(hadith.map((h) => h['text']).toSet().length, hadith.length);
+    for (final h in hadith) {
+      expect(RegExp(r'^(البخاري \d+|مسلم \d+|متفق عليه|البخاري|مسلم)$').hasMatch(h['src'] as String), isTrue, reason: '$h');
+    }
+    final bodies = <String>{};
+    for (var n = 0; n < 400; n++) {
+      final (title, body) = withVerses.comeback(n);
+      expect(title, isNotEmpty);
+      expect(body.contains(n.isEven ? '﴿' : '«'), isTrue, reason: body);
+      bodies.add(body);
+    }
+    expect(bodies.length, 400);
+  });
+
   test('minutes shown for a surah follow its length', () {
     expect(CompanionPlanner.minutesFor(70), 2);
     expect(CompanionPlanner.minutesFor(729), 11);

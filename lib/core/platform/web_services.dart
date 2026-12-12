@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:typed_data';
 
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:rakatain/core/content/quran_data.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/platform/services.dart';
@@ -12,8 +14,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:web/web.dart' as web;
 
 // Browser versions of the device services. Anything a web page cannot do on
-// its own, such as scheduling a notification while closed or ringing an
-// alarm, reports itself as unavailable instead of pretending to work.
+// its own, such as ringing an alarm, reports itself as unavailable instead of
+// pretending to work.
 
 class WebLocationService implements LocationService {
   @override
@@ -90,9 +92,19 @@ class WebAlarmService implements AlarmService {
   Future<void> stop(int id) async {}
 }
 
-/// Scheduled local notifications need the installed app. The web build keeps
-/// every reminder setting so the same account behaves the same in the app.
+/// A closed page cannot fire its own notifications, so the reminder plan is
+/// handed to the push service: each reminder becomes a notification scheduled
+/// for this browser's subscription. Calls are gathered for a moment and only
+/// what changed since the last sync is sent; without a subscription nothing is.
 class WebNotificationService implements NotificationService {
+  static const _storeKey = 'rakatain.notices';
+  static const _settle = Duration(seconds: 2);
+
+  final _wanted = <int, LocalNotice>{};
+  final _dropped = <int>{};
+  Timer? _timer;
+  Future<void> _running = Future.value();
+
   @override
   Future<void> init(void Function(String? payload, String? action) onSelect) async {}
 
@@ -100,13 +112,108 @@ class WebNotificationService implements NotificationService {
   Future<PermissionResult> requestPermission() async => PermissionResult.denied;
 
   @override
-  Future<void> schedule(LocalNotice notice) async {}
+  Future<void> schedule(LocalNotice notice) async {
+    _wanted[notice.id] = notice;
+    _dropped.remove(notice.id);
+    _later();
+  }
 
   @override
-  Future<void> cancel(int id) async {}
+  Future<void> cancel(int id) async {
+    _wanted.remove(id);
+    _dropped.add(id);
+    _later();
+  }
 
   @override
-  Future<void> cancelRange(int from, int to) async {}
+  Future<void> cancelRange(int from, int to) async {
+    for (final id in {..._sent().keys.map(int.parse), ..._wanted.keys}) {
+      if (id >= from && id <= to) await cancel(id);
+    }
+  }
+
+  void _later() {
+    _timer?.cancel();
+    _timer = Timer(_settle, () => _running = _running.then((_) => _sync()));
+  }
+
+  Map<String, dynamic> _sent() {
+    try {
+      final raw = web.window.localStorage.getItem(_storeKey);
+      return raw == null ? {} : jsonDecode(raw) as Map<String, dynamic>;
+    } on Object {
+      return {};
+    }
+  }
+
+  void _save(Map<String, dynamic> sent) {
+    try {
+      web.window.localStorage.setItem(_storeKey, jsonEncode(sent));
+    } on Object {
+      // Private browsing: the next sync simply resends.
+    }
+  }
+
+  static String _keyOf(LocalNotice n) => '${n.at.millisecondsSinceEpoch}|${n.title}|${n.body}|${n.payload}';
+
+  Future<void> _sync() async {
+    final wanted = Map.of(_wanted);
+    final dropped = Set.of(_dropped);
+    _wanted.clear();
+    _dropped.clear();
+    final bridge = _pushBridge;
+    if (bridge == null) return;
+    final subscription = (await bridge.subscription().toDart).toDart;
+    if (subscription.isEmpty) return;
+
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final sent = _sent()..removeWhere((_, v) => ((v as Map)['at'] as int) < now);
+    final remove = <String>[];
+    final add = <LocalNotice>[];
+    for (final id in dropped) {
+      final old = sent.remove('$id') as Map?;
+      if (old != null) remove.add(old['o'] as String);
+    }
+    for (final n in wanted.values) {
+      final old = sent['${n.id}'] as Map?;
+      if (old != null && old['k'] == _keyOf(n)) continue;
+      if (old != null) remove.add(old['o'] as String);
+      sent.remove('${n.id}');
+      add.add(n);
+    }
+    if (remove.isEmpty && add.isEmpty) return _save(sent);
+
+    try {
+      final response = await http
+          .post(
+            Uri.base.resolve('api/notices'),
+            headers: const {'content-type': 'application/json'},
+            body: jsonEncode({
+              'subscription': subscription,
+              'remove': remove,
+              'add': [
+                for (final n in add)
+                  {'at': n.at.millisecondsSinceEpoch, 'title': n.title, 'body': n.body, 'route': n.payload ?? '/home'},
+              ],
+            }),
+          )
+          .timeout(const Duration(seconds: 30));
+      if (response.statusCode != 200) throw StateError('${response.statusCode}');
+      final ids = ((jsonDecode(response.body) as Map<String, dynamic>)['ids'] as List).cast<String>();
+      for (final (i, n) in add.indexed) {
+        if (i < ids.length && ids[i].isNotEmpty) {
+          sent['${n.id}'] = {'k': _keyOf(n), 'o': ids[i], 'at': n.at.millisecondsSinceEpoch};
+        }
+      }
+      _save(sent);
+    } on Object {
+      // Offline or the service is down: try the same changes again later.
+      for (final n in add) {
+        _wanted.putIfAbsent(n.id, () => n);
+      }
+      _dropped.addAll(dropped.where((id) => !_wanted.containsKey(id)));
+    }
+  }
 }
 
 /// Records to an in-memory blob; the returned path is a blob URL the player
@@ -335,6 +442,7 @@ extension type _PushBridge(JSObject _) implements JSObject {
   external JSBoolean supported();
   external JSPromise<JSString> subscribe();
   external JSPromise<JSString> unsubscribe();
+  external JSPromise<JSString> subscription();
   external JSString timeZone();
 }
 

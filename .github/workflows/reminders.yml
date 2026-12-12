@@ -1,9 +1,9 @@
 name: Web reminders
 
+# Each browser now receives its own plan from the app (web/api/notices.js), so
+# the shared daily schedule only runs by hand: a test reminder, or a day's
+# reminders for everyone when needed.
 on:
-  schedule:
-    # 18:00 UTC is 20:00 in Cairo: early enough for the evening slots to still be ahead.
-    - cron: "0 18 * * *"
   workflow_dispatch:
     inputs:
       test:

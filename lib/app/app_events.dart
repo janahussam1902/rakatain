@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +18,8 @@ class AppEvents {
   AppEvents(this._container);
 
   final ProviderContainer _container;
+  AppLifecycleListener? _lifecycle;
+  Timer? _keepAhead;
 
   GoRouter? get _router {
     final start = _container.read(startLocationProvider);
@@ -83,6 +86,30 @@ class AppEvents {
     final l = lookupAppLocalizations(const Locale('ar'));
     await _container.read(remindersProvider).replanAll(_container.read(scheduleProvider), l);
     await _announceBroadcast(store, l);
+    _watchPresence();
+  }
+
+  /// The comeback nudge waits two hours after the reader leaves. The app
+  /// plans it as it goes to the background; a browser may pause the page
+  /// before anything leaves it, so the web build instead keeps the nudge two
+  /// hours ahead of the moment while the page stays open.
+  void _watchPresence() {
+    final reminders = _container.read(remindersProvider);
+    if (kIsWeb) {
+      void keepAhead() {
+        unawaited(reminders.planComeback());
+        _keepAhead?.cancel();
+        _keepAhead = Timer.periodic(const Duration(minutes: 30), (_) => unawaited(reminders.planComeback()));
+      }
+
+      keepAhead();
+      _lifecycle ??= AppLifecycleListener(onShow: keepAhead, onHide: () => _keepAhead?.cancel());
+    } else {
+      _lifecycle ??= AppLifecycleListener(
+        onHide: () => unawaited(reminders.planComeback()),
+        onShow: () => unawaited(reminders.cancelComeback()),
+      );
+    }
   }
 
   /// A dua sent to everyone shows once as a notification on the next launch;
