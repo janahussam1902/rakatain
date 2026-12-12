@@ -109,6 +109,26 @@ void main() {
       expect(page, contains(words.sublist(words.length - 5).join(' ')));
     });
 
+    test('the start screen rotates through 365 whole verses, each exactly as in the mushaf', () {
+      final page = File('web/index.html').readAsStringSync();
+      final list = RegExp(r'var verses = (\[.*?\]);\n', dotAll: true).firstMatch(page)!.group(1)!;
+      final verses = (jsonDecode(list) as List).cast<List<dynamic>>();
+      expect(verses.length, 365);
+      expect(verses.map((v) => v[0]).toSet().length, 365);
+      String digits(String s) => s.split('').map((c) {
+        final i = '٠١٢٣٤٥٦٧٨٩'.indexOf(c);
+        return i < 0 ? c : '$i';
+      }).join();
+      for (final v in verses) {
+        final ref = (v[1] as String).split(' ');
+        final number = int.parse(digits(ref.last));
+        final name = ref.sublist(0, ref.length - 1).join(' ');
+        final surah = quran.surahs.indexWhere((s) => s.name == name) + 1;
+        expect(surah, greaterThan(0), reason: v[1] as String);
+        expect(v[0], quran.ayah(surah, number), reason: v[1] as String);
+      }
+    });
+
     test('every dua points at a real verse or an authentic hadith', () {
       for (final situation in (readJson('assets/content/duas.json')! as List).cast<Map<String, dynamic>>()) {
         for (final item in (situation['items'] as List).cast<Map<String, dynamic>>()) {
