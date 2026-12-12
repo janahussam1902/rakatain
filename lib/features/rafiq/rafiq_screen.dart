@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/answers.dart';
 import 'package:rakatain/core/content/quran_data.dart';
@@ -12,7 +14,6 @@ import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/planning.dart';
 import 'package:rakatain/core/domain/prayer_schedule.dart';
 import 'package:rakatain/core/domain/rafiq_intents.dart';
-import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/ui/format.dart';
 import 'package:rakatain/core/ui/ui.dart';
 import 'package:rakatain/features/library/library_common.dart';
@@ -33,6 +34,35 @@ class _Message {
   final String text;
   final List<_Action> actions;
   final Widget? extra;
+}
+
+/// Where Rafiq's model answers from. The web app calls its own host, so a
+/// deployment answers from itself; the phone apps call the published site.
+const _agentUrl = String.fromEnvironment('RAFIQ_URL', defaultValue: 'https://rakatain-website.vercel.app/api/rafiq');
+
+Uri get _agentEndpoint => kIsWeb ? Uri.base.resolve('api/rafiq') : Uri.parse(_agentUrl);
+
+/// One answer from the model: text, verses to show from the bundled mushaf,
+/// an in-app route, and the pages the answer was grounded on.
+class _AgentAnswer {
+  const _AgentAnswer(this.reply, this.verses, this.route, this.sources);
+
+  factory _AgentAnswer.fromJson(Map<String, dynamic> json) => _AgentAnswer(
+    json['reply'] as String,
+    [
+      for (final v in (json['verses'] as List? ?? const []).cast<List<dynamic>>()) (v[0] as int, v[1] as int),
+    ],
+    json['route'] as String?,
+    [
+      for (final s in (json['sources'] as List? ?? const []).cast<Map<String, dynamic>>())
+        (s['title'] as String, s['url'] as String),
+    ],
+  );
+
+  final String reply;
+  final List<(int, int)> verses;
+  final String? route;
+  final List<(String, String)> sources;
 }
 
 /// Answers from the reviewed topics, the mushaf and sound hadith only.
@@ -75,6 +105,18 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   final List<_Message> _messages = [];
   bool _listening = false;
   bool _thinking = false;
+  bool _talking = false;
+  Timer? _talkTimer;
+
+  RafiqMood get _mood => _listening
+      ? RafiqMood.listening
+      : _thinking
+      ? RafiqMood.thinking
+      : _talking
+      ? RafiqMood.talking
+      : _messages.isEmpty
+      ? RafiqMood.greeting
+      : RafiqMood.idle;
 
   @override
   void initState() {
@@ -89,13 +131,23 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
 
   @override
   void dispose() {
+    _talkTimer?.cancel();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
   void _add(_Message m) {
-    setState(() => _messages.add(m));
+    setState(() {
+      _messages.add(m);
+      if (!m.mine) _talking = true;
+    });
+    if (!m.mine) {
+      _talkTimer?.cancel();
+      _talkTimer = Timer(const Duration(milliseconds: 1800), () {
+        if (mounted) setState(() => _talking = false);
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients)
         _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Motion.medium, curve: Motion.enter);
@@ -404,34 +456,69 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     final local = (await ref.read(localAnswererProvider.future)).answer(text);
     if (!mounted) return;
     if (local.subject != null) return _showLocal(local);
-    final store = ref.read(storeProvider);
-    final account = ref.read(accountServiceProvider);
-    final allowed = await store.flag('rafiq_ai', fallback: true);
-    Map<String, dynamic>? answer;
-    if (allowed && account.status != AccountStatus.offline) {
+    final allowed = await ref.read(storeProvider).flag('rafiq_ai', fallback: true);
+    _AgentAnswer? answer;
+    if (allowed) {
       setState(() => _thinking = true);
       try {
         final guide = await ref.read(guideProvider.future);
-        answer = await account.callFunction('rafiq', {'text': scrubPersonalData(text), 'map': guide.map});
+        final history = [
+          for (final m in _messages.reversed.skip(1).take(6).toList().reversed) {'mine': m.mine, 'text': m.text},
+        ];
+        final response = await http
+            .post(
+              _agentEndpoint,
+              headers: const {'content-type': 'application/json'},
+              body: jsonEncode({'text': scrubPersonalData(text), 'history': history, 'map': guide.map}),
+            )
+            .timeout(const Duration(seconds: 30));
+        if (response.statusCode == 200) {
+          answer = _AgentAnswer.fromJson(jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>);
+        }
       } catch (_) {
         answer = null;
       }
       if (mounted) setState(() => _thinking = false);
     }
     if (!mounted) return;
-    final reply = answer?['reply'] is String ? answer!['reply'] as String : null;
+    final reply = answer?.reply;
     if (reply == null && !local.isEmpty) return _showLocal(local);
     if (reply == null && _showSearch(text)) return;
-    final surah = answer?['surah'] is int ? answer!['surah'] as int : null;
-    final ayah = answer?['ayah'] is int ? answer!['ayah'] as int : null;
-    final valid = surah != null && ayah != null && ref.read(contentProvider).quran.isValid(surah, ayah);
+    final quran = ref.read(contentProvider).quran;
+    final verses = [
+      for (final (surah, ayah) in answer?.verses ?? const <(int, int)>[])
+        if (quran.isValid(surah, ayah)) (surah, ayah),
+    ];
     final guide = ref.read(guideProvider).value;
-    final route = answer?['route'] is String ? answer!['route'] as String : null;
-    final target = guide?.entries.where((e) => e.route == route).firstOrNull;
+    final target = guide?.entries.where((e) => e.route == answer?.route).firstOrNull;
+    final sources = answer?.sources ?? const <(String, String)>[];
     _add(
       _Message.reply(
         reply ?? context.l.rafiqNotFound,
-        extra: valid ? AyahCard(surah: surah, ayah: ayah, size: 12) : null,
+        extra: verses.isEmpty && sources.isEmpty
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (surah, ayah) in verses)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 5.u),
+                      child: AyahCard(surah: surah, ayah: ayah, size: 12),
+                    ),
+                  if (sources.isNotEmpty) ...[
+                    Muted(context.l.rafiqSources, size: 8.6),
+                    SizedBox(height: 3.u),
+                    Wrap(
+                      spacing: 4.u,
+                      runSpacing: 4.u,
+                      children: [
+                        for (final (title, url) in sources)
+                          Pill(title, icon: Ic.bookOpen, size: 9, onTap: () => ref.read(externalServiceProvider).open(url)),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
         actions: [
           if (target != null) _Action(target.title, () => context.push(target.route)),
           // Outside sources are the reader's call: it opens their browser,
@@ -554,18 +641,26 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                 ),
               ),
             ),
+            if (_messages.isNotEmpty) _AgentStrip(mood: _mood),
             Expanded(
               child: ListView(
                 controller: _scroll,
                 padding: EdgeInsets.symmetric(horizontal: 11.u, vertical: 4.u),
                 children: [
-                  if (_messages.isEmpty) _Capabilities(onPick: _send),
+                  if (_messages.isEmpty) _Capabilities(onPick: _send, mood: _mood),
                   for (final m in _messages)
                     Padding(
                       padding: EdgeInsets.only(bottom: 6.u),
                       child: Reveal(child: _MessageView(m)),
                     ),
-                  if (_thinking) VerseLoader(height: 100.u),
+                  if (_thinking)
+                    Row(
+                      children: [
+                        const RafiqArt(size: 30, mood: RafiqMood.thinking),
+                        SizedBox(width: 6.u),
+                        Expanded(child: Muted(context.l.rafiqSearching)),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -625,9 +720,54 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
   }
 }
 
+/// Who is answering and what he is doing right now.
+class _AgentStrip extends StatelessWidget {
+  const _AgentStrip({required this.mood});
+
+  final RafiqMood mood;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = switch (mood) {
+      RafiqMood.thinking => context.l.rafiqSearching,
+      RafiqMood.listening => context.l.rafiqListening,
+      _ => context.l.rafiqOnline,
+    };
+    return Padding(
+      padding: EdgeInsets.fromLTRB(11.u, 0, 11.u, 4.u),
+      child: Row(
+        children: [
+          RafiqArt(size: 30, mood: mood),
+          SizedBox(width: 6.u),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Heading(context.l.rafiqAgentName, size: 10.5),
+                Row(
+                  children: [
+                    Container(
+                      width: 5.u,
+                      height: 5.u,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: context.tone.pineText),
+                    ),
+                    SizedBox(width: 3.u),
+                    Flexible(child: Muted(status, size: 8.6)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Capabilities extends StatelessWidget {
-  const _Capabilities({required this.onPick});
+  const _Capabilities({required this.onPick, required this.mood});
   final ValueChanged<String> onPick;
+  final RafiqMood mood;
 
   @override
   Widget build(BuildContext context) {
@@ -642,7 +782,7 @@ class _Capabilities extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(child: RafiqArt(size: 46)),
+        Center(child: RafiqArt(size: 64, mood: mood)),
         SizedBox(height: 4.u),
         Heading(context.l.rafiqHelpQ, size: 14, center: true),
         SizedBox(height: 7.u),

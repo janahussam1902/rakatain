@@ -15,7 +15,7 @@
   <meta name="description" content="رفيقك اليومي مع القرآن والصلاة">
   <meta name="theme-color" content="#22564C">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' blob: https:; connect-src 'self' https: wss:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com https://cdn.onesignal.com; style-src 'self' 'unsafe-inline' https://cdn.onesignal.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' blob: https:; connect-src 'self' https: wss:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -132,11 +132,25 @@
         needsPermission: function () {
           return typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
         },
+        // iOS grants motion access only from inside a native touch or click.
+        // Flutter may run the tap handler outside that moment, so a refused
+        // first attempt waits for the touch that is still finishing, or the next.
         requestPermission: function () {
           if (!this.needsPermission()) return Promise.resolve(true);
-          return DeviceOrientationEvent.requestPermission()
-            .then(function (answer) { return answer === 'granted'; })
-            .catch(function () { return false; });
+          function ask() {
+            return DeviceOrientationEvent.requestPermission().then(function (answer) { return answer === 'granted'; });
+          }
+          return ask().catch(function () {
+            return new Promise(function (resolve) {
+              function onGesture() {
+                document.removeEventListener('touchend', onGesture, true);
+                document.removeEventListener('click', onGesture, true);
+                ask().then(resolve, function () { resolve(false); });
+              }
+              document.addEventListener('touchend', onGesture, true);
+              document.addEventListener('click', onGesture, true);
+            });
+          });
         },
         start: function () {
           if (running) return;
@@ -158,39 +172,71 @@
   <script>
     // Web push for gentle reminders. iPhone only allows it once the site is
     // on the home screen, and every browser asks the reader first.
+    // Reminders are delivered by OneSignal, which keeps the subscriptions and
+    // sends at each reader's local time. The app id is stamped in at build time.
     window.rakatainPush = (function () {
-      function key(base64) {
-        var padded = (base64 + '===='.slice((base64.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/');
-        var raw = atob(padded);
-        var out = new Uint8Array(raw.length);
-        for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-        return out;
-      }
-      function registration() {
-        return navigator.serviceWorker.getRegistration().then(function (r) {
-          return r || navigator.serviceWorker.register('sw.js');
+      var appId = '__ONESIGNAL_APP_ID__';
+      var configured = appId.indexOf('__') !== 0;
+      var ready = null;
+      function sdk() {
+        if (ready) return ready;
+        ready = new Promise(function (resolve, reject) {
+          window.OneSignalDeferred = window.OneSignalDeferred || [];
+          window.OneSignalDeferred.push(function (OneSignal) {
+            // A scope of its own, so the app's offline worker keeps the site root.
+            var scope = new URL('push/onesignal/', document.baseURI).pathname;
+            return OneSignal.init({
+              appId: appId,
+              serviceWorkerPath: scope.slice(1) + 'OneSignalSDKWorker.js',
+              serviceWorkerParam: { scope: scope }
+            }).then(function () { resolve(OneSignal); }, reject);
+          });
+          var script = document.createElement('script');
+          script.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+          script.defer = true;
+          script.onerror = reject;
+          document.head.appendChild(script);
         });
+        return ready;
       }
+      // iOS shows the permission prompt only from inside a native touch, which
+      // Flutter's tap handler can miss; a quiet answer waits for the next touch.
+      function permission() {
+        if (Notification.permission === 'granted') return Promise.resolve(true);
+        if (Notification.permission === 'denied') return Promise.resolve(false);
+        function ask() {
+          return Promise.resolve(Notification.requestPermission()).then(function (answer) { return answer === 'granted'; });
+        }
+        function onNextTouch() {
+          return new Promise(function (resolve) {
+            function go() {
+              document.removeEventListener('touchend', go, true);
+              document.removeEventListener('click', go, true);
+              ask().then(resolve, function () { resolve(false); });
+            }
+            document.addEventListener('touchend', go, true);
+            document.addEventListener('click', go, true);
+          });
+        }
+        return ask().then(function (granted) {
+          return granted || Notification.permission === 'denied' ? granted : onNextTouch();
+        }, onNextTouch);
+      }
+      if (configured && 'Notification' in window && Notification.permission === 'granted') sdk().catch(function () {});
       return {
         supported: function () {
-          return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+          return configured && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
         },
-        subscribe: function (publicKey) {
-          return Notification.requestPermission().then(function (answer) {
-            if (answer !== 'granted') return '';
-            return registration().then(function (r) {
-              return r.pushManager.getSubscription().then(function (current) {
-                return current || r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(publicKey) });
-              });
-            }).then(function (subscription) { return JSON.stringify(subscription); });
+        subscribe: function () {
+          return permission().then(function (granted) {
+            if (!granted) return '';
+            return sdk().then(function (OneSignal) { return OneSignal.User.PushSubscription.optIn(); }).then(function () { return 'on'; });
           }).catch(function () { return ''; });
         },
         unsubscribe: function () {
-          return registration().then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) {
-            if (!s) return '';
-            var endpoint = s.endpoint;
-            return s.unsubscribe().then(function () { return endpoint; });
-          }).catch(function () { return ''; });
+          return sdk().then(function (OneSignal) { return OneSignal.User.PushSubscription.optOut(); })
+            .then(function () { return 'off'; })
+            .catch(function () { return ''; });
         },
         timeZone: function () {
           try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { return ''; }

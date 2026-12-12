@@ -5,7 +5,7 @@
   "cat": "quran",
   "unit": "once",
   "hadith": "mulkQabr",
-  "small": "اسمعها بدل ما تقراها",
+  "small": "استمع إليها بدل قراءتها",
   "route": "/mushaf?surah=67&visit=1",
   "reminder": 1350,
   "also": [
@@ -20,7 +20,7 @@
   "cat": "quran",
   "unit": "pages",
   "hadith": "hasanat",
-  "small": "صفحة واحدة بس",
+  "small": "صفحة واحدة فقط",
   "targets": [
    1,
    2,
@@ -52,7 +52,7 @@
   "cat": "quran",
   "unit": "once",
   "hadith": "baqaraEnd",
-  "small": "اسمعهم من القارئ",
+  "small": "استمع إليها من القارئ",
   "route": "/mushaf?surah=2&ayah=285&visit=1",
   "reminder": 1320
  },
@@ -62,7 +62,7 @@
   "cat": "quran",
   "unit": "once",
   "hadith": "kursi",
-  "small": "اسمعها",
+  "small": "استمع إليها",
   "route": "/mushaf?surah=2&ayah=255&visit=1",
   "reminder": 1335
  },
@@ -72,7 +72,7 @@
   "cat": "quran",
   "unit": "once",
   "hadith": "khair",
-  "small": "نص آية",
+  "small": "نصف آية",
   "route": "/hifz",
   "reminder": 1080
  },
@@ -142,7 +142,7 @@
   "cat": "dhikr",
   "unit": "once",
   "hadith": "adwam",
-  "small": "آية الكرسي والمعوذات بس",
+  "small": "آية الكرسي والمعوذات فقط",
   "route": "/adhkar/morning",
   "reminder": 420
  },
@@ -180,7 +180,7 @@
   "cat": "dhikr",
   "unit": "once",
   "hadith": "sayyid",
-  "small": "مرة الصبح بس",
+  "small": "مرة في الصباح فقط",
   "reminder": 450
  },
  {
@@ -189,7 +189,7 @@
   "cat": "dhikr",
   "unit": "once",
   "hadith": "sleepTasbih",
-  "small": "10 من كل واحدة",
+  "small": "10 من كل منها",
   "reminder": 1340
  },
  {
@@ -208,7 +208,7 @@
  },
  {
   "key": "dua",
-  "title": "دقيقة دعاء خاص بيك كل يوم",
+  "title": "دقيقة دعاء خاص بك كل يوم",
   "cat": "dhikr",
   "unit": "once",
   "hadith": "duaIbada",
@@ -222,7 +222,7 @@
   "cat": "prayer",
   "unit": "once",
   "hadith": "bardain",
-  "small": "صلّيه حتى لو متأخر شوية",
+  "small": "صلِّه ولو متأخرًا قليلًا",
   "route": "/prayer/log"
  },
  {
@@ -231,7 +231,7 @@
   "cat": "prayer",
   "unit": "count",
   "hadith": "rawatib",
-  "small": "ركعتين الفجر",
+  "small": "ركعتا الفجر",
   "targets": [
    2,
    4,
@@ -243,11 +243,11 @@
  },
  {
   "key": "duha",
-  "title": "ركعتين الضحى",
+  "title": "ركعتا الضحى",
   "cat": "prayer",
   "unit": "once",
   "hadith": "duha",
-  "small": "ركعتين خفاف",
+  "small": "ركعتان خفيفتان",
   "reminder": 570
  },
  {
@@ -265,7 +265,7 @@
   "cat": "prayer",
   "unit": "count",
   "hadith": "qiyam",
-  "small": "ركعتين بعد العشا",
+  "small": "ركعتان بعد العشاء",
   "targets": [
    2,
    4,
@@ -294,16 +294,16 @@
   "cat": "prayer",
   "unit": "once",
   "hadith": "naum",
-  "small": "وضوء ونوم على الجنب اليمين",
+  "small": "وضوء ونوم على الجنب الأيمن",
   "reminder": 1330
  },
  {
   "key": "afterWudu",
-  "title": "ركعتين بعد الوضوء",
+  "title": "ركعتان بعد الوضوء",
   "cat": "prayer",
   "unit": "once",
   "hadith": "bilal",
-  "small": "ركعتين خفاف"
+  "small": "ركعتان خفيفتان"
  },
  {
   "key": "sadaqa",
@@ -317,7 +317,7 @@
  },
  {
   "key": "rahim",
-  "title": "كلّم حد من أرحامك",
+  "title": "صِل أحد أرحامك",
   "cat": "good",
   "unit": "once",
   "hadith": "rahim",
@@ -327,16 +327,16 @@
  },
  {
   "key": "parents",
-  "title": "كلمة حلوة أو خدمة لأهلك",
+  "title": "كلمة طيبة أو خدمة لأهلك",
   "cat": "good",
   "unit": "once",
   "hadith": "umm",
-  "small": "دعوة ليهم",
+  "small": "دعوة لهم",
   "reminder": 1020
  },
  {
   "key": "smile",
-  "title": "ابتسامة وكلمة طيبة لحد",
+  "title": "ابتسامة وكلمة طيبة لأحد",
   "cat": "good",
   "unit": "once",
   "hadith": "smile",
@@ -344,15 +344,15 @@
  },
  {
   "key": "ghadd",
-  "title": "غض البصر على الموبايل والشارع",
+  "title": "غض البصر على الهاتف وفي الطريق",
   "cat": "good",
   "unit": "once",
   "hadith": "ghadd",
-  "small": "ساعة من غير سكرول"
+  "small": "ساعة دون تصفح"
  },
  {
   "key": "siwak",
-  "title": "السواك أو تنضيف السنان قبل الصلاة",
+  "title": "السواك أو تنظيف الأسنان قبل الصلاة",
   "cat": "good",
   "unit": "once",
   "hadith": "siwak",

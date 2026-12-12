@@ -311,9 +311,9 @@ class WebPushService implements PushService {
   @override
   Future<String?> subscribe(String publicKey) async {
     final bridge = _pushBridge;
-    if (bridge == null || publicKey.isEmpty) return null;
-    final json = (await bridge.subscribe(publicKey.toJS).toDart).toDart;
-    return json.isEmpty ? null : json;
+    if (bridge == null) return null;
+    final result = (await bridge.subscribe().toDart).toDart;
+    return result.isEmpty ? null : result;
   }
 
   @override
@@ -333,7 +333,7 @@ external _PushBridge? get _pushBridge;
 
 extension type _PushBridge(JSObject _) implements JSObject {
   external JSBoolean supported();
-  external JSPromise<JSString> subscribe(JSString publicKey);
+  external JSPromise<JSString> subscribe();
   external JSPromise<JSString> unsubscribe();
   external JSString timeZone();
 }

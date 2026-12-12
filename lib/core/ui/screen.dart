@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rakatain/core/platform/services.dart';
 import 'package:rakatain/core/theme/app_colors.dart';
@@ -12,6 +11,7 @@ import 'package:rakatain/core/ui/app_icons.dart';
 import 'package:rakatain/core/ui/cards.dart';
 import 'package:rakatain/core/ui/feature_art.dart';
 import 'package:rakatain/core/ui/motion.dart';
+import 'package:rakatain/core/ui/rafiq_bot.dart';
 import 'package:rakatain/core/ui/verse_loader.dart';
 import 'package:rakatain/l10n/l10n.dart';
 
@@ -271,18 +271,17 @@ class _ScrollBodyState extends State<_ScrollBody> {
 }
 
 class RafiqArt extends StatelessWidget {
-  const RafiqArt({this.size = 29, this.listening = false, super.key});
+  const RafiqArt({this.size = 29, this.listening = false, this.mood, super.key});
 
   final double size;
   final bool listening;
 
+  /// Overrides [listening] when the caller knows more about what he is doing.
+  final RafiqMood? mood;
+
   @override
-  Widget build(BuildContext context) => SvgPicture.asset(
-    listening ? 'assets/characters/rafiq_listening.svg' : 'assets/characters/rafiq.svg',
-    width: size.u,
-    height: size.u,
-    excludeFromSemantics: true,
-  );
+  Widget build(BuildContext context) =>
+      RafiqBot(size: size.u, mood: mood ?? (listening ? RafiqMood.listening : RafiqMood.idle));
 }
 
 class RafiqButton extends StatelessWidget {

@@ -1,0 +1,28 @@
+name: Web reminders
+
+on:
+  schedule:
+    # 18:00 UTC is 20:00 in Cairo: early enough for the evening slots to still be ahead.
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Send one reminder now instead of scheduling the day"
+        type: boolean
+        default: false
+
+jobs:
+  schedule:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Schedule reminders with OneSignal
+        env:
+          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          SITE_URL: https://rakatain-website.vercel.app
+          TEST: ${{ inputs.test && '1' || '0' }}
+        run: node .github/scripts/send-reminders.mjs

@@ -1,0 +1,5 @@
+project_id = "rakatain"
+
+# Called by pg_cron with its own shared secret, not by a signed-in user.
+[functions.push-nudge]
+verify_jwt = false

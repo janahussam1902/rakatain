@@ -182,11 +182,12 @@ class NoInstallService implements InstallService {
 abstract interface class PushService {
   bool get supported;
 
-  /// Asks permission and subscribes; returns the subscription as JSON, or
-  /// null when refused or unavailable.
+  /// Asks permission and subscribes; returns a non-null value once subscribed,
+  /// or null when refused or unavailable. [publicKey] is unused by services
+  /// that hold their own keys.
   Future<String?> subscribe(String publicKey);
 
-  /// Ends the subscription; returns its endpoint so the server can forget it.
+  /// Ends the subscription; returns null when there was nothing to end.
   Future<String?> unsubscribe();
 
   String get timeZone;

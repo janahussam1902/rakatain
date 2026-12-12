@@ -93,6 +93,8 @@ jobs:
           --dart-define=VAPID_PUBLIC_KEY="$VAPID_PUBLIC_KEY"
       - name: Offline manifest
         working-directory: build/web
+        env:
+          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
         run: |
           python3 - <<'PY'
           import json, os
@@ -100,13 +102,14 @@ jobs:
           for root, _, names in os.walk('.'):
               for name in names:
                   path = os.path.relpath(os.path.join(root, name), '.')
-                  if name.endswith('.symbols') or name.startswith('skwasm') or path in ('404.html', 'sw.js', 'offline-manifest.json', 'vercel.json'):
+                  if name.endswith('.symbols') or name.startswith('skwasm') or path.startswith(('api/', 'push/')) or path in ('404.html', 'sw.js', 'offline-manifest.json', 'vercel.json'):
                       continue
                   files.append(path)
           with open('offline-manifest.json', 'w') as out:
               json.dump(sorted(files), out)
           PY
           sed -i "s/__BUILD__/${GITHUB_SHA::12}/" sw.js
+          if [ -n "$ONESIGNAL_APP_ID" ]; then sed -i "s/__ONESIGNAL_APP_ID__/$ONESIGNAL_APP_ID/" index.html; fi
       - name: Single-page fallback
         run: cp build/web/index.html build/web/404.html
       - uses: actions/upload-artifact@v4
