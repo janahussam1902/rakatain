@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rakatain/app/routes.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/content/library_content.dart';
 import 'package:rakatain/core/content/quran_data.dart';
@@ -67,7 +68,7 @@ class _AppSearchScreenState extends ConsumerState<AppSearchScreen> {
         if (features.isNotEmpty) SectionLabel(context.l.searchFeatures),
         for (final f in features)
           AppCard(
-            onTap: () => context.push(f.route),
+            onTap: () => openRoute(context, f.route),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [Heading(f.title, size: 10.5), Muted(f.about, size: 9.2), Muted(f.where, size: 8.4)],

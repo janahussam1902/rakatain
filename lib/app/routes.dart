@@ -57,6 +57,17 @@ final tabRoutes = <AppRoute>[
   AppRoute('/more', (s) => const MoreScreen()),
 ];
 
+/// Switches to a tab, which lives in the shell, or pushes any other screen
+/// on top of the current one. Pushing a tab would stack a second, empty shell.
+void openRoute(BuildContext context, String route) {
+  final path = Uri.parse(route).path;
+  if (tabRoutes.any((tab) => tab.path == path)) {
+    context.go(route);
+  } else {
+    context.push(route);
+  }
+}
+
 final appRoutes = <AppRoute>[
   AppRoute('/welcome', (s) => const WelcomeScreen()),
   AppRoute('/signup', (s) => const SignupScreen()),

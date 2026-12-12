@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:rakatain/app/providers.dart';
+import 'package:rakatain/app/routes.dart';
 import 'package:rakatain/core/content/answers.dart';
 import 'package:rakatain/core/content/quran_data.dart';
 import 'package:rakatain/core/content/search.dart';
@@ -204,7 +205,9 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
         ref.read(contentProvider).rafiqLexicon['where'] is List &&
         (ref.read(contentProvider).rafiqLexicon['where'] as List).cast<String>().any(normalizeArabic(text).contains);
     if (_handledDirectly.contains(intent.type)) return false;
-    if (intent.type != RafiqIntentType.unknown && !asksWhere && !_asksToGo(text)) return false;
+    // A question about a subject ("what is the virtue of ...") is answered,
+    // not turned into a trip to whichever screen shares a word with it.
+    if (!asksWhere && !_asksToGo(text)) return false;
     final guide = await ref.read(guideProvider.future);
     final hit = guide.best(text);
     if (hit == null || !mounted) return false;
@@ -217,13 +220,15 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
     _add(
       _Message.reply(
         where == null ? context.l.rafiqOpening(title) : context.l.rafiqOpeningWhere(title, where),
-        actions: [_Action(context.l.openAgain, () => context.push(route))],
+        actions: [_Action(context.l.openAgain, () => _visit(route))],
       ),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.push(route);
+      if (mounted) _visit(route);
     });
   }
+
+  void _visit(String route) => openRoute(context, route);
 
   bool _asksToGo(String text) {
     final verbs = ref.read(contentProvider).rafiqLexicon['go'];
@@ -520,7 +525,7 @@ class _RafiqScreenState extends ConsumerState<RafiqScreen> {
                 ],
               ),
         actions: [
-          if (target != null) _Action(target.title, () => context.push(target.route)),
+          if (target != null) _Action(target.title, () => _visit(target.route)),
           // Outside sources are the reader's call: it opens their browser,
           // and the reply says plainly the results were not reviewed here.
           if (reply == null)

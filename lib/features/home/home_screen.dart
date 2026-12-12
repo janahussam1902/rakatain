@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rakatain/app/routes.dart';
 import 'package:rakatain/app/providers.dart';
 import 'package:rakatain/core/domain/arabic.dart';
 import 'package:rakatain/core/domain/hijri.dart';
@@ -179,7 +180,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 SizedBox(
                   width: 60.u,
-                  child: AppButton(context.l.start, onTap: () => step.route == '/mushaf' ? openWird(context, ref) : context.push(step.route)),
+                  child: AppButton(context.l.start, onTap: () => step.route == '/mushaf' ? openWird(context, ref) : openRoute(context, step.route)),
                 ),
               ],
             ),
