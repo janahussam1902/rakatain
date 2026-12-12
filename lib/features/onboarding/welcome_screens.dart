@@ -154,7 +154,7 @@ class EmailScreen extends ConsumerWidget {
         if (offline)
           InfoCard(child: Body(context.l.accountOffline, size: 10))
         else ...[
-          EmailCodeForm(onVerified: (email) => _finish(context, ref, email)),
+          EmailPasswordForm(onVerified: (email) => _finish(context, ref, email)),
           Muted(context.l.emailWhy),
           if (existing) ...[
             Center(child: Muted(context.l.or)),

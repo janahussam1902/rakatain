@@ -259,6 +259,10 @@ abstract interface class AccountService {
   Future<CodeResult> sendEmailCode(String email);
   Future<CodeResult> verifyEmailCode(String email, String code);
 
+  /// Signs in with a password, creating the account on first use. A known
+  /// address with a different password comes back as [CodeResult.wrong].
+  Future<CodeResult> signInWithPassword(String email, String password);
+
   /// Opens the provider's sign-in page. Returns false when it could not be shown.
   Future<bool> signInWithGoogle();
   Future<bool> signInWithApple();

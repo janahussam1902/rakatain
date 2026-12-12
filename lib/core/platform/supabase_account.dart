@@ -21,6 +21,8 @@ class OfflineAccountService implements AccountService {
   @override
   Future<CodeResult> verifyEmailCode(String email, String code) async => CodeResult.failed;
   @override
+  Future<CodeResult> signInWithPassword(String email, String password) async => CodeResult.failed;
+  @override
   Future<bool> signInWithGoogle() async => false;
   @override
   Future<bool> signInWithApple() async => false;
@@ -114,6 +116,29 @@ class SupabaseAccountService implements AccountService {
       return res.session == null ? CodeResult.wrong : CodeResult.accepted;
     } on AuthException catch (e) {
       return _classify(e, invalid: CodeResult.wrong);
+    } on Exception {
+      return CodeResult.failed;
+    }
+  }
+
+  @override
+  Future<CodeResult> signInWithPassword(String email, String password) async {
+    try {
+      await _client.auth.signInWithPassword(email: email, password: password);
+      return CodeResult.accepted;
+    } on AuthException catch (e) {
+      if (e.code != 'invalid_credentials') return _classify(e);
+    } on Exception {
+      return CodeResult.failed;
+    }
+    // No account under this address yet: the first sign-in creates it.
+    try {
+      final res = await _client.auth.signUp(email: email, password: password);
+      return res.session == null ? CodeResult.failed : CodeResult.accepted;
+    } on AuthException catch (e) {
+      final code = e.code ?? '';
+      if (code == 'user_already_exists' || code == 'email_exists') return CodeResult.wrong;
+      return _classify(e);
     } on Exception {
       return CodeResult.failed;
     }

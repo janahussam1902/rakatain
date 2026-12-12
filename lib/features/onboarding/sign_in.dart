@@ -205,6 +205,107 @@ class _EmailCodeFormState extends ConsumerState<EmailCodeForm> {
   }
 }
 
+/// Email and password sign-in for builds without an outgoing mail service.
+/// The first sign-in with an address creates its account.
+class EmailPasswordForm extends ConsumerStatefulWidget {
+  const EmailPasswordForm({required this.onVerified, this.initialEmail, super.key});
+
+  final Future<void> Function(String email) onVerified;
+  final String? initialEmail;
+
+  @override
+  ConsumerState<EmailPasswordForm> createState() => _EmailPasswordFormState();
+}
+
+class _EmailPasswordFormState extends ConsumerState<EmailPasswordForm> {
+  static final _validEmail = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
+  static const _minLength = 6;
+
+  late final _email = TextEditingController(text: widget.initialEmail);
+  final _password = TextEditingController();
+  bool _busy = false;
+  bool _hidden = true;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final email = _email.text.trim().toLowerCase();
+    final password = _password.text;
+    final l = context.l;
+    if (!_validEmail.hasMatch(email)) {
+      showNote(context, l.emailInvalid);
+      return;
+    }
+    if (password.length < _minLength) {
+      showNote(context, l.passwordShort);
+      return;
+    }
+    setState(() => _busy = true);
+    final result = await ref.read(accountServiceProvider).signInWithPassword(email, password);
+    if (!mounted) return;
+    switch (result) {
+      case CodeResult.accepted:
+        await widget.onVerified(email);
+      case CodeResult.wrong:
+        showNote(context, l.passwordWrong);
+      case CodeResult.tooMany:
+        showNote(context, l.codeTooMany);
+      case CodeResult.expired || CodeResult.failed:
+        showNote(context, l.networkError);
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _email,
+            enabled: !_busy,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            autocorrect: false,
+            textDirection: TextDirection.ltr,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(hintText: 'name@example.com'),
+          ),
+          SizedBox(height: 6.u),
+          TextField(
+            controller: _password,
+            enabled: !_busy,
+            obscureText: _hidden,
+            autofillHints: const [AutofillHints.password],
+            autocorrect: false,
+            enableSuggestions: false,
+            textDirection: TextDirection.ltr,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            decoration: InputDecoration(
+              hintText: context.l.passwordHint,
+              hintTextDirection: TextDirection.rtl,
+              suffixIcon: IconButton(
+                icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                onPressed: () => setState(() => _hidden = !_hidden),
+              ),
+            ),
+          ),
+          SizedBox(height: 8.u),
+          AppButton(context.l.signIn, busy: _busy, onTap: _submit),
+        ],
+      ),
+    );
+  }
+}
+
 /// Where to go once an account is confirmed: pulls the account's data first,
 /// so a returning user lands on their own profiles instead of a fresh setup.
 Future<String> landingAfterSignIn(WidgetRef ref) async {
